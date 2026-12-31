@@ -8,6 +8,15 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 
 > **Early development.**  Keep your current accounting software running beside it until you've compared the two.
 
+![Home, with cash in the bank, what customers owe, profit this year, and a list of what needs attention](docs/images/home.png)
+
+| | |
+|---|---|
+| ![An unpaid invoice, with buttons to send a reminder or receive a payment](docs/images/invoice.png) | ![Bank activity, with three lines to review.  One has the same amount as an unpaid invoice](docs/images/bank.png) |
+| ![A guided step asking "What are you billing for?"](docs/images/guide.png) | ![Profit & Loss for three months, compared with the same months a year earlier](docs/images/profit-and-loss.png) |
+
+These show the practice company that comes with it.  The [user guide](docs/USER-GUIDE.md) has more.
+
 ## What works today
 
 - Setup with a starting chart of accounts for a services business taxed as an S corporation
@@ -64,6 +73,8 @@ Then open http://localhost:5185.  Run from source, your data is kept in the `dat
 For live reload while working on the screens, keep the server running and run `npm run dev` in `web`.  Then open http://localhost:5173.
 
 Run the tests with `dotnet test --solution SmartLedger.slnx`.
+
+Retake every picture in `docs/images` with `npm run screenshots` in `web`.  It needs Windows and Microsoft Edge, and uses only made-up companies.
 
 After changing the server's API, run `dotnet build`, then `npm run api:types` in `web`.
 

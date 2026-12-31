@@ -7,4 +7,6 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   { files: ['src/**/*.{ts,tsx}'], plugins: { 'react-hooks': hooks }, rules: { ...hooks.configs.recommended.rules, 'react-hooks/incompatible-library': 'off' } },
+  // Runs in Node and in the page, so both sets of names are fine.
+  { files: ['screenshots/**'], rules: { 'no-undef': 'off' } },
 )

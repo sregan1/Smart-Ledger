@@ -36,6 +36,9 @@ public class ReceiptTests
     [InlineData("Paid on Dec 31st 2026", "2026-12-31")]
     [InlineData("5 Mar 2027", "2027-03-05")]
     [InlineData("25/12/2026", "2026-12-25")] // can only be day first
+    [InlineData("1 1/03/2026", "2026-11-03")] // how Windows reads 11/03
+    [InlineData("1 0/1 1/2026", "2026-10-11")]
+    [InlineData("Lane 5 1/03/2027", "2027-01-03")]
     [InlineData("02/30/2027", null)]
     [InlineData("01/01/2031", null)] // not yet
     [InlineData("01/01/1999", null)]

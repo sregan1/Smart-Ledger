@@ -12,7 +12,8 @@
     "api:types": "openapi-typescript api/openapi.json -o src/api/schema.d.ts",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "build": "vite build"
+    "build": "vite build",
+    "screenshots": "vite build && dotnet build ../SmartLedger.slnx && node screenshots/take.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.109.0",
@@ -32,6 +33,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "openapi-typescript": "^7.13.0",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9",
     "typescript-eslint": "^8.79.0",

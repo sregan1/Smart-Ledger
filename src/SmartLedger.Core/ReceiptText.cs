@@ -19,7 +19,8 @@ public static partial class ReceiptText
     private static partial Regex NotTotalWords();
     [GeneratedRegex(@"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")]
     private static partial Regex YearFirst();
-    [GeneratedRegex(@"(?<![\d.])(\d{1,2}) ?([/.-]) ?(\d{1,2}) ?\2 ?(\d{4}|\d{2})(?!\d)")]
+    // Windows often reads "11/03" as "1 1/03", which would otherwise look like January 3.
+    [GeneratedRegex(@"(?<![\d.])([01] \d|\d{1,2}) ?([/.-]) ?([0-3] \d|\d{1,2}) ?\2 ?(\d{4}|\d{2})(?!\d)")]
     private static partial Regex Numbers();
     [GeneratedRegex(@"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? ?(\d{1,2})(?:st|nd|rd|th)?(?:, ?| )(\d{4}|'?\d{2})\b", RegexOptions.IgnoreCase)]
     private static partial Regex MonthFirst();
@@ -55,7 +56,7 @@ public static partial class ReceiptText
     private static IEnumerable<DateOnly> DatesIn(string line)
     {
         static int Year(string y) { var n = int.Parse(y.TrimStart('\''), CultureInfo.InvariantCulture); return n < 100 ? 2000 + n : n; }
-        static int Number(Group g) => int.Parse(g.Value, CultureInfo.InvariantCulture);
+        static int Number(Group g) => int.Parse(g.Value.Replace(" ", ""), CultureInfo.InvariantCulture);
         static int Month(Group g) => "janfebmaraprmayjunjulaugsepoctnovdec".IndexOf(g.Value.ToLowerInvariant(), StringComparison.Ordinal) / 3 + 1;
         static IEnumerable<DateOnly> Make(int year, int month, int day) { if (year is >= 2000 and <= 2200 && month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(year, month)) yield return new(year, month, day); }
         return YearFirst().Matches(line).SelectMany(m => Make(Number(m.Groups[1]), Number(m.Groups[2]), Number(m.Groups[3])))
@@ -81,5 +82,7 @@ public static partial class ReceiptText
     public const int GoodFit = 5;
 
     private static readonly HashSet<string> Common = ["corp", "company", "store", "services", "service", "online", "payment", "purchase", "card", "total", "receipt", "thank", "bank"];
+    /// <summary>Whether two texts share a word that says something, such as a store's name.</summary>
+    public static bool ShareWord(string a, string b) => Words(a).ToHashSet().Overlaps(Words(b));
     private static IEnumerable<string> Words(string text) => Regex.Split(text.ToLowerInvariant(), "[^a-z]+").Where(w => w.Length >= 4 && !Common.Contains(w));
 }

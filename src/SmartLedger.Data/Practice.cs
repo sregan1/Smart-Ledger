@@ -67,7 +67,13 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var a = await db.Accounts.ToDictionaryAsync(x => x.Name, x => x.Id);
         var (checking, card, income) = (a["Checking"], a["Credit Card"], a["Consulting Income"]);
 
-        async Task<int> Customer(string name, string contact, string address) => (await lists.SaveCustomerAsync(null, new(name, name, contact, $"{contact.Split(' ')[0].ToLowerInvariant()}@{name.Split(' ')[0].ToLowerInvariant()}.example", "207-555-0123", address, "", null), User)).Id;
+        var billTo = new Dictionary<int, string>();
+        async Task<int> Customer(string name, string contact, string address)
+        {
+            var id = (await lists.SaveCustomerAsync(null, new(name, name, contact, $"{contact.Split(' ')[0].ToLowerInvariant()}@{name.Split(' ')[0].ToLowerInvariant()}.example", "207-555-0123", address, "", null), User)).Id;
+            billTo[id] = $"{name}\n{address}";
+            return id;
+        }
         var summit = await Customer("Summit Dental Group", "Dana Whitfield", "400 Summit Ave\nPortland, ME 04102");
         var maple = await Customer("Maple Street Bakery", "Robin Ellis", "88 Maple St\nPortland, ME 04103");
         var riverside = await Customer("Riverside Arts Alliance", "Jordan Pike", "5 River Rd\nWestbrook, ME 04092");
@@ -117,7 +123,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
             }
             async Task Paid(int customer, int day, int? service, string what, decimal quantity, decimal rate)
             {
-                var invoice = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", On(day), On(day).AddDays(15), "Net 15", "", "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false)]), User);
+                var invoice = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", On(day), On(day).AddDays(15), "Net 15", billTo[customer], "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false)]), User);
                 await sales.MarkSentAsync(invoice, true, User);
                 await payments.CreateAsync(new(customer, On(day + 15), quantity * rate, PaymentMethod.Ach, "", checking, "", [new(invoice, quantity * rate)]), User);
                 atBank += quantity * rate;
@@ -140,7 +146,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
             if (i == MonthsBefore - 1)
             {
                 await Buy(9, card, null, "Office Supplies", 420m);
-                old = await sales.CreateAsync(TransactionType.Invoice, new(cedar, "", before.AddDays(-20), before.AddDays(10), "Net 30", "", "Thank you for your business.", 0, [new(consulting, "Studio workflow review", 16, 150m, income, false)]), User);
+                old = await sales.CreateAsync(TransactionType.Invoice, new(cedar, "", before.AddDays(-20), before.AddDays(10), "Net 30", billTo[cedar], "Thank you for your business.", 0, [new(consulting, "Studio workflow review", 16, 150m, income, false)]), User);
                 await sales.MarkSentAsync(old, true, User);
                 // Still on its way to the bank when these months begin.
                 await Buy(before.Day - 3, checking, null, "Advertising and Marketing", 300m, "1041");
@@ -160,7 +166,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         async Task Move(DateOnly date, int to, decimal amount, string text) { await spending.CreateAsync(new TransferInput(date, checking, to, amount, "", ""), User); seen.Add((date, text, -amount, "")); }
         async Task<int> Bill(int customer, DateOnly date, int days, int? service, string what, decimal quantity, decimal rate, bool sent = true, int? on = null, bool fee = false, List<int>? hours = null)
         {
-            var id = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", date, date.AddDays(days), days == 0 ? "Due on receipt" : $"Net {days}", "", "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false, on, fee, hours)]), User);
+            var id = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", date, date.AddDays(days), days == 0 ? "Due on receipt" : $"Net {days}", billTo[customer], "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false, on, fee, hours)]), User);
             if (sent) await sales.MarkSentAsync(id, true, User);
             return id;
         }
@@ -218,9 +224,9 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         await Work(zoning, new DateOnly(first.AddMonths(2).Year, first.AddMonths(2).Month, 16), "Code research", 2.5m, 3.5m);
         var estimates = new EstimateService(db, ledger);
         var started = new DateOnly(today.Year, today.Month, 1);
-        var estimate = await estimates.SaveAsync(null, new(riverside, "", started, started.AddDays(30), "", "", "Thank you for considering us.", 0, [new(project, "Volunteer program setup", 24, 125m, income, false), new(workshop, "Volunteer training workshop", 1, 1200m, income, false)]), User);
+        var estimate = await estimates.SaveAsync(null, new(riverside, "", started, started.AddDays(30), "", billTo[riverside], "Thank you for considering us.", 0, [new(project, "Volunteer program setup", 24, 125m, income, false), new(workshop, "Volunteer training workshop", 1, 1200m, income, false)]), User);
         await estimates.MarkSentAsync(estimate, true, User);
-        await new RecurringService(db, ledger, sales).SaveAsync(null, new(Every.Month, null, true, new(maple, "Maple Street monthly support", started.AddMonths(1).AddDays(11), started.AddMonths(1).AddDays(11), "Due on receipt", "", "Thank you for your business.", 0, [new(null, "Monthly support, {Month}", 1, 1200m, income, false, support)])), User);
+        await new RecurringService(db, ledger, sales).SaveAsync(null, new(Every.Month, null, true, new(maple, "Maple Street monthly support", started.AddMonths(1).AddDays(11), started.AddMonths(1).AddDays(11), "Due on receipt", billTo[maple], "Thank you for your business.", 0, [new(null, "Monthly support, {Month}", 1, 1200m, income, false, support)])), User);
 
         // The same plan for each month.  Software goes over it.
         foreach (var (category, amount) in new[] { ("Consulting Income", 8000m), ("Subcontractors", 600m), ("Officer Compensation", 4000m), ("Payroll Taxes", 306m), ("Computer and Software", 100m), ("Meals", 50m), ("Rent", 850m), ("Telephone and Internet", 90m) })

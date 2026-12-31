@@ -61,6 +61,8 @@ Some steps check themselves off when your books show they're done.  Comparing ne
 
 Once your old year is final, open **Settings**, then **Starting balances**.
 
+![Starting balances, with each account's amount written out in words, such as "You owe $220.00"](images/starting-balances.png)
+
 1. In QuickBooks, print the **Balance Sheet** as of the day before your new books begin.  Choose the **Cash** basis.
 2. Type each balance as the report shows it.  Both sides should match.  The **?** beside each account says whether to expect a positive or negative number.
 3. List checks that hadn't been cashed and deposits still on their way.
@@ -90,6 +92,8 @@ Until then, you can already record new transactions.  Reconcile only after the s
 
 Optional.  Older invoices and expenses let you look back, compare years, start a budget from last year, and collect what's still unpaid.  Open **Settings**, then **Bring in QuickBooks history**.
 
+![The QuickBooks import, with check boxes for what to bring in, where each account goes, and a count of what will happen](images/quickbooks.png)
+
 1. In QuickBooks Desktop, choose **Reports**, **Accountant & Taxes**, then **Journal**.  Set **Dates** to **All**, then choose **Excel**, **Create New Worksheet**, and save it as a CSV file.
 2. Tick what you want: **Invoices and customer payments**, **Expenses**, or **Other income and costs**, such as payroll and journal entries.
 3. Choose the file, and check where each QuickBooks account goes.  Leave out loans, owner draws, and equipment.
@@ -112,11 +116,15 @@ Good to know:
 
 **Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.
 
+![Home, with cash in the bank, what customers owe, profit this year, and a list of what needs attention](images/home.png)
+
 Once a month, open **Month-end checklist** and work from the top: bill finished work, review bank lines, record deposits, reconcile, fix anything uncategorized, and read your Profit & Loss.  Then **Lock** the month so it can't change by accident.
 
 ## Walk me through it
 
 For common jobs, choose one of the buttons under **Walk me through it** on Home, or **New**, then **Walk me through it…**.  Each asks one question at a time, and shows what it will do before anything is saved.
+
+![A guided step asking "What are you billing for?", with work waiting to be billed and something else as the choices](images/guide.png)
 
 | Guide | What it does |
 |---|---|
@@ -210,6 +218,8 @@ Once work is on an invoice, it's locked.  Remove the line, or void the invoice, 
 *Example:* you worked 3 calls of 20 minutes at $150 an hour.  That's exactly 1 hour, so the invoice says $150.00.  Rounding each call first would have made it $149.99.
 
 ## Invoices
+
+![An invoice as your customer sees it, with your details, the work, and the amount due](images/invoice-pdf.png)
 
 1. Choose **New**, then **Invoice**.
 2. Pick the customer, or choose **Add** for a new one.  Their address, terms, and due date fill in.
@@ -334,6 +344,8 @@ For money that came back, such as a returned purchase, tick **This is a refund**
 
 Receipts pile up when you pay by card.  Add them in one go, then put each one with its charge.
 
+![A receipt that was just added, with its amount and date read, and the charge it probably belongs to](images/receipts.png)
+
 1. Choose **Receipts** in the menu, and drop in your PDFs and photos.
 2. Smart Ledger reads the amount and date on each one, and looks for the charge.  When the amount and something else agree, such as the date or the vendor, it suggests that charge.  Check it, then **Attach**.
 3. If two charges fit equally well, you choose.  If nothing fits, **Choose a charge** yourself, or make a **New expense from this**.
@@ -366,6 +378,8 @@ Use a transfer to move money between your own accounts.  These are never expense
 ## Bank activity
 
 Instead of typing everything, bring in what your bank already knows.
+
+![Bank activity, with three lines to review.  One has the same amount as an unpaid invoice](images/bank.png)
 
 1. On your bank's website, download your activity as **QFX**, **QBO**, **OFX**, or **CSV**.  Any of the first three is best.
 2. Open **Bank activity**, choose the account, and **Import bank file**.
@@ -407,6 +421,8 @@ Importing the same dates twice is safe; lines you already have are skipped.  If 
 ## Reconciling
 
 Do this once a month for each bank account and card, with the statement in hand.
+
+![A reconciliation with every line ticked and a difference of $0.00](images/reconcile.png)
 
 1. Open **Reconcile**, then **Start reconciling**.
 2. Enter the statement's ending date and balance.
@@ -453,6 +469,8 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 
 ## Reports
 
+![Profit & Loss for three months, compared with the same months a year earlier](images/profit-and-loss.png)
+
 | Report | What it answers |
 |---|---|
 | **Profit & Loss** | Did I make money? |
@@ -479,6 +497,8 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 
 **Profit by Project** lists income, costs, and profit for each customer and project, and what you made for each hour worked.  Use it to compare a fixed-fee job with an hourly one.
 
+![Profit by Project, with income, costs, profit, hours, and profit per hour for each project](images/profit-by-project.png)
+
 - Choose **Everything so far** to judge a whole project.  A single month can mislead, because you may do the work in one month and get paid in another.
 - Costs count for a project when you choose that project on the expense.  Costs you marked to be billed to a customer count for that customer.
 - Your own pay and general costs, such as rent and software, are listed under **Not for a customer**.  The total is always the same as Profit & Loss.
@@ -492,6 +512,8 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 
 ## Budget
 
+![Budget vs. Actual, with what was planned, what happened, and what's left](images/budget.png)
+
 Open **Budget** under **Your books**.
 
 1. Choose the year, then start from last year, last year plus a percent, or a blank budget.
@@ -503,6 +525,8 @@ Open **Budget** under **Your books**.
 ## Taxes and your accountant
 
 **Tax Summary** arranges the year by line of Form 1120-S, the S corporation tax return.  It isn't a tax return or tax advice.
+
+![The Tax Summary, arranged by line of Form 1120-S](images/tax-summary.png)
 
 - The standard categories already have a line.  To change one, open **Chart of accounts**, then **Tax lines**.
 - Officer wages, distributions, equipment, and loans from owners have their own section, because accountants always ask.
