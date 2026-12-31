@@ -56,7 +56,7 @@ Until then, you can already record new transactions.  Reconcile only after the s
 
 **Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.
 
-Once a month, open **Month-end checklist** and work from the top: review bank lines, record deposits, reconcile, fix anything uncategorized, and read your Profit & Loss.  Then **Lock** the month so it can't change by accident.
+Once a month, open **Month-end checklist** and work from the top: bill finished work, review bank lines, record deposits, reconcile, fix anything uncategorized, and read your Profit & Loss.  Then **Lock** the month so it can't change by accident.
 
 ## Customers and services
 
@@ -130,7 +130,7 @@ Give a project an **hours budget** to be warned when it reaches 80% and 100%.
 3. Choose how to show time on the invoice: one line per service, per project, or per entry.
 4. Choose **Continue to invoice**, check it, and save.
 
-**Fixed fees:** bill the whole fee, a percentage, an amount, or all that's left.  You can't bill more than the fee by accident.
+**Fixed fees:** bill the whole fee, a percentage, an amount, or all that's left.  You can't bill more than the fee by accident.  If you type a line on a fixed-fee project yourself, it counts toward the fee unless you untick **Part of this project's fixed fee**.
 
 **Retainers:** hours beyond what the month includes are offered here at the project's rate.
 
@@ -354,6 +354,9 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 | **Unpaid Invoices by Age** | Who owes me, and how late are they? |
 | **Income by Customer** | Where does my income come from? |
 | **Expenses by Vendor** | Who do I spend the most with? |
+| **Time by Project** | Where did my hours go? |
+| **Unbilled Work** | What have I done and not billed? |
+| **Estimates** | What have I offered, and what came of it? |
 | **Trial Balance** | What's the balance of every account?  Accountants ask for this. |
 | **General Ledger** | What's every entry behind every balance? |
 

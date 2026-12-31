@@ -154,7 +154,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
     if (s.taxable && company.salesTaxPercent > 0) setShowTax(true)
   }
 
-  const hasWork = (l: Line) => l.isFee || l.timeIds.length + l.costIds.length > 0
+  const hasWork = (l: Line) => l.timeIds.length + l.costIds.length > 0
+  const isFixed = (projectId: number) => kind === 'Invoice' && projects.some((p) => p.id === projectId && p.billing === 'Fixed')
   const mine = unbilled.data?.find((w) => w.customerId === form.customerId)
   const waiting = !sale && mine
   // Hours past a retainer's limit, once the month is over, belong on its next invoice.
@@ -236,12 +237,13 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
-                  {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
+                  {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId, isFee: isFixed(projectId) })} /></label>}
                   {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
                 </div>
               </div>
               {l.estimateLine !== null && <p className="text-xs text-slate-600 dark:text-slate-400">Part of the estimate.  To charge for something extra, add a separate line.</p>}
-              {hasWork(l) && <p className="text-xs text-slate-600 dark:text-slate-400">{l.isFee ? "Part of this project's fixed fee." : `Bills for ${[l.timeIds.length && `${l.timeIds.length} time ${l.timeIds.length === 1 ? 'entry' : 'entries'}`, l.costIds.length && `${l.costIds.length} ${l.costIds.length === 1 ? 'cost' : 'costs'}`].filter(Boolean).join(' and ')}.`}  Remove this line to put it back under Unbilled work.</p>}
+              {isFixed(l.projectId) && !hasWork(l) && <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"><input type="checkbox" checked={l.isFee} onChange={(e) => changeLine(l.key, { isFee: e.target.checked })} /> Part of this project's fixed fee<Tip>Untick this for extra work outside the agreed price.</Tip></label>}
+              {hasWork(l) && <p className="text-xs text-slate-600 dark:text-slate-400">{`Bills for ${[l.timeIds.length && `${l.timeIds.length} time ${l.timeIds.length === 1 ? 'entry' : 'entries'}`, l.costIds.length && `${l.costIds.length} ${l.costIds.length === 1 ? 'cost' : 'costs'}`].filter(Boolean).join(' and ')}.`}  Remove this line to put it back under Unbilled work.</p>}
             </fieldset>
           ))}
           <div className="flex flex-wrap items-start justify-between gap-4">

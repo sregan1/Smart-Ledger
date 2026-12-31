@@ -83,7 +83,12 @@ public static class ReportFiles
             else
                 for (var i = 0; i < texts; i++) r.Cells[i].AddParagraph(row.Texts[i]);
             if (texts == 1) r.Cells[0].Format.LeftIndent = Unit.FromInch(0.15 * row.Level);
-            for (var i = 0; i < values; i++) if (row.Values[i] is { } v) r.Cells[texts + i].AddParagraph(report.Columns[i].Kind == ReportValueKind.Percent ? v.ToString("#,##0.0", CultureInfo.InvariantCulture) + "%" : Money.Format(Money.ToCents(v)));
+            for (var i = 0; i < values; i++) if (row.Values[i] is { } v) r.Cells[texts + i].AddParagraph(report.Columns[i].Kind switch
+            {
+                ReportValueKind.Percent => v.ToString("#,##0.0", CultureInfo.InvariantCulture) + "%",
+                ReportValueKind.Hours => Hours.Format((int)v),
+                _ => Money.Format(Money.ToCents(v)),
+            });
         }
         if (report.Rows.Count == 0) section.AddParagraph("Nothing to report for these dates.");
 
@@ -124,8 +129,9 @@ public static class ReportFiles
             for (var i = 0; i < values; i++)
                 if (row.Values[i] is { } v)
                 {
-                    var percent = report.Columns[i].Kind == ReportValueKind.Percent;
-                    sheet.Cell(line, texts + i + 1).SetValue(percent ? v / 100 : v).Style.NumberFormat.Format = percent ? "0.0%" : "#,##0.00;-#,##0.00";
+                    // Excel keeps hours as a part of a day, so they still add up there.
+                    var (value, format) = report.Columns[i].Kind switch { ReportValueKind.Percent => (v / 100, "0.0%"), ReportValueKind.Hours => (v / Hours.DayMinutes, "[h]:mm"), _ => (v, "#,##0.00;-#,##0.00") };
+                    sheet.Cell(line, texts + i + 1).SetValue(value).Style.NumberFormat.Format = format;
                 }
             var range = sheet.Range(line, 1, line, texts + values);
             if (row.Kind is ReportRowKind.Section or ReportRowKind.Subtotal or ReportRowKind.Total) range.Style.Font.Bold = true;

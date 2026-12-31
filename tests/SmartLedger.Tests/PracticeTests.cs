@@ -27,6 +27,19 @@ public class PracticeTests
         Assert.DoesNotContain("Opening Balance Equity", accrual.Keys);
         Assert.DoesNotContain("Undeposited Funds", accrual.Keys);
 
+        // Work: 120 + 25 + 14 + 6 hours, of which 6 at $150.00 and 2 retainer hours at $150.00 aren't billed.
+        await using (var look = b.Open())
+        {
+            var reports = new ReportService(look);
+            var hours = await reports.CreateAsync(ReportKind.TimeByProject, new(new(2027, 3, 31), new(2027, 1, 1)));
+            Assert.Equal([165 * 60, 165 * 60, 6 * 60], hours.Rows[^1].Values);
+            var unbilled = await reports.CreateAsync(ReportKind.UnbilledWork, new(new(2027, 4, 10)));
+            Assert.Equal([6 * 60, 900m, 300m, 0m, 1200m, 3750m], unbilled.Rows[^1].Values);
+            Assert.Equal([4200m, 0m], (await reports.CreateAsync(ReportKind.Estimates, new(new(2027, 4, 10), new(2027, 4, 1)))).Rows[^1].Values);
+            Assert.Equal((false, false), ((await PracticeCompany.InfoAsync(look)).IsWorkBilled, (await PracticeCompany.InfoAsync(look)).IsEstimateAnswered));
+            Assert.Equal((2, 1200m), (await reports.OverviewAsync(new(2027, 4, 10))).Tasks.Where(t => t.Kind == TaskKind.Unbilled).Select(t => (t.Count, t.Amount)).Single());
+        }
+
         // Then the exercises: sort the last three bank lines, and reconcile to the made-up statement.
         await using var db = b.Open();
         var ledger = new LedgerService(db);

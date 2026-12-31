@@ -111,12 +111,14 @@ function Exercises() {
         { done: p.isReconciled, label: 'Reconcile Checking', to: '/reconcile', why: `Do this after sorting the bank lines.  The statement dated ${formatDate(p.statementDate)} ends at ${formatMoney(p.statementBalance)}.` },
         { done: !!invoices.data?.some((i) => i.customerName === 'Riverside Arts Alliance' && i.balance === 0), label: 'Record a payment', to: '/payments/new', why: 'Riverside Arts Alliance sends a check for the $750.00 it still owes.' },
         { done: !!invoices.data?.some((i) => i.customerName === 'Cedar & Stone Architects' && i.date > p.statementDate && i.status !== 'NotSent'), label: 'Finish an invoice', to: '/invoices', why: 'Open the newest one for Cedar & Stone Architects, look at its PDF, and mark it as sent.' },
+        { done: p.isWorkBilled, label: 'Bill your hours', to: '/unbilled', why: 'You worked 6 hours for Cedar & Stone Architects last month, at $150.00 an hour.  Turn them into a $900.00 invoice.' },
+        { done: p.isEstimateAnswered, label: 'Answer an estimate', to: '/estimates', why: 'Riverside Arts Alliance said yes to the volunteer program.  Mark it as accepted, then set up its project.' },
       ]} />
     </section>
   )
 }
 
-function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices'; why: string }[] }) {
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates'; why: string }[] }) {
   return (
     <ul className="space-y-3">
       {steps.map((s) => (

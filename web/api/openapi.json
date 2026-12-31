@@ -9303,7 +9303,9 @@
           "statementDate",
           "statementBalance",
           "linesToSort",
-          "isReconciled"
+          "isReconciled",
+          "isWorkBilled",
+          "isEstimateAnswered"
         ],
         "type": "object",
         "properties": {
@@ -9320,6 +9322,12 @@
             "format": "int32"
           },
           "isReconciled": {
+            "type": "boolean"
+          },
+          "isWorkBilled": {
+            "type": "boolean"
+          },
+          "isEstimateAnswered": {
             "type": "boolean"
           }
         }
@@ -10364,7 +10372,10 @@
           "GeneralLedger",
           "Aging",
           "IncomeByCustomer",
-          "ExpensesByVendor"
+          "ExpensesByVendor",
+          "TimeByProject",
+          "UnbilledWork",
+          "Estimates"
         ]
       },
       "ReportRow": {
@@ -10437,7 +10448,8 @@
       "ReportValueKind": {
         "enum": [
           "Money",
-          "Percent"
+          "Percent",
+          "Hours"
         ],
         "default": "Money"
       },
@@ -11513,10 +11525,12 @@
         "enum": [
           "RecurringStuck",
           "RecurringNew",
+          "Unbilled",
           "BankLines",
           "Deposits",
           "NotSent",
           "Reminders",
+          "Estimates",
           "Overdue",
           "Uncategorized",
           "Reconcile",

@@ -6,12 +6,15 @@ export type Report = Schemas['Report']
 export type Compare = Schemas['ReportCompare']
 export interface Options { from: string; to: string; cashBasis?: boolean; compare: Compare; accountId?: number; detail: boolean }
 
-export const reportList: { kind: Kind; name: string; about: string; term?: string; oneDay?: boolean; compare?: boolean; months?: boolean; detail?: string; noBasis?: boolean }[] = [
+export const reportList: { kind: Kind; name: string; about: string; term?: string; oneDay?: boolean; compare?: boolean; months?: boolean; detail?: string; noBasis?: boolean; now?: boolean }[] = [
   { kind: 'ProfitAndLoss', name: 'Profit & Loss', term: 'Profit & Loss', about: 'What you earned, what you spent, and what was left.', compare: true, months: true },
   { kind: 'BalanceSheet', name: 'Balance Sheet', term: 'Balance Sheet', about: 'What the business has, what it owes, and the owners\' share, on one day.', oneDay: true, compare: true },
   { kind: 'Aging', name: 'Unpaid Invoices by Age', term: 'Aging', about: 'Who owes you money, and how late it is.', oneDay: true, detail: 'Show each invoice', noBasis: true },
   { kind: 'IncomeByCustomer', name: 'Income by Customer', about: 'Where your income comes from.', compare: true, months: true, detail: 'Show each entry' },
   { kind: 'ExpensesByVendor', name: 'Expenses by Vendor', about: 'Who you spend the most with.', compare: true, months: true, detail: 'Show each entry' },
+  { kind: 'TimeByProject', name: 'Time by Project', about: 'Where your hours went.', detail: 'Show each entry', noBasis: true },
+  { kind: 'UnbilledWork', name: 'Unbilled Work', about: 'What you\'ve done or bought for customers and not billed yet, as of now.', oneDay: true, now: true, detail: 'Show each item', noBasis: true },
+  { kind: 'Estimates', name: 'Estimates', term: 'Estimate', about: 'What you\'ve offered, and what came of it.', noBasis: true },
   { kind: 'TrialBalance', name: 'Trial Balance', term: 'Trial balance', about: 'Every account\'s balance on one day.  Your accountant may ask for it.', oneDay: true },
   { kind: 'GeneralLedger', name: 'General Ledger', term: 'General ledger', about: 'Every entry in every account.' },
 ]

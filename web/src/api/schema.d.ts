@@ -7757,6 +7757,8 @@ export interface components {
             /** Format: int32 */
             linesToSort: number;
             isReconciled: boolean;
+            isWorkBilled: boolean;
+            isEstimateAnswered: boolean;
         };
         /** @enum {unknown} */
         ProjectBilling: "Hourly" | "Fixed" | "Retainer" | "NotBillable";
@@ -8058,7 +8060,7 @@ export interface components {
         /** @enum {unknown} */
         ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor";
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */
@@ -8077,7 +8079,7 @@ export interface components {
          * @default Money
          * @enum {unknown}
          */
-        ReportValueKind: "Money" | "Percent";
+        ReportValueKind: "Money" | "Percent" | "Hours";
         SaleInfo: {
             /** Format: int32 */
             id: number;
@@ -8398,7 +8400,7 @@ export interface components {
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
         TemplateInfo: {
             /** Format: int32 */
             id: number;

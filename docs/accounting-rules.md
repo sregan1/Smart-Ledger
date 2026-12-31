@@ -52,4 +52,15 @@ The sample books cover the three months before the current one.  Dates move, but
 | Expenses, all months | 18,034.50 | 18,034.50 |
 | Profit, all months | 465.50 | 6,690.50 |
 
+Its projects cover each kind of billing.  None of this is in the totals above until it's invoiced:
+
+| Work | Amount |
+|---|---|
+| Hours worked, all months | 165:00 |
+| Summit Dental Group, hourly | 120:00, all billed |
+| Riverside Arts Alliance, fixed fee of 5,000.00 | 14:00, with 3,750.00 left to bill |
+| Maple Street Bakery, retainer with 8 hours a month | 25:00, with 2 extra hours to bill: 300.00 |
+| Cedar & Stone Architects, hourly | 6:00 to bill: 900.00 |
+| Open estimate for Riverside Arts Alliance | 4,200.00 |
+
 Sorting the three waiting bank lines (6,000.00 received, 12.00 fee, 23.40 lunch) brings Checking to 21,690.10, which matches the made-up statement, and cash-basis profit to 6,430.10.

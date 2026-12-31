@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, BankLines, Deposits, NotSent, Reminders, Overdue, Uncategorized, Reconcile, StartingBalances }
+public enum TaskKind { RecurringStuck, RecurringNew, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -50,13 +50,22 @@ public partial class ReportService
     /// <summary>Only what needs doing today.</summary>
     private async Task<IEnumerable<BookTask>> HomeTasksAsync(DateOnly yearStart, DateOnly today)
     {
-        var tasks = (await TasksAsync(yearStart, today, today.AddDays(-35), today)).Where(t => t.Count > 0).ToList();
+        var tasks = (await TasksAsync(yearStart, today, today.AddDays(-35), today, new DateOnly(today.Year, today.Month, 1).AddDays(-1))).Where(t => t.Count > 0).ToList();
+        await AddEstimatesAsync(tasks, today);
         var due = await new ReminderService(db).DueAsync(today);
         if (due.Count == 0) return tasks;
         // When every late invoice has a reminder waiting, saying both would repeat itself.
         tasks.RemoveAll(t => t.Kind == TaskKind.Overdue && t.Count == due.Count);
         tasks.Insert(tasks.TakeWhile(t => t.Kind < TaskKind.Reminders).Count(), new(TaskKind.Reminders, due.Count, due.Sum(d => d.Balance), []));
         return tasks;
+    }
+
+    /// <summary>Estimates worth following up: sent a week ago or about to expire, with no answer.  Long-dead ones are left alone.</summary>
+    private async Task AddEstimatesAsync(List<BookTask> tasks, DateOnly today)
+    {
+        var (weekAgo, soon, dead) = (DateTime.UtcNow.AddDays(-7), today.AddDays(7), today.AddDays(-30));
+        var waiting = await db.Estimates.Where(e => e.SentAt != null && e.Answer == EstimateAnswer.Waiting && e.ExpiresOn >= dead && (e.SentAt <= weekAgo || e.ExpiresOn <= soon) && !db.Sales.Any(s => s.EstimateId == e.Id && !s.Transaction.IsVoid)).Select(e => e.TotalCents).ToListAsync();
+        if (waiting.Count > 0) tasks.Insert(tasks.TakeWhile(t => t.Kind < TaskKind.Estimates).Count(), new(TaskKind.Estimates, waiting.Count, Money.FromCents(waiting.Sum()), []));
     }
 
     /// <summary>What's left to do before a month can be called finished.</summary>
@@ -66,12 +75,15 @@ public partial class ReportService
         var from = new DateOnly(year, month, 1);
         var to = from.AddMonths(1).AddDays(-1);
         // A card's statement can end mid-month, so any statement ending in the month counts.
-        return new(from, to, await db.Company.AnyAsync(c => c.ClosingDate >= to), await TasksAsync(from, to, from, to));
+        return new(from, to, await db.Company.AnyAsync(c => c.ClosingDate >= to), await TasksAsync(from, to, from, to, to));
     }
 
+    /// <param name="from">The start of the period being checked.</param>
+    /// <param name="billedThrough">Work done by this day should be on an invoice.</param>
     /// <param name="reconciledSince">An account counts as reconciled if its last statement is on or after this.</param>
-    private async Task<List<BookTask>> TasksAsync(DateOnly from, DateOnly to, DateOnly reconciledSince, DateOnly overdueOn)
+    private async Task<List<BookTask>> TasksAsync(DateOnly from, DateOnly to, DateOnly reconciledSince, DateOnly overdueOn, DateOnly billedThrough)
     {
+        var unbilled = await new BillingService(db).WaitingAsync(billedThrough);
         var bank = await db.BankLines.CountAsync(b => b.Status == BankLineStatus.ToReview && b.Date <= to);
         var waiting = await db.Payments.Where(p => !p.Transaction.IsVoid && p.Transaction.Date <= to && p.Account.Role == SystemRole.UndepositedFunds && (p.DepositId == null || p.Deposit!.Transaction.Date > to)).Select(p => p.Cents).ToListAsync();
         var open = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid && s.Transaction.Date <= to)
@@ -83,7 +95,7 @@ public partial class ReportService
         var stuck = (await db.Recurring.AsNoTracking().Include(r => r.Runs).Where(r => r.IsActive && r.Problem != "").OrderBy(r => r.Name).ToListAsync()).Where(r => RecurringService.WaitingOf(r, to).Any()).Select(r => $"{r.Name}: {r.Problem}").ToList();
         BookTask Make(TaskKind kind, int count, long cents = 0, IReadOnlyList<string>? names = null) => new(kind, count, Money.FromCents(Math.Abs(cents)), names ?? []);
         var (late, unsent, made) = (open.Where(o => o.DueDate < overdueOn).ToList(), open.Where(o => o.SentAt is null && !o.IsNew).ToList(), open.Where(o => o.IsNew).ToList());
-        return [Make(TaskKind.RecurringStuck, stuck.Count, names: stuck), Make(TaskKind.RecurringNew, made.Count, made.Sum(o => o.Owed)), Make(TaskKind.BankLines, bank), Make(TaskKind.Deposits, waiting.Count, waiting.Sum()), Make(TaskKind.NotSent, unsent.Count, unsent.Sum(o => o.Owed)), Make(TaskKind.Overdue, late.Count, late.Sum(o => o.Owed)),
+        return [Make(TaskKind.RecurringStuck, stuck.Count, names: stuck), Make(TaskKind.RecurringNew, made.Count, made.Sum(o => o.Owed)), Make(TaskKind.Unbilled, unbilled.Customers, unbilled.Cents), Make(TaskKind.BankLines, bank), Make(TaskKind.Deposits, waiting.Count, waiting.Sum()), Make(TaskKind.NotSent, unsent.Count, unsent.Sum(o => o.Owed)), Make(TaskKind.Overdue, late.Count, late.Sum(o => o.Owed)),
             Make(TaskKind.Uncategorized, unsorted.Count, unsorted.Sum(Math.Abs)), Make(TaskKind.Reconcile, behind.Count, names: behind), Make(TaskKind.StartingBalances, starting == 0 ? 0 : 1, starting)];
     }
 }

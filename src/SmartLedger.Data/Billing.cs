@@ -90,6 +90,17 @@ public class BillingService(LedgerDb db)
         return lines.Count > 0 ? lines : throw new LedgerException("Tick at least one thing to bill.");
     }
 
+    /// <summary>Work done through a day that still isn't on an invoice.  A retainer's extra hours count once their month is over.</summary>
+    /// <returns>How many customers it's for, and how much.</returns>
+    public async Task<(int Customers, long Cents)> WaitingAsync(DateOnly through)
+    {
+        var time = (await TimeAsync(null)).Where(t => t.Date <= through).ToList();
+        var costs = (await CostsAsync(null)).Where(c => c.Expense.Transaction.Date <= through).ToList();
+        var extras = (await ExtrasAsync(null, through)).Where(x => x.Month.AddMonths(1) <= through.AddDays(1)).ToList();
+        return (time.Select(t => t.Project.CustomerId).Concat(costs.Select(c => c.CustomerId)).Concat(extras.Select(x => x.Project.CustomerId)).Distinct().Count(),
+            Lines(time, BillingDetail.Service, 0).Sum(l => l.Cents) + costs.Sum(c => c.BillCents) + extras.Sum(x => Amount(x.Minutes, x.RateE4)));
+    }
+
     private static StaleRecordException Changed() => new();
 
     /// <summary>Unbilled amounts by project, for lists.</summary>

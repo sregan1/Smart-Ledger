@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -13,7 +13,8 @@ public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 /// <param name="Detail">Show each transaction under its customer or vendor.</param>
 public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false);
 
-public enum ReportValueKind { Money, Percent }
+/// <summary>Hours are held in minutes, and shown as 1:05.</summary>
+public enum ReportValueKind { Money, Percent, Hours }
 /// <param name="From">The dates behind the column, for looking into a number.</param>
 public record ReportColumn(string Label, ReportValueKind Kind = ReportValueKind.Money, DateOnly? From = null, DateOnly? To = null);
 
@@ -39,7 +40,8 @@ public partial class ReportService
         var from = options.From ?? FiscalYearStart(options.To, company.FiscalYearStartMonth);
         if (from > options.To) throw new LedgerException("The first date is after the last.  Switch them around.");
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
-        var cash = kind != ReportKind.Aging && (options.CashBasis ?? company.CashBasis);
+        var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates;
+        var cash = !work && kind != ReportKind.Aging && (options.CashBasis ?? company.CashBasis);
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
         var (title, texts, columns, rows) = kind switch
@@ -50,10 +52,14 @@ public partial class ReportService
             ReportKind.GeneralLedger => await GeneralLedgerAsync(setup, from, options.To, options.AccountId),
             ReportKind.Aging => await AgingAsync(options.To, options.Detail),
             ReportKind.IncomeByCustomer => await ByNameAsync(setup, from, options, AccountClass.Income),
-            _ => await ByNameAsync(setup, from, options, AccountClass.Expense),
+            ReportKind.ExpensesByVendor => await ByNameAsync(setup, from, options, AccountClass.Expense),
+            ReportKind.TimeByProject => await TimeByProjectAsync(from, options.To, options.Detail),
+            ReportKind.UnbilledWork => await UnbilledWorkAsync(options.To, options.Detail),
+            ReportKind.Estimates => await EstimatesAsync(from, options.To, DateOnly.FromDateTime(DateTime.Today)),
+            _ => throw new LedgerException("Choose a report."),
         };
-        var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging;
-        return new(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", kind == ReportKind.Aging ? "" : cash ? "Cash basis" : "Accrual basis", cash,
+        var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnbilledWork;
+        return new(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : cash ? "Cash basis" : "Accrual basis", cash,
             texts, columns, rows, $"{title.Replace("&", "and")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}");
     }
 

@@ -177,6 +177,19 @@ export const pageHelp = {
     'Unused credit is money or a credit memo you haven\'t applied to an invoice yet.  It lowers what the customer owes overall.',
     'The older a debt gets, the harder it is to collect, so start at the right.',
   ] },
+  TimeByProject: { title: 'Why these numbers?', points: [
+    'Worked is the time you recorded.  Billable leaves out time you marked as not billable, and includes any rounding up.',
+    'Waiting to be billed covers hourly projects only.  Fixed fees and retainers aren\'t billed by the hour.',
+  ] },
+  UnbilledWork: { title: 'Why these numbers?', points: [
+    'This is the same work as the Unbilled work page, as of now.  None of it is in your books until you invoice it.',
+    'Fixed fees left is what remains of each agreed fee.  Bill it when the work reaches that point.',
+  ] },
+  Estimates: { title: 'Why these numbers?', points: [
+    'Estimates are chosen by their own date, and grouped by where they stand today.',
+    'None of these amounts are in your books.  Only the invoices made from an estimate are.',
+    'Once an estimate becomes a project, it\'s billed from the project, so nothing shows as invoiced here.',
+  ] },
   IncomeByCustomer: { title: 'Why these numbers?', points: [
     'Where your income comes from.  The total agrees with Profit & Loss for the same dates.',
     '"Not from a customer" is income recorded without an invoice, such as bank interest.',

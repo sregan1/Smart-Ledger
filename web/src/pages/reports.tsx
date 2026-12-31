@@ -8,6 +8,7 @@ import { Button, ErrorNote, Field, Loading } from '../components/ui'
 import { formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { companyQuery } from '../queries'
+import { formatTime } from '../time'
 import { fileUrl, loadReport, presets, reportList, type Compare, type Kind, type Options, type Report } from '../reports'
 
 export function Reports() {
@@ -38,7 +39,7 @@ function Viewer({ about, company }: { about: (typeof reportList)[0]; company: Sc
   const [options, setOptions] = useState(() => remembered.get(about.kind) ?? { preset: 'This year to date', from: ranges[4].from, to: ranges[4].to, cashBasis: company.cashBasis, compare: 'None' as Compare, detail: false })
   const change = (patch: Partial<typeof options>) => { const next = { ...options, ...patch }; remembered.set(about.kind, next); setOptions(next) }
   const ready = options.to !== '' && (about.oneDay || options.from !== '')
-  const sent: Options = { ...options, from: about.oneDay ? '' : options.from }
+  const sent: Options = { ...options, from: about.oneDay ? '' : options.from, to: about.now ? today() : options.to }
   const report = useQuery({ queryKey: ['report', about.kind, sent.from, sent.to, sent.cashBasis, sent.compare, sent.detail], queryFn: () => loadReport(about.kind, sent), enabled: ready, placeholderData: keepPreviousData })
   return (
     <>
@@ -51,7 +52,7 @@ function Viewer({ about, company }: { about: (typeof reportList)[0]; company: Sc
         <HowThisWorks help={pageHelp[about.kind]} />
       </header>
       <section className="card flex flex-wrap items-end gap-4 p-4 print:hidden" aria-label="Choices">
-        {about.oneDay
+        {about.now ? null : about.oneDay
           ? <Field label="As of">{(id) => <input id={id} type="date" className="input" value={options.to} onChange={(e) => change({ to: e.target.value, preset: '' })} />}</Field>
           : <>
             <Field label="Dates">{(id) => (
@@ -144,7 +145,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
                 : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{i === 0 && row.kind === 'Detail' ? <EntryLink row={row}>{t}</EntryLink> : t}</td>)}
               {row.values.map((v, i) => {
                 const c = r.columns[i]
-                const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : formatMoney(v)
+                const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : c.kind === 'Hours' ? formatTime(v) : formatMoney(v)
                 return <td key={i} className={`px-4 py-1.5 text-right whitespace-nowrap tabular-nums ${row.kind === 'Section' ? 'pt-4' : ''}`}>
                   {v !== null && row.accountId !== null && !isLedger && c.from && c.to
                     ? <Link to="/reports/ledger/$account/$from/$to/$basis" params={{ account: String(row.accountId), from: c.from, to: c.to, basis: r.cashBasis ? 'cash' : 'accrual' }} className={link}>{shown}</Link> : shown}
