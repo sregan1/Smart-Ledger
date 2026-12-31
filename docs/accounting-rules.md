@@ -59,22 +59,34 @@
 
 ## Practice company
 
-The sample books cover the three months before the current one.  Dates move, but amounts don't, so these totals always hold before you change anything:
+The sample books cover the 15 months before the current one: a plain year, then three busier months with work left for you to do.  Dates move, but amounts don't, so these totals always hold before you change anything.
+
+The last three months:
 
 | Total | Cash basis | Accrual basis |
 |---|---|---|
 | Checking | 15,725.50 | 15,725.50 |
 | Savings | 10,500.00 | 10,500.00 |
 | Customers owe | none | 8,625.00 |
-| Consulting income, all months | 18,500.00 | 24,725.00 |
-| Expenses, all months | 18,034.50 | 18,034.50 |
-| Profit, all months | 465.50 | 6,690.50 |
+| Consulting income | 18,500.00 | 24,725.00 |
+| Expenses | 18,034.50 | 18,034.50 |
+| Profit | 465.50 | 6,690.50 |
+
+The year before them:
+
+| Total | Cash basis | Accrual basis |
+|---|---|---|
+| Consulting income: 392 hours at 140.00, 12 months at 1,000.00, and 2,400.00 not paid until later | 66,880.00 | 69,280.00 |
+| Expenses: 12 months of 5,287.75, plus 420.00 and 300.00 | 64,173.00 | 64,173.00 |
+| Profit | 2,707.00 | 5,107.00 |
+
+Balances are as of the end, before you change anything.  Retained Earnings starts at 30,853.00.
 
 Its projects cover each kind of billing.  None of this is in the totals above until it's invoiced:
 
 | Work | Amount |
 |---|---|
-| Hours worked, all months | 165:00 |
+| Hours worked | 165:00 |
 | Summit Dental Group, hourly | 120:00, all billed |
 | Riverside Arts Alliance, fixed fee of 5,000.00 | 14:00, with 3,750.00 left to bill |
 | Maple Street Bakery, retainer with 8 hours a month | 25:00, with 2 extra hours to bill: 300.00 |

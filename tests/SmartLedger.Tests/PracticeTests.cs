@@ -21,9 +21,10 @@ public class PracticeTests
         var cash = await b.BalancesAsync("2027-04-10", cash: true);
         Assert.Equal((15725.50m, 10500m, false), (cash["Checking"], cash["Savings"], cash.ContainsKey("Credit Card")));
         Assert.Equal((-18500m, 12000m, 918m, 2550m, 1800m), (cash["Consulting Income"], cash["Officer Compensation"], cash["Payroll Taxes"], cash["Rent"], cash["Subcontractors"]));
-        Assert.Equal((267m, 360m, 139.50m, 2000m, -29560m), (cash["Telephone and Internet"], cash["Computer and Software"], cash["Meals"], cash["Shareholder Distributions"], cash["Retained Earnings"]));
+        // Last year: 30,853.00 brought in, and 2,707.00 of profit.  Distributions were 4 of 1,000.00, then 2,000.00.
+        Assert.Equal((267m, 360m, 139.50m, 6000m, -33560m), (cash["Telephone and Internet"], cash["Computer and Software"], cash["Meals"], cash["Shareholder Distributions"], cash["Retained Earnings"]));
         var accrual = await b.BalancesAsync("2027-04-10", cash: false);
-        Assert.Equal((8625m, -24725m, -31960m), (accrual["Accounts Receivable"], accrual["Consulting Income"], accrual["Retained Earnings"]));
+        Assert.Equal((8625m, -24725m, -35960m), (accrual["Accounts Receivable"], accrual["Consulting Income"], accrual["Retained Earnings"]));
         Assert.DoesNotContain("Opening Balance Equity", accrual.Keys);
         Assert.DoesNotContain("Undeposited Funds", accrual.Keys);
 
@@ -36,6 +37,12 @@ public class PracticeTests
             var unbilled = await reports.CreateAsync(ReportKind.UnbilledWork, new(new(2027, 4, 10)));
             Assert.Equal([6 * 60, 900m, 300m, 0m, 1200m, 3750m], unbilled.Rows[^1].Values);
             Assert.Equal([4200m, 0m], (await reports.CreateAsync(ReportKind.Estimates, new(new(2027, 4, 10), new(2027, 4, 1)))).Rows[^1].Values);
+            // The year before: 392 hours at 140.00 and 12 months at 1,000.00, plus 2,400.00 not yet paid.  Spending is 12 months of 5,287.75, plus 420.00 and 300.00, or 64,173.00.
+            foreach (var (isCash, came, profit) in new[] { (true, 66880m, 2707m), (false, 69280m, 5107m) })
+            {
+                var year = await reports.CreateAsync(ReportKind.ProfitAndLoss, new(new(2026, 12, 31), new(2026, 1, 1), isCash));
+                Assert.Equal([came, 6000m, 58173m, profit], new[] { "Total income", "Total cost of services", "Total expenses", "Net income (profit)" }.Select(n => year.Rows.Single(r => r.Texts[0] == n).Values[0]));
+            }
             // The last month: 6,000 and 1,200 came in.  Software was 120 against a plan of 100, phone 89 of 90, and lunch 46.50 of 50.
             var budget = await reports.CreateAsync(ReportKind.Budget, new(new(2027, 3, 31), new(2027, 3, 1), true));
             Assert.Equal([120m, 100m, -20m, 120m], budget.Rows.Single(r => r.Texts[0] == "Computer and Software").Values);

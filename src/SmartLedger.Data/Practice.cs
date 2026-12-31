@@ -15,6 +15,8 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
 {
     public const string User = "Practice";
     public const decimal StatementBalance = 21690.10m;
+    /// <summary>A plain year before the three months, so there's something to compare with.</summary>
+    private const int MonthsBefore = 12;
     private const string ZoningProject = "Zoning review";
 
     /// <summary>Three finished months, with the last one's bank lines and reconciliation left to do.</summary>
@@ -38,7 +40,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
 
     public static async Task<PracticeInfo> InfoAsync(LedgerDb db)
     {
-        var date = EndOf((await db.Company.Select(c => c.BooksBegin).SingleAsync()).AddMonths(2));
+        var date = EndOf((await db.Company.Select(c => c.BooksBegin).SingleAsync()).AddMonths(MonthsBefore + 2));
         return new(date, StatementBalance, await db.BankLines.CountAsync(l => l.Status == BankLineStatus.ToReview), await db.Reconciliations.AnyAsync(r => r.CompletedAt != null && r.StatementDate == date),
             !await db.Time.AnyAsync(t => t.InvoiceId == null && t.Project.Name == ZoningProject), !await db.Estimates.AnyAsync(e => e.Answer == EstimateAnswer.Waiting),
             !await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software" && x.Cents < 12000 && x.Month <= date) && await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software"));
@@ -58,7 +60,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var (projects, time) = (new ProjectService(db, ledger), new TimeService(db, ledger));
 
         var first = FirstMonth(today);
-        db.Company.Add(new CompanySettings { Name = "Harbor Lane Consulting (practice)", Address = "12 Harbor Lane\nPortland, ME 04101", Email = "hello@harborlane.example", Phone = "207-555-0100", BooksBegin = first, InvoiceMessage = "Thank you for your business." });
+        db.Company.Add(new CompanySettings { Name = "Harbor Lane Consulting (practice)", Address = "12 Harbor Lane\nPortland, ME 04101", Email = "hello@harborlane.example", Phone = "207-555-0100", BooksBegin = first.AddMonths(-MonthsBefore), InvoiceMessage = "Thank you for your business." });
         db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax }));
         await db.SaveChangesAsync();
         await new TemplateService(db).AddPayrollAsync(User);
@@ -95,10 +97,58 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         }
 
         // The old books, as of the day before these begin.
+        await starting.SaveAsync(new([new(checking, 21273m), new(a["Savings"], 8000m), new(a["Furniture and Equipment"], 4200m), new(a["Accumulated Depreciation"], -1400m),
+            new(card, 220m), new(a["Common Stock"], 1000m), new(a["Retained Earnings"], 30853m)], 0, []), User);
+
+        // A year of steady months.  It leaves 18,400.00 in Checking, 10,000.00 in Savings, and 640.00 owed on the card.
         var before = first.AddDays(-1);
-        await starting.SaveAsync(new([new(checking, 18400m), new(a["Savings"], 10000m), new(a["Furniture and Equipment"], 4200m), new(a["Accumulated Depreciation"], -1400m),
-            new(card, 640m), new(a["Common Stock"], 1000m), new(a["Retained Earnings"], 29560m)], 0, [new(null, checking, before.AddDays(-3), "1041", "Bright Print Shop", -300m)]), User);
-        var old = await starting.AddInvoiceAsync(new(cedar, "1001", before.AddDays(-20), before.AddDays(10), 2400m, income), User);
+        var old = 0;
+        decimal[] hoursBefore = [28, 30, 32, 30, 34, 32, 30, 36, 34, 32, 36, 38];
+        var atBank = 21273m;
+        for (var i = 0; i < MonthsBefore; i++)
+        {
+            var month = first.AddMonths(i - MonthsBefore);
+            var name = month.ToString("MMMM", CultureInfo.InvariantCulture);
+            DateOnly On(int day) => new(month.Year, month.Month, day);
+            async Task Buy(int day, int account, int? vendor, string category, decimal amount, string check = "")
+            {
+                await spending.CreateAsync(new ExpenseInput(On(day), vendor, account, false, check, "", [new(a[category], "", amount)]), User);
+                if (account == checking && check == "") atBank -= amount;
+            }
+            async Task Paid(int customer, int day, int? service, string what, decimal quantity, decimal rate)
+            {
+                var invoice = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", On(day), On(day).AddDays(15), "Net 15", "", "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false)]), User);
+                await sales.MarkSentAsync(invoice, true, User);
+                await payments.CreateAsync(new(customer, On(day + 15), quantity * rate, PaymentMethod.Ach, "", checking, "", [new(invoice, quantity * rate)]), User);
+                atBank += quantity * rate;
+            }
+            async Task Shift(int day, int to, decimal amount) { await spending.CreateAsync(new TransferInput(On(day), checking, to, amount, "", ""), User); atBank -= amount; }
+
+            await Buy(1, checking, landlord, "Rent", 800m);
+            await Buy(3, card, internet, "Telephone and Internet", 85m);
+            await Buy(3, card, software, "Computer and Software", 95m);
+            await Paid(summit, 5, consulting, $"Operations consulting, {name}", hoursBefore[i], 140m);
+            await Paid(maple, 10, null, $"Monthly support, {name}", 1, 1000m);
+            await Shift(12, card, 220m);
+            await Buy(18, checking, helper, "Subcontractors", 500m);
+            await Buy(22, card, cafe, "Meals", 40m);
+            await ledger.PostAsync(new(TransactionType.Journal, On(25), "", $"{name} payroll", [new(a["Officer Compensation"], Money.ToCents(3500m), "Gross pay"), new(a["Payroll Taxes"], Money.ToCents(267.75m), "Employer's share"),
+                new(a["Payroll Liabilities"], -Money.ToCents(1055m), "Taxes withheld and owed"), new(checking, -Money.ToCents(2712.75m), "Take-home pay")]), User);
+            atBank -= 2712.75m;
+            await Buy(28, checking, null, "Payroll Liabilities", 1055m);
+            if (i % 3 == 2) { await Shift(27, a["Savings"], 500m); await Buy(27, checking, null, "Shareholder Distributions", 1000m); }
+            if (i == MonthsBefore - 1)
+            {
+                await Buy(9, card, null, "Office Supplies", 420m);
+                old = await sales.CreateAsync(TransactionType.Invoice, new(cedar, "", before.AddDays(-20), before.AddDays(10), "Net 30", "", "Thank you for your business.", 0, [new(consulting, "Studio workflow review", 16, 150m, income, false)]), User);
+                await sales.MarkSentAsync(old, true, User);
+                // Still on its way to the bank when these months begin.
+                await Buy(before.Day - 3, checking, null, "Advertising and Marketing", 300m, "1041");
+            }
+            var work = await reconcile.StartAsync(new(checking, EndOf(month), atBank), User);
+            await reconcile.FinishAsync(work.Id, new(EndOf(month), atBank, [.. work.Items.Where(x => x.Number != "1041").Select(x => x.TransactionId)]), User);
+            db.ChangeTracker.Clear(); // Everything it still remembers makes the next month slower.
+        }
 
         // Everything the bank has seen, for its file.
         var seen = new List<(DateOnly Date, string Text, decimal Amount, string Check)> { (first.AddDays(3), "CHECK 1041", -300m, "1041") };

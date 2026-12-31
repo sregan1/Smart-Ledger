@@ -36,7 +36,7 @@ You need to be an administrator on this computer.
 
 ## Try the practice company first
 
-Choose **Practice company** at the bottom of the menu.  It opens in its own tab at http://localhost:5186, with sample customers, invoices, and bank activity, plus a short list of things to try.
+Choose **Practice company** at the bottom of the menu.  It opens in its own tab at http://localhost:5186, with over a year of sample customers, invoices, and bank activity, plus a short list of things to try.
 
 - Nothing there touches your real books, and it can't send email.
 - It has no sign-in, so don't enter anything private.
