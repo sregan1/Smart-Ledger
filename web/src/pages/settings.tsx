@@ -1,0 +1,152 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, sendFile, unwrap, type Schemas } from '../api/client'
+import { PageHeader, Tip } from '../components/help'
+import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
+import { formatDate, today } from '../format'
+import { pageHelp } from '../help/pages'
+import { usePreference } from '../preferences'
+import { companyQuery, sessionQuery, termsQuery } from '../queries'
+
+export function Settings() {
+  const company = useQuery(companyQuery)
+  const [tips, setTips] = usePreference('tips', 'on')
+  return (
+    <>
+      <PageHeader title="Settings" plain="Your company, your books, and your sign-in." help={pageHelp.settings} />
+      <ErrorNote error={company.error} />
+      {company.data ? <>
+        <CompanyForm company={company.data} />
+        <Logo hasLogo={company.data.hasLogo} />
+        <ClosingDate closingDate={company.data.closingDate} />
+      </> : <Loading />}
+      <Terms />
+      <Password />
+      <section className="card">
+        <h2 className="mb-2 font-semibold">Help</h2>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={tips === 'on'} onChange={(e) => setTips(e.target.checked ? 'on' : 'off')} /> Show tips beside fields and headings
+        </label>
+      </section>
+    </>
+  )
+}
+
+function CompanyForm({ company }: { company: Schemas['CompanyInfo'] }) {
+  const client = useQueryClient()
+  const [form, setForm] = useState<Schemas['CompanyUpdate']>({
+    name: company.name, address: company.address, email: company.email, phone: company.phone, website: company.website, cashBasis: company.cashBasis,
+  })
+  const save = useMutation({
+    mutationFn: () => unwrap(api.PUT('/api/company', { body: form })),
+    onSuccess: async () => { await client.invalidateQueries(companyQuery); await client.invalidateQueries(sessionQuery) },
+  })
+  const text = (key: 'name' | 'email' | 'phone' | 'website', label: string, type = 'text') => (
+    <Field label={label}>{(id) => <input id={id} className="input" type={type} required={key === 'name'} value={form[key]} onChange={(e) => { setForm({ ...form, [key]: e.target.value }); save.reset() }} />}</Field>
+  )
+  return (
+    <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      <h2 className="font-semibold">Company</h2>
+      <div className="grid gap-3 sm:grid-cols-2">{text('name', 'Company name')}{text('email', 'Email', 'email')}{text('phone', 'Phone', 'tel')}{text('website', 'Website')}</div>
+      <Field label="Address">{(id) => <textarea id={id} className="input" rows={3} value={form.address} onChange={(e) => { setForm({ ...form, address: e.target.value }); save.reset() }} />}</Field>
+      <fieldset className="text-sm">
+        <legend className="font-medium">How reports count income by default <Tip>Every financial report will let you switch between the two.</Tip></legend>
+        <label className="mr-5 inline-flex gap-2"><input type="radio" name="basis" checked={form.cashBasis} onChange={() => setForm({ ...form, cashBasis: true })} /> Cash: when you're paid</label>
+        <label className="inline-flex gap-2"><input type="radio" name="basis" checked={!form.cashBasis} onChange={() => setForm({ ...form, cashBasis: false })} /> Accrual: when you bill</label>
+      </fieldset>
+      <p className="text-sm text-slate-500 dark:text-slate-400">Books begin {formatDate(company.booksBegin)}.</p>
+      <ErrorNote error={save.error} />
+      {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
+      <Button type="submit" variant="primary" disabled={save.isPending}>Save company</Button>
+    </form>
+  )
+}
+
+function Logo({ hasLogo }: { hasLogo: boolean }) {
+  const client = useQueryClient()
+  const [version, setVersion] = useState(0)
+  const done = async () => { setVersion(Date.now()); await client.invalidateQueries(companyQuery) }
+  const upload = useMutation({ mutationFn: (file: File) => sendFile('PUT', '/api/company/logo', file), onSuccess: done })
+  const remove = useMutation({ mutationFn: () => unwrap(api.DELETE('/api/company/logo')), onSuccess: done })
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-semibold">Logo</h2>
+      {hasLogo ? <img src={`/api/company/logo?v=${version}`} alt="Your company logo" className="max-h-24 rounded bg-white p-2" /> : <p className="text-sm text-slate-500 dark:text-slate-400">No logo yet.  A PNG or JPEG up to 2 MB.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="file" accept="image/png,image/jpeg" aria-label="Choose a logo" className="text-sm" onChange={(e) => {
+          const file = e.target.files?.[0]; e.target.value = ''
+          if (file) upload.mutate(file)
+        }} />
+        {hasLogo && <Button onClick={() => remove.mutate()}>Remove logo</Button>}
+      </div>
+      <ErrorNote error={upload.error ?? remove.error} />
+    </section>
+  )
+}
+
+function ClosingDate({ closingDate }: { closingDate: string | null }) {
+  const client = useQueryClient()
+  const [date, setDate] = useState(closingDate ?? '')
+  const save = useMutation({
+    mutationFn: (value: string) => unwrap(api.PUT('/api/company/closing-date', { body: { closingDate: value || null } })),
+    onSuccess: (_, value) => { setDate(value); return client.invalidateQueries(companyQuery) },
+  })
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-semibold">Closing date <Tip>Locks everything on or before this date.  Changing a locked entry then requires a written reason.</Tip></h2>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{closingDate ? `Closed through ${formatDate(closingDate)}.` : 'Nothing is locked.'}</p>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate(date) }}>
+        <Field label="Lock through">{(id) => <input id={id} className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        <Button type="submit" variant="primary" disabled={!date || save.isPending}>Lock</Button>
+        {closingDate && <Button onClick={() => save.mutate('')}>Unlock all</Button>}
+      </form>
+      <ErrorNote error={save.error} />
+    </section>
+  )
+}
+
+function Terms() {
+  const client = useQueryClient()
+  const terms = useQuery(termsQuery)
+  const [name, setName] = useState('')
+  const [days, setDays] = useState('')
+  const add = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/terms', { body: { name, dueDays: Number(days) } })),
+    onSuccess: async () => { setName(''); setDays(''); await client.invalidateQueries(termsQuery) },
+  })
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-semibold">Payment terms <Tip>How long customers have to pay.  "Net 30" means 30 days after the invoice date.</Tip></h2>
+      <ErrorNote error={terms.error} />
+      <ul className="text-sm">{terms.data?.map((t) => <li key={t.id}>{t.name}: due {t.dueDays === 0 ? 'right away' : `in ${t.dueDays} days`}</li>)}</ul>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
+        <Field label="Name">{(id) => <input id={id} className="input" required value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="Days until due">{(id) => <input id={id} className="input" type="number" min={0} max={365} step={1} required value={days} onChange={(e) => setDays(e.target.value)} />}</Field>
+        <Button type="submit" disabled={add.isPending}>Add terms</Button>
+      </form>
+      <ErrorNote error={add.error} />
+    </section>
+  )
+}
+
+function Password() {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const client = useQueryClient()
+  const change = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/password', { body: { currentPassword: current, newPassword: next } })),
+    onSuccess: async () => { setCurrent(''); setNext(''); await client.invalidateQueries(sessionQuery) },
+  })
+  return (
+    <form className="card space-y-3" onSubmit={(e) => { e.preventDefault(); change.mutate() }}>
+      <h2 className="font-semibold">Change password</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Current password">{(id) => <input id={id} className="input" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>
+        <Field label="New password" hint="At least 12 characters.">{(id) => <input id={id} className="input" type="password" autoComplete="new-password" required minLength={12} value={next} onChange={(e) => setNext(e.target.value)} />}</Field>
+      </div>
+      <ErrorNote error={change.error} />
+      {change.isSuccess && <SuccessNote>Password changed.</SuccessNote>}
+      <Button type="submit" disabled={change.isPending}>Change password</Button>
+    </form>
+  )
+}

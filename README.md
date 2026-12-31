@@ -1,0 +1,41 @@
+# Smart Ledger
+
+Open source accounting for small consulting businesses.  It runs on your own computer, opens in your browser, and explains what it's doing in plain language.
+
+> **Early development.  Don't rely on it for your books yet.**  Invoicing, payments, expenses, bank import, and financial statements aren't built.
+
+## What works today
+
+- Setup with a starting chart of accounts for a services business taxed as an S corporation
+- Customers, services, and payment terms, with list import from QuickBooks Desktop
+- Journal entries with a plain-language preview, editing, voiding, and a full change history
+- A closing date that locks finished periods
+- Trial balance
+- Daily and on-demand backups, restore, and a "Verify books" health check
+- Company details and logo, sign-in, light and dark themes
+
+See the [user guide](docs/USER-GUIDE.md) and the [accounting rules](docs/accounting-rules.md).
+
+## Run it from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) 22.12 or later (24 LTS is used here; see `.nvmrc`).
+
+```
+cd web
+npm ci
+npm run build
+cd ..
+dotnet run --project src/SmartLedger.Server
+```
+
+Then open http://localhost:5185.  Run from source, your data is kept in the `data` folder, which Git ignores.
+
+For live reload while working on the screens, keep the server running and run `npm run dev` in `web`.  Then open http://localhost:5173.
+
+Run the tests with `dotnet test --solution SmartLedger.slnx`.
+
+After changing the server's API, run `dotnet build`, then `npm run api:types` in `web`.
+
+## License
+
+[AGPL-3.0](LICENSE).  If you run a modified version as a service, you must offer its source to the people using it.  See [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.

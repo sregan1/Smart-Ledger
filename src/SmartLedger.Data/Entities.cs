@@ -1,0 +1,114 @@
+using SmartLedger.Core;
+
+namespace SmartLedger.Data;
+
+public class Account
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = "";
+    public string Name { get; set; } = "";
+    public AccountType Type { get; set; }
+    public SystemRole Role { get; set; }
+    public string Description { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Header of anything that affects the ledger.  Never deleted, only voided.</summary>
+public class LedgerTransaction
+{
+    public int Id { get; set; }
+    public TransactionType Type { get; set; }
+    public DateOnly Date { get; set; }
+    public string Number { get; set; } = "";
+    public string Memo { get; set; } = "";
+    public bool IsVoid { get; set; }
+    /// <summary>Goes up with every change, so two people can't overwrite each other.</summary>
+    public int Version { get; set; } = 1;
+    public DateTime CreatedAt { get; set; }
+    public List<JournalLine> Lines { get; set; } = [];
+}
+
+public class JournalLine
+{
+    public int Id { get; set; }
+    public int TransactionId { get; set; }
+    public LedgerTransaction Transaction { get; set; } = null!;
+    public int LineNumber { get; set; }
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    /// <summary>Positive is a debit; negative is a credit.</summary>
+    public long Cents { get; set; }
+    public string Memo { get; set; } = "";
+}
+
+public class Customer
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string CompanyName { get; set; } = "";
+    public string ContactName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string BillingAddress { get; set; } = "";
+    public string Notes { get; set; } = "";
+    public int? TermId { get; set; }
+    public PaymentTerm? Term { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public class PaymentTerm
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public int DueDays { get; set; }
+}
+
+/// <summary>Something you sell, used to fill in invoice lines.</summary>
+public class Service
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    /// <summary>Price per hour or unit, scaled by 10,000.</summary>
+    public long RateE4 { get; set; }
+    public int IncomeAccountId { get; set; }
+    public Account IncomeAccount { get; set; } = null!;
+    public bool Taxable { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>Permanent history.  Rows are only ever added.</summary>
+public class AuditEntry
+{
+    public int Id { get; set; }
+    public DateTime At { get; set; }
+    public string User { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string EntityType { get; set; } = "";
+    public int? EntityId { get; set; }
+    public string Summary { get; set; } = "";
+    public string? BeforeJson { get; set; }
+    public string? AfterJson { get; set; }
+    /// <summary>Set when a closed period was changed.</summary>
+    public string? OverrideReason { get; set; }
+}
+
+/// <summary>One row per company file.</summary>
+public class CompanySettings
+{
+    public const int SingletonId = 1;
+
+    public int Id { get; set; } = SingletonId;
+    public string Name { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Website { get; set; } = "";
+    public DateOnly BooksBegin { get; set; }
+    public int FiscalYearStartMonth { get; set; } = 1;
+    public bool CashBasis { get; set; } = true;
+    public DateOnly? ClosingDate { get; set; }
+    /// <summary>Kept in the database so that a backup is always one complete file.</summary>
+    public byte[]? Logo { get; set; }
+    public string? LogoContentType { get; set; }
+}

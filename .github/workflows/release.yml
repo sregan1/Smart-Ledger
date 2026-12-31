@@ -1,0 +1,34 @@
+# Publishes a release when a vX.Y.Z tag is pushed.  An installer will replace the zip later.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match version $version" }
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test --solution SmartLedger.slnx -c Release
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci && npm run build
+        working-directory: web
+        shell: bash
+      - run: dotnet publish src/SmartLedger.Server -c Release -r win-x64 --self-contained -o publish
+      - run: Compress-Archive publish/* SmartLedger-${{ github.ref_name }}-win-x64.zip
+        shell: pwsh
+      - run: gh release create "$GITHUB_REF_NAME" SmartLedger-*.zip --title "Smart Ledger $GITHUB_REF_NAME" --generate-notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}

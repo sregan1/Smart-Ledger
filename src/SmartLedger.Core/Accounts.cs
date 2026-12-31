@@ -1,0 +1,106 @@
+namespace SmartLedger.Core;
+
+public enum AccountType
+{
+    Bank,
+    AccountsReceivable,
+    OtherCurrentAsset,
+    FixedAsset,
+    CreditCard,
+    AccountsPayable,
+    CurrentLiability,
+    LongTermLiability,
+    Equity,
+    Income,
+    CostOfServices,
+    Expense,
+    OtherIncome,
+    OtherExpense,
+}
+
+/// <summary>Accounts the software itself relies on.  They can be renamed but not removed.</summary>
+public enum SystemRole
+{
+    None,
+    AccountsReceivable,
+    UndepositedFunds,
+    RetainedEarnings,
+    OpeningBalanceEquity,
+    SalesTaxPayable,
+    UncategorizedIncome,
+    UncategorizedExpense,
+}
+
+public enum AccountClass { Asset, Liability, Equity, Income, Expense }
+
+public static class AccountRules
+{
+    public static AccountClass ClassOf(AccountType type) => type switch
+    {
+        AccountType.Bank or AccountType.AccountsReceivable or AccountType.OtherCurrentAsset
+            or AccountType.FixedAsset => AccountClass.Asset,
+        AccountType.CreditCard or AccountType.AccountsPayable or AccountType.CurrentLiability
+            or AccountType.LongTermLiability => AccountClass.Liability,
+        AccountType.Equity => AccountClass.Equity,
+        AccountType.Income or AccountType.OtherIncome => AccountClass.Income,
+        _ => AccountClass.Expense,
+    };
+
+    /// <summary>True when a debit makes the account's balance go up.</summary>
+    public static bool IsDebitNormal(AccountType type) =>
+        ClassOf(type) is AccountClass.Asset or AccountClass.Expense;
+
+    public static bool IsProfitAndLoss(AccountType type) =>
+        ClassOf(type) is AccountClass.Income or AccountClass.Expense;
+}
+
+public record AccountTemplate(string Number, string Name, AccountType Type, string Description, SystemRole Role = SystemRole.None);
+
+/// <summary>Starting chart of accounts for a services-only S corporation.</summary>
+public static class ChartOfAccounts
+{
+    public static readonly IReadOnlyList<AccountTemplate> SCorporationServices =
+    [
+        new("1000", "Checking", AccountType.Bank, "Your main business bank account."),
+        new("1010", "Savings", AccountType.Bank, "Money set aside in a business savings account."),
+        new("1100", "Accounts Receivable", AccountType.AccountsReceivable, "Money customers owe you.", SystemRole.AccountsReceivable),
+        new("1200", "Undeposited Funds", AccountType.OtherCurrentAsset, "Checks you have received but not yet taken to the bank.", SystemRole.UndepositedFunds),
+        new("1500", "Furniture and Equipment", AccountType.FixedAsset, "Larger purchases that last more than a year, such as computers."),
+        new("1510", "Accumulated Depreciation", AccountType.FixedAsset, "The part of your equipment's cost already written off.  Your accountant usually records this."),
+        new("2000", "Credit Card", AccountType.CreditCard, "What you owe on your business credit card."),
+        new("2100", "Accounts Payable", AccountType.AccountsPayable, "Bills you owe vendors."),
+        new("2200", "Sales Tax Payable", AccountType.CurrentLiability, "Sales tax collected that you still owe the state.", SystemRole.SalesTaxPayable),
+        new("2300", "Payroll Liabilities", AccountType.CurrentLiability, "Payroll taxes and withholdings not yet paid."),
+        new("2500", "Loan from Shareholder", AccountType.LongTermLiability, "Money you lent the business that it will pay back."),
+        new("3000", "Common Stock", AccountType.Equity, "What was paid in for the company's shares."),
+        new("3100", "Additional Paid-In Capital", AccountType.Equity, "Money you invested beyond the stock amount."),
+        new("3200", "Shareholder Distributions", AccountType.Equity, "Money the company pays you as an owner, not as wages."),
+        new("3800", "Retained Earnings", AccountType.Equity, "Profit from earlier years that stayed in the business.", SystemRole.RetainedEarnings),
+        new("3900", "Opening Balance Equity", AccountType.Equity, "Used only while entering starting balances.  It should end up at zero.", SystemRole.OpeningBalanceEquity),
+        new("4000", "Consulting Income", AccountType.Income, "Fees for your services."),
+        new("4100", "Reimbursed Expense Income", AccountType.Income, "Costs you billed back to customers."),
+        new("4900", "Uncategorized Income", AccountType.Income, "Income that still needs a category.", SystemRole.UncategorizedIncome),
+        new("5000", "Subcontractors", AccountType.CostOfServices, "People you pay to do client work."),
+        new("5100", "Billable Travel", AccountType.CostOfServices, "Travel for client work."),
+        new("6000", "Officer Compensation", AccountType.Expense, "Wages paid to you as an officer of the company."),
+        new("6010", "Salaries and Wages", AccountType.Expense, "Wages paid to other employees."),
+        new("6020", "Payroll Taxes", AccountType.Expense, "The company's share of payroll taxes."),
+        new("6030", "Employee Benefits", AccountType.Expense, "Health insurance, retirement contributions, and similar."),
+        new("6100", "Advertising and Marketing", AccountType.Expense, "Ads, sponsorships, and marketing materials."),
+        new("6110", "Bank and Processing Fees", AccountType.Expense, "Bank charges and payment processing fees."),
+        new("6120", "Computer and Software", AccountType.Expense, "Software subscriptions and small hardware."),
+        new("6130", "Dues and Subscriptions", AccountType.Expense, "Professional memberships and publications."),
+        new("6140", "Insurance", AccountType.Expense, "Business insurance premiums."),
+        new("6150", "Legal and Professional Fees", AccountType.Expense, "Accountant, attorney, and similar."),
+        new("6160", "Meals", AccountType.Expense, "Business meals.  Ask your accountant what is deductible."),
+        new("6170", "Office Supplies", AccountType.Expense, "Everyday supplies."),
+        new("6180", "Rent", AccountType.Expense, "Office or coworking space."),
+        new("6190", "Telephone and Internet", AccountType.Expense, "Phone and internet service."),
+        new("6200", "Travel", AccountType.Expense, "Travel that isn't billed to a customer."),
+        new("6210", "Taxes and Licenses", AccountType.Expense, "Business licenses and state fees."),
+        new("6900", "Uncategorized Expense", AccountType.Expense, "Spending that still needs a category.", SystemRole.UncategorizedExpense),
+        new("7000", "Interest Income", AccountType.OtherIncome, "Interest the bank pays you."),
+        new("8000", "Interest Expense", AccountType.OtherExpense, "Interest you pay on loans and cards."),
+        new("8100", "Depreciation", AccountType.OtherExpense, "This year's write-off of equipment."),
+    ];
+}

@@ -1,0 +1,52 @@
+export interface PageHelp { title: string; points: string[] }
+
+export const pageHelp = {
+  home: { title: 'About this version', points: [
+    'Work down the checklist to get your books ready.',
+    'Smart Ledger is being built in stages.  Invoices, payments, expenses, and bank imports are still to come.',
+    'Keep using your current accounting software until those are ready.',
+  ] },
+  customers: { title: 'How customers work', points: [
+    'A customer is anyone you bill.  Their email, address, and payment terms will fill in on invoices.',
+    'Customers are never deleted, so history stays complete.  Make a former client inactive to hide them.',
+    'Importing adds names you don\'t have yet.  It never overwrites a customer, and it shows you a preview first.',
+  ] },
+  services: { title: 'How services work', points: [
+    'A service is something you bill for.  Choosing it on an invoice fills in the description, rate, and income account.',
+    'The rate is only a starting point.  Changing it here never changes invoices already made.',
+    'The income account decides where the money shows on your Profit and Loss report.',
+  ] },
+  accounts: { title: 'How accounts work', points: [
+    'An account is a bucket money is tracked in.  Every transaction moves money between at least two.',
+    "The type decides which report an account appears on.  Once an account has transactions, its type can't change.",
+    "Accounts aren't deleted, because past reports rely on them.  Make one inactive to hide it from new entries.",
+  ] },
+  journal: { title: 'How journal entries work', points: [
+    "Most everyday records will have their own forms.  Use a journal entry for anything that doesn't, such as payroll run by an outside provider.",
+    'Every entry has at least two lines, and total debits must equal total credits.',
+    'A debit makes assets and expenses go up.  A credit makes income, debts, and the owners\' share go up.  "What will this do?" spells it out before you save.',
+    'To cancel an entry, void it.  It stops counting but stays on file.',
+    'If you\'re unsure how to record something, ask your accountant.',
+  ] },
+  trialBalance: { title: 'Why these numbers?', points: [
+    'Each line is the total of every entry in that account up to the date you choose.',
+    'Income and expenses start over at the beginning of each year.  Profit from earlier years appears in Retained Earnings.',
+    'The two totals must match.  If they ever differ, run Verify Books on the Backups page.',
+  ] },
+  backups: { title: 'How backups work', points: [
+    'A backup is one file holding your complete books.  Smart Ledger makes one each day that it runs.',
+    'Backups stay on this computer.  Download a copy to a second drive or cloud folder regularly, so a failed disk can\'t take both.',
+    "Backup files aren't encrypted.  Store copies somewhere private.",
+    'Restoring replaces your books with the backup.  Your current books are saved first, so you can go back.',
+    'Your sign-in is not part of a backup and is unaffected by restoring.',
+  ] },
+  settings: { title: 'About settings', points: [
+    'Company details and your logo will appear on invoices.',
+    'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',
+    'Set the closing date after finishing a period, so it can\'t be changed by accident.',
+  ] },
+  history: { title: 'About history', points: [
+    'Every change to your books is recorded here and can\'t be edited or removed.',
+    'A reason appears when someone changed a period that was closed.',
+  ] },
+} satisfies Record<string, PageHelp>

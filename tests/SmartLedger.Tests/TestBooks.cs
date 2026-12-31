@@ -1,0 +1,85 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+using SmartLedger.Data;
+
+namespace SmartLedger.Tests;
+
+/// <summary>Real books in a throwaway folder.  Each test gets its own, so tests can run side by side.</summary>
+public sealed class TestBooks : IAsyncDisposable
+{
+    public DataPaths Paths { get; } = new(Path.Combine(Path.GetTempPath(), "SmartLedger.Tests", Guid.NewGuid().ToString("N")));
+    public BackupService Backups { get; }
+    private Dictionary<string, int> accounts = [];
+
+    private TestBooks() => Backups = new(Paths, new BooksGate());
+
+    public static async Task<TestBooks> CreateAsync(int fiscalYearStartMonth = 1)
+    {
+        var books = new TestBooks();
+        Directory.CreateDirectory(books.Paths.Root);
+        await books.Backups.PrepareBooksAsync();
+        await using var db = books.Open();
+        db.Company.Add(new CompanySettings { Name = "Test", BooksBegin = new(2026, 1, 1), FiscalYearStartMonth = fiscalYearStartMonth });
+        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role }));
+        await db.SaveChangesAsync();
+        books.accounts = await db.Accounts.ToDictionaryAsync(a => a.Name, a => a.Id);
+        return books;
+    }
+
+    /// <summary>A new connection each time, so checks read what was saved, not what's in memory.</summary>
+    public LedgerDb Open() => new(new DbContextOptionsBuilder<LedgerDb>().UseSqlite(DataPaths.ConnectionString(Paths.Books)).Options);
+
+    public int Id(string account) => accounts[account];
+
+    /// <summary>Positive amounts are debits.</summary>
+    public EntryDraft Entry(string date, params (string Account, decimal Amount)[] lines) => new(TransactionType.Journal, DateOnly.Parse(date), "", "",
+        [.. lines.Select(l => new PostingLine(Id(l.Account), Money.ToCents(l.Amount)))]);
+
+    public async Task<LedgerTransaction> PostAsync(EntryDraft entry, string? reason = null)
+    {
+        await using var db = Open();
+        return await new LedgerService(db).PostAsync(entry, "tester", reason);
+    }
+
+    public async Task<LedgerTransaction> UpdateAsync(LedgerTransaction old, EntryDraft entry, string? reason = null)
+    {
+        await using var db = Open();
+        return await new LedgerService(db).UpdateAsync(old.Id, old.Version, entry, "tester", reason);
+    }
+
+    public async Task<LedgerTransaction> VoidAsync(LedgerTransaction old, string? reason = null)
+    {
+        await using var db = Open();
+        return await new LedgerService(db).VoidAsync(old.Id, old.Version, TransactionType.Journal, "tester", reason);
+    }
+
+    public async Task CloseThroughAsync(string? date)
+    {
+        await using var db = Open();
+        (await db.Company.SingleAsync()).ClosingDate = date is null ? null : DateOnly.Parse(date);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Balances by account name.  Debits are positive.</summary>
+    public async Task<Dictionary<string, decimal>> BalancesAsync(string asOf)
+    {
+        await using var db = Open();
+        var report = await new ReportService(db).TrialBalanceAsync(DateOnly.Parse(asOf));
+        Assert.Equal(report.TotalDebit, report.TotalCredit);
+        return report.Rows.ToDictionary(r => r.Name, r => r.Debit - r.Credit);
+    }
+
+    public async Task<List<AuditEntry>> AuditAsync()
+    {
+        await using var db = Open();
+        return await db.Audit.OrderBy(a => a.Id).ToListAsync();
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        using (var connection = new SqliteConnection(DataPaths.ConnectionString(Paths.Books))) SqliteConnection.ClearPool(connection);
+        Directory.Delete(Paths.Root, recursive: true);
+        return ValueTask.CompletedTask;
+    }
+}

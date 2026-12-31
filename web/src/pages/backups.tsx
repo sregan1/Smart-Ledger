@@ -1,0 +1,85 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CircleCheck, CircleX } from 'lucide-react'
+import { api, sendFile, unwrap, type Schemas } from '../api/client'
+import { PageHeader } from '../components/help'
+import { Button, Dialog, ErrorNote, Loading, SuccessNote } from '../components/ui'
+import { formatDateTime } from '../format'
+import { pageHelp } from '../help/pages'
+import { backupsQuery } from '../queries'
+
+const kinds: Record<Schemas['BackupKind'], string> = { Automatic: 'Daily', Manual: 'Made by you', BeforeRestore: 'Before a restore', BeforeUpdate: 'Before an update' }
+const size = (bytes: number) => (bytes < 1_048_576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1_048_576).toFixed(1)} MB`)
+
+export function Backups() {
+  const client = useQueryClient()
+  const backups = useQuery(backupsQuery)
+  const [restoring, setRestoring] = useState<{ label: string; run: () => Promise<unknown> } | null>(null)
+  const create = useMutation({ mutationFn: () => unwrap(api.POST('/api/backups')), onSuccess: () => client.invalidateQueries(backupsQuery) })
+  const verify = useMutation({ mutationFn: () => unwrap(api.GET('/api/verify')) })
+  const restore = useMutation({
+    mutationFn: () => restoring!.run(),
+    onSuccess: async () => { setRestoring(null); await client.invalidateQueries() },
+  })
+  const ask = (label: string, run: () => Promise<unknown>) => { restore.reset(); setRestoring({ label, run }) }
+
+  return (
+    <>
+      <PageHeader title="Backups" plain="Keep safe copies of your books, and check that they're sound." help={pageHelp.backups}
+        actions={<>
+          <Button onClick={() => verify.mutate()} disabled={verify.isPending}>Verify books</Button>
+          <Button variant="primary" onClick={() => create.mutate()} disabled={create.isPending}>Back up now</Button>
+        </>} />
+      <ErrorNote error={create.error ?? verify.error ?? backups.error} />
+      {create.isSuccess && <SuccessNote>Backup made.  Download it below to keep a copy off this computer.</SuccessNote>}
+      {restore.isSuccess && <SuccessNote>Your books were restored.</SuccessNote>}
+      {verify.data && (
+        <section className="card" aria-label="Verification results">
+          <h2 className="mb-2 font-semibold">{verify.data.passed ? 'Your books check out.' : 'Something needs attention.'}</h2>
+          <ul className="space-y-1 text-sm">{verify.data.checks.map((c) => (
+            <li key={c.name} className="flex gap-2">
+              {c.passed ? <CircleCheck size={18} className="shrink-0 text-emerald-600" aria-label="Passed" /> : <CircleX size={18} className="shrink-0 text-red-600" aria-label="Failed" />}
+              <span><b>{c.name}.</b> {c.detail}</span>
+            </li>
+          ))}</ul>
+        </section>
+      )}
+      {backups.isPending ? <Loading /> : (
+        <ul className="card divide-y divide-slate-100 p-0 dark:divide-slate-800">
+          {backups.data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">No backups yet.  Choose "Back up now".</li>}
+          {backups.data?.map((b) => (
+            <li key={b.name} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+              <span className="font-medium">{formatDateTime(b.createdAt)}</span>
+              <span className="text-slate-500 dark:text-slate-400">{kinds[b.kind]} · {size(b.sizeBytes)}</span>
+              <a className="ml-auto underline underline-offset-2" href={`/api/backups/${encodeURIComponent(b.name)}`} download>Download</a>
+              <Button variant="ghost" onClick={() => ask(`the backup from ${formatDateTime(b.createdAt)}`,
+                () => unwrap(api.POST('/api/backups/{name}/restore', { params: { path: { name: b.name } } })))}>Restore</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <section className="card space-y-2">
+        <h2 className="font-semibold">Restore from a file</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Use this for a copy you downloaded earlier.</p>
+        <input type="file" accept=".slbackup" aria-label="Choose a backup file" className="text-sm" onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) ask(`the file ${file.name}`, () => sendFile('POST', '/api/backups/restore-upload', file))
+        }} />
+      </section>
+      {restoring && (
+        <Dialog title="Replace your books?" onClose={() => setRestoring(null)}>
+          <div className="space-y-4 text-sm">
+            <p>Your books will be replaced with {restoring.label}.  Anything recorded since it was made will be gone from your books.</p>
+            <p>A copy of your current books is saved first, so you can restore it if you change your mind.</p>
+            <ErrorNote error={restore.error} />
+            <div className="flex justify-end gap-2">
+              <Button onClick={() => setRestoring(null)}>Cancel</Button>
+              <Button variant="danger" disabled={restore.isPending} onClick={() => restore.mutate()}>{restore.isPending ? 'Restoring…' : 'Restore'}</Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}

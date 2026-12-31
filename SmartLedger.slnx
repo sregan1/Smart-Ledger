@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SmartLedger.Core/SmartLedger.Core.csproj" />
+    <Project Path="src/SmartLedger.Data/SmartLedger.Data.csproj" />
+    <Project Path="src/SmartLedger.Server/SmartLedger.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SmartLedger.Tests/SmartLedger.Tests.csproj" />
+  </Folder>
+</Solution>

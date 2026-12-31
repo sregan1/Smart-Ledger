@@ -1,0 +1,171 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+
+namespace SmartLedger.Data;
+
+public record EntryDraft(TransactionType Type, DateOnly Date, string Number, string Memo, IReadOnlyList<PostingLine> Lines);
+
+public record EffectLine(int AccountId, string AccountName, string Explanation, decimal Debit, decimal Credit);
+
+/// <summary>
+/// The only place that writes to the ledger.  Invoices, payments, and everything else post through
+/// here, so balance checks, closed periods, and history can't be bypassed.
+/// </summary>
+public class LedgerService(LedgerDb db)
+{
+    private static readonly DateOnly EarliestDate = new(1980, 1, 1);
+
+    /// <summary>Works out what an entry would do, without saving it.</summary>
+    public async Task<List<EffectLine>> PreviewAsync(EntryDraft draft)
+    {
+        var accounts = await CheckAsync(draft, []);
+        return [.. draft.Lines.Select(l =>
+        {
+            var a = accounts[l.AccountId];
+            return new EffectLine(a.Id, a.Name, PostingRules.Explain(a.Name, a.Type, a.Role, l.Cents),
+                Money.FromCents(Math.Max(l.Cents, 0)), Money.FromCents(Math.Max(-l.Cents, 0)));
+        })];
+    }
+
+    public Task<LedgerTransaction> PostAsync(EntryDraft draft, string user, string? overrideReason = null) => InTransactionAsync(async () =>
+    {
+        await CheckAsync(draft, []);
+        var usedOverride = await CheckPeriodAsync(overrideReason, draft.Date);
+
+        var entry = new LedgerTransaction { Type = draft.Type, CreatedAt = DateTime.UtcNow };
+        Apply(entry, draft);
+        db.Transactions.Add(entry);
+        await db.SaveChangesAsync();
+
+        Log(user, "Created", entry, null, usedOverride);
+        await db.SaveChangesAsync();
+        return entry;
+    });
+
+    public Task<LedgerTransaction> UpdateAsync(int id, int version, EntryDraft draft, string user, string? overrideReason = null) => InTransactionAsync(async () =>
+    {
+        var entry = await LoadAsync(id, version, draft.Type);
+        await CheckAsync(draft, [.. entry.Lines.Select(l => l.AccountId)]);
+        var usedOverride = await CheckPeriodAsync(overrideReason, entry.Date, draft.Date);
+
+        var before = Snapshot(entry);
+        db.Lines.RemoveRange(entry.Lines);
+        entry.Lines = [];
+        Apply(entry, draft);
+        entry.Version++;
+        await SaveAsync();
+
+        Log(user, "Changed", entry, before, usedOverride);
+        await db.SaveChangesAsync();
+        return entry;
+    });
+
+    /// <summary>Takes an entry out of every balance while keeping the original for the record.</summary>
+    public Task<LedgerTransaction> VoidAsync(int id, int version, TransactionType type, string user, string? overrideReason = null) => InTransactionAsync(async () =>
+    {
+        var entry = await LoadAsync(id, version, type);
+        var usedOverride = await CheckPeriodAsync(overrideReason, entry.Date);
+
+        var before = Snapshot(entry);
+        entry.IsVoid = true;
+        entry.Version++;
+        await SaveAsync();
+
+        Log(user, "Voided", entry, before, usedOverride);
+        await db.SaveChangesAsync();
+        return entry;
+    });
+
+    /// <summary>Runs work in one database transaction, joining one that's already open.</summary>
+    public async Task<T> InTransactionAsync<T>(Func<Task<T>> work)
+    {
+        if (db.Database.CurrentTransaction is not null) return await work();
+        // SQLite takes its write lock here, so nothing read inside can change before we commit.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var result = await work();
+        await transaction.CommitAsync();
+        return result;
+    }
+
+    private async Task<LedgerTransaction> LoadAsync(int id, int version, TransactionType type)
+    {
+        var entry = await db.Transactions.Include(t => t.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Account)
+            .SingleOrDefaultAsync(t => t.Id == id && t.Type == type) ?? throw new RecordNotFoundException("transaction");
+        if (entry.Version != version) throw new StaleRecordException();
+        if (entry.IsVoid) throw new LedgerException("This transaction is void, so it can't be changed.  Enter a new one instead.");
+        return entry;
+    }
+
+    private async Task<Dictionary<int, Account>> CheckAsync(EntryDraft draft, HashSet<int> alreadyUsed)
+    {
+        if (draft.Date < EarliestDate || draft.Date > DateOnly.FromDateTime(DateTime.Today).AddYears(5))
+            throw new LedgerException("Check the date.  It's too far in the past or future.");
+        PostingRules.Validate(draft.Lines);
+
+        var ids = draft.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);
+        if (accounts.Count != ids.Count) throw new LedgerException("Choose an account for every line.");
+
+        var inactive = accounts.Values.FirstOrDefault(a => !a.IsActive && !alreadyUsed.Contains(a.Id));
+        if (inactive is not null)
+            throw new LedgerException($"{inactive.Name} is inactive.  Choose another account or make it active again.");
+
+        // What customers owe must always agree with their open invoices.
+        if (draft.Type is TransactionType.Journal or TransactionType.OpeningBalance && accounts.Values.Any(a => a.Type == AccountType.AccountsReceivable))
+            throw new LedgerException("Accounts Receivable changes only through invoices, credit memos, and payments, so that it always matches what each customer owes.");
+        return accounts;
+    }
+
+    /// <returns>The reason to record, or null when no closed period is involved.</returns>
+    private async Task<string?> CheckPeriodAsync(string? overrideReason, params DateOnly[] dates)
+    {
+        var closing = await db.Company.Select(c => c.ClosingDate).SingleOrDefaultAsync();
+        if (closing is null || dates.All(d => d > closing)) return null;
+        if (string.IsNullOrWhiteSpace(overrideReason)) throw new ClosedPeriodException(closing.Value);
+        return overrideReason.Trim();
+    }
+
+    private static void Apply(LedgerTransaction entry, EntryDraft draft)
+    {
+        entry.Date = draft.Date;
+        entry.Number = draft.Number.Trim();
+        entry.Memo = draft.Memo.Trim();
+        entry.Lines.AddRange(draft.Lines.Select((l, i) => new JournalLine
+        {
+            LineNumber = i + 1,
+            AccountId = l.AccountId,
+            Cents = l.Cents,
+            Memo = l.Memo?.Trim() ?? "",
+        }));
+    }
+
+    private async Task SaveAsync()
+    {
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { throw new StaleRecordException(); }
+    }
+
+    private void Log(string user, string action, LedgerTransaction entry, string? before, string? overrideReason)
+    {
+        var total = Money.Format(entry.Lines.Where(l => l.Cents > 0).Sum(l => l.Cents));
+        db.Audit.Add(new AuditEntry
+        {
+            At = DateTime.UtcNow,
+            User = user,
+            Action = action,
+            EntityType = entry.Type.ToString(),
+            EntityId = entry.Id,
+            Summary = $"{entry.Type} {entry.Number} dated {entry.Date:yyyy-MM-dd} for {total}".Replace("  ", " "),
+            BeforeJson = before,
+            AfterJson = Snapshot(entry),
+            OverrideReason = overrideReason,
+        });
+    }
+
+    private static string Snapshot(LedgerTransaction t) => JsonSerializer.Serialize(new
+    {
+        t.Version, t.Date, t.Number, t.Memo, t.IsVoid,
+        Lines = t.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.AccountId, l.Cents, l.Memo }),
+    });
+}

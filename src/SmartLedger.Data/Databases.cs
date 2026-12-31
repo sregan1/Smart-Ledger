@@ -1,0 +1,103 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace SmartLedger.Data;
+
+/// <summary>Sign-in accounts.  Kept apart from the books so that backups never contain passwords.</summary>
+public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<IdentityUser>(options);
+
+/// <summary>One company's books.</summary>
+public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
+{
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<PaymentTerm> Terms => Set<PaymentTerm>();
+    public DbSet<Service> Services => Set<Service>();
+    public DbSet<LedgerTransaction> Transactions => Set<LedgerTransaction>();
+    public DbSet<JournalLine> Lines => Set<JournalLine>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+    public DbSet<CompanySettings> Company => Set<CompanySettings>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder builder)
+    {
+        builder.Properties<DateTime>().HaveConversion<UtcConverter>();
+        // Money must be stored as whole cents.  This stops a decimal column from slipping in.
+        builder.Properties<decimal>().HaveConversion<NoDecimals>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        model.Entity<Account>(e =>
+        {
+            e.Property(a => a.Name).UseCollation("NOCASE");
+            e.Property(a => a.Type).HasConversion<string>();
+            e.Property(a => a.Role).HasConversion<string>();
+            e.HasIndex(a => a.Name).IsUnique();
+            e.HasIndex(a => a.Number).IsUnique().HasFilter("Number <> ''");
+            e.HasIndex(a => a.Role).IsUnique().HasFilter("Role <> 'None'");
+        });
+        model.Entity<Customer>(e =>
+        {
+            e.Property(c => c.Name).UseCollation("NOCASE");
+            e.HasIndex(c => c.Name).IsUnique();
+            e.HasOne(c => c.Term).WithMany().HasForeignKey(c => c.TermId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PaymentTerm>(e =>
+        {
+            e.Property(t => t.Name).UseCollation("NOCASE");
+            e.HasIndex(t => t.Name).IsUnique();
+            e.HasData(
+                new PaymentTerm { Id = 1, Name = "Due on receipt", DueDays = 0 },
+                new PaymentTerm { Id = 2, Name = "Net 15", DueDays = 15 },
+                new PaymentTerm { Id = 3, Name = "Net 30", DueDays = 30 },
+                new PaymentTerm { Id = 4, Name = "Net 45", DueDays = 45 },
+                new PaymentTerm { Id = 5, Name = "Net 60", DueDays = 60 });
+        });
+        model.Entity<Service>(e =>
+        {
+            e.Property(s => s.Name).UseCollation("NOCASE");
+            e.HasIndex(s => s.Name).IsUnique();
+            e.HasOne(s => s.IncomeAccount).WithMany().HasForeignKey(s => s.IncomeAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<LedgerTransaction>(e =>
+        {
+            e.Property(t => t.Type).HasConversion<string>();
+            e.Property(t => t.Version).IsConcurrencyToken();
+            e.HasIndex(t => t.Date);
+            e.HasMany(t => t.Lines).WithOne(l => l.Transaction).HasForeignKey(l => l.TransactionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<JournalLine>(e =>
+        {
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_Lines_NotZero", "Cents <> 0"));
+        });
+        model.Entity<AuditEntry>().HasIndex(a => new { a.EntityType, a.EntityId });
+        model.Entity<CompanySettings>(e =>
+        {
+            e.Property(c => c.Id).ValueGeneratedNever();
+            e.ToTable(t => t.HasCheckConstraint("CK_Company_Single", "Id = 1"));
+        });
+    }
+
+    private class UtcConverter() : ValueConverter<DateTime, DateTime>(
+        v => v.ToUniversalTime(), v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    private class NoDecimals() : ValueConverter<decimal, long>(v => Fail(), v => Fail())
+    {
+        private static long Fail() => throw new NotSupportedException("Store money as cents, not decimal.");
+    }
+}
+
+// Used only by the "dotnet ef" command when creating migrations.
+internal class AppDbDesign : IDesignTimeDbContextFactory<AppDb>
+{
+    public AppDb CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<AppDb>().UseSqlite("Data Source=:memory:").Options);
+}
+
+internal class LedgerDbDesign : IDesignTimeDbContextFactory<LedgerDb>
+{
+    public LedgerDb CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<LedgerDb>().UseSqlite("Data Source=:memory:").Options);
+}

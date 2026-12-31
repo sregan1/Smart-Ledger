@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+node_modules/
+dist/
+publish/
+TestResults/
+installer/Output/
+src/SmartLedger.Server/wwwroot/
+*.tsbuildinfo
+
+# Financial data: never commit
+data/
+*.db
+*.db-shm
+*.db-wal
+*.slbackup
+*.zip
+*.ofx
+*.qfx
+*.qbo
+*.qbw
+*.qbb
+*.iif
+*.csv
+
+# Local settings and secrets
+.env
+.env.*
+appsettings.*.local.json
+.vs/
+*.user
