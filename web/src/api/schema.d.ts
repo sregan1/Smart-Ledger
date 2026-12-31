@@ -683,6 +683,209 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    To: string;
+                    From?: string;
+                    CashBasis?: boolean;
+                    Compare?: components["schemas"]["ReportCompare"];
+                    AccountId?: number;
+                    Detail?: boolean;
+                };
+                header?: never;
+                path: {
+                    kind: components["schemas"]["ReportKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Report"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{kind}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    To: string;
+                    From?: string;
+                    CashBasis?: boolean;
+                    Compare?: components["schemas"]["ReportCompare"];
+                    AccountId?: number;
+                    Detail?: boolean;
+                };
+                header?: never;
+                path: {
+                    kind: components["schemas"]["ReportKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{kind}/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    To: string;
+                    From?: string;
+                    CashBasis?: boolean;
+                    Compare?: components["schemas"]["ReportCompare"];
+                    AccountId?: number;
+                    Detail?: boolean;
+                };
+                header?: never;
+                path: {
+                    kind: components["schemas"]["ReportKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    today?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Overview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/month-end/{year}/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                    month: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MonthEnd"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/verify": {
         parameters: {
             query?: never;
@@ -4512,6 +4715,22 @@ export interface components {
             passed: boolean;
             checks: components["schemas"]["BookCheck"][];
         };
+        BookTask: {
+            kind: components["schemas"]["TaskKind"];
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            amount: number;
+            names: string[];
+        };
+        CashPlace: {
+            /** Format: int32 */
+            accountId: number;
+            name: string;
+            isCard: boolean;
+            /** Format: double */
+            balance: number;
+        };
         ClosingDateUpdate: {
             /** Format: date */
             closingDate: null | string;
@@ -4532,6 +4751,8 @@ export interface components {
             /** Format: double */
             salesTaxPercent: number;
             invoiceMessage: string;
+            /** Format: int32 */
+            fiscalYearStartMonth: number;
         };
         CompanyUpdate: {
             name: string;
@@ -4903,8 +5124,50 @@ export interface components {
             tenant: string;
             clientId: string;
         };
+        MonthEnd: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            locked: boolean;
+            tasks: components["schemas"]["BookTask"][];
+        };
+        MonthFigures: {
+            /** Format: date */
+            month: string;
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            spending: number;
+        };
         NextNumber: {
             number: string;
+        };
+        Overview: {
+            /** Format: date */
+            asOf: string;
+            cashBasis: boolean;
+            places: components["schemas"]["CashPlace"][];
+            /** Format: double */
+            cash: number;
+            /** Format: double */
+            waiting: number;
+            /** Format: double */
+            owed: number;
+            /** Format: double */
+            overdue: number;
+            /** Format: int32 */
+            unpaidCount: number;
+            /** Format: int32 */
+            overdueCount: number;
+            /** Format: double */
+            yearIncome: number;
+            /** Format: double */
+            yearSpending: number;
+            /** Format: date */
+            yearStart: string;
+            months: components["schemas"]["MonthFigures"][];
+            tasks: components["schemas"]["BookTask"][];
         };
         PaidInvoice: {
             /** Format: int32 */
@@ -5048,6 +5311,49 @@ export interface components {
         RemoveCredit: {
             overrideReason?: null | string;
         };
+        Report: {
+            kind: components["schemas"]["ReportKind"];
+            title: string;
+            company: string;
+            period: string;
+            basis: string;
+            cashBasis: boolean;
+            textColumns: string[];
+            columns: components["schemas"]["ReportColumn"][];
+            rows: components["schemas"]["ReportRow"][];
+            fileName: string;
+        };
+        ReportColumn: {
+            label: string;
+            kind?: components["schemas"]["ReportValueKind"];
+            /** Format: date */
+            from?: null | string;
+            /** Format: date */
+            to?: null | string;
+        };
+        /** @enum {unknown} */
+        ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
+        /** @enum {unknown} */
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor";
+        ReportRow: {
+            kind: components["schemas"]["ReportRowKind"];
+            /** Format: int32 */
+            level: number;
+            texts: string[];
+            values: (null | number)[];
+            /** Format: int32 */
+            accountId?: null | number;
+            /** Format: int32 */
+            transactionId?: null | number;
+            transactionType?: null | components["schemas"]["TransactionType"];
+        };
+        /** @enum {unknown} */
+        ReportRowKind: "Section" | "Line" | "Detail" | "Subtotal" | "Total";
+        /**
+         * @default Money
+         * @enum {unknown}
+         */
+        ReportValueKind: "Money" | "Percent";
         SaleInfo: {
             /** Format: int32 */
             id: number;
@@ -5224,6 +5530,8 @@ export interface components {
         SuggestionKind: "None" | "Match" | "Payment" | "Category";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
+        /** @enum {unknown} */
+        TaskKind: "BankLines" | "Deposits" | "NotSent" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
         TermInfo: {
             /** Format: int32 */
             id: number;

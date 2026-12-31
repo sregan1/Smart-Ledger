@@ -1,12 +1,18 @@
 # Smart Ledger User Guide
 
-This version covers your invoices, payments, deposits, credit memos, expenses, transfers, bank imports, reconciling, customers, vendors, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+This version covers your invoices, payments, deposits, credit memos, expenses, transfers, bank imports, reconciling, customers, vendors, services, accounts, journal entries, reports, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
 ## First run
 
 1. Enter your company name and the date your books begin.
 2. Choose a user name and a password of at least 12 characters.  **There's no password reset yet**, so keep it somewhere safe.
 3. Follow the checklist on the Home page.
+
+## Home and the month-end checklist
+
+**Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.
+
+Once a month, open **Month-end checklist** and work from the top: review bank lines, record deposits, reconcile, fix anything uncategorized, and read your Profit & Loss.  Then **Lock** the month so it can't change by accident.
 
 ## Customers and services
 
@@ -152,9 +158,24 @@ To fix a mistake, choose **Edit**.  To cancel an entry, choose **Void**: it stop
 
 In **Settings**, lock everything through a date once a period is finished.  Changing a locked entry then asks for a reason, which is saved in **History**.
 
-## Trial balance
+## Reports
 
-Shows every account's balance on a date, counting income either when paid (cash) or when billed (accrual).  Total debits and credits must match.  Profit from earlier years appears in Retained Earnings.
+| Report | What it answers |
+|---|---|
+| **Profit & Loss** | Did I make money? |
+| **Balance Sheet** | What do I have, and what do I owe? |
+| **Unpaid Invoices by Age** | Who owes me, and how late are they? |
+| **Income by Customer** | Where does my income come from? |
+| **Expenses by Vendor** | Who do I spend the most with? |
+| **Trial Balance** | What's the balance of every account?  Accountants ask for this. |
+| **General Ledger** | What's every entry behind every balance? |
+
+- Choose the dates, and whether income counts **when paid (cash)** or **when billed (accrual)**.
+- **Compare with** the period before, a year earlier, or month by month.
+- Choose any underlined number to see what it's made of, then open an entry to fix it.
+- Save any report as **PDF** or **Excel**.
+
+For your accountant at year end, send the Profit & Loss, Balance Sheet, and General Ledger for the year as Excel files.
 
 ## Backups
 

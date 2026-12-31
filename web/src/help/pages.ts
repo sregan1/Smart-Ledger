@@ -1,10 +1,16 @@
 export interface PageHelp { title: string; points: string[] }
 
 export const pageHelp = {
-  home: { title: 'About this version', points: [
-    'Work down the checklist to get your books ready.',
-    'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, and reconciling work now; financial statements are still to come.',
+  home: { title: 'About this page', points: [
+    'The figures come from your books as of today.  "Needs your attention" lists what\'s left to do, so an empty list means you\'re up to date.',
+    'Cash in the bank can differ from your bank\'s website, because recent checks and payments take time to clear.',
+    'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, reconciling, and reports work now; guided starting balances and an installer are still to come.',
     'Keep using your current accounting software until those are ready.',
+  ] },
+  monthEnd: { title: 'Why do this every month?', points: [
+    'Mistakes are easy to fix while you still remember what happened, and hard a year later.',
+    'Work from the top.  Each item checks itself off as you finish it.',
+    'Locking sets the closing date.  Changing anything in a locked month then asks for a reason, which is kept in History.',
   ] },
   invoices: { title: 'How invoices work', points: [
     'An invoice counts as soon as you save it: what the customer owes you goes up, and so does your income.  On cash-basis reports, the income waits until you\'re paid.',
@@ -84,11 +90,47 @@ export const pageHelp = {
     'To cancel an entry, void it.  It stops counting but stays on file.',
     'If you\'re unsure how to record something, ask your accountant.',
   ] },
-  trialBalance: { title: 'Why these numbers?', points: [
-    'Each line is the total of every entry in that account up to the date you choose.',
+  reports: { title: 'How reports work', points: [
+    'Reports are built from your entries each time you open them, so they\'re always current.',
+    'Choose any number to see what it\'s made of, then open an entry to fix it.',
+    'Cash basis counts income when you\'re paid.  Accrual counts it when you bill.  Most small consulting businesses file on the cash basis, but check with your accountant.',
+    'Every report can be saved as a PDF or an Excel file.',
+  ] },
+  ProfitAndLoss: { title: 'Why these numbers?', points: [
+    'This is what you earned, less what it cost to earn it, between two dates.  What\'s left is your profit.',
+    'Card payments, transfers, loans, and owner distributions aren\'t here, because they don\'t change your profit.',
+    'On the cash basis, unpaid invoices are left out, and so are payments not yet applied to an invoice.',
+    'Your own salary counts as an expense.  Money you take out as a distribution doesn\'t.',
+  ] },
+  BalanceSheet: { title: 'Why these numbers?', points: [
+    'This is what the business has and what it owes at the end of one day.  What\'s left over belongs to the owners.',
+    'The two totals always match.  If they ever differ, run Verify Books on the Backups page.',
+    'Retained Earnings is profit kept from earlier years.  "Profit so far this year" is the current year\'s, and moves there on its own next year.',
+    'On the cash basis, unpaid invoices don\'t appear.  A negative amount owed by customers is money received but not applied to an invoice.',
+  ] },
+  TrialBalance: { title: 'Why these numbers?', points: [
+    'Each line is the total of every entry in that account up to the date you choose.  Accountants often ask for this report.',
     'Income and expenses start over at the beginning of each year.  Profit from earlier years appears in Retained Earnings.',
-    'On the cash basis, unpaid invoices are left out, and income appears when it\'s received.  On accrual, it appears when you bill.',
     'The two totals must match.  If they ever differ, run Verify Books on the Backups page.',
+  ] },
+  GeneralLedger: { title: 'Why these numbers?', points: [
+    'Every entry in every account, in date order, with a running balance.',
+    'Amounts are shown in the account\'s own direction: a purchase raises an expense, and lowers the bank.',
+    'Income and expense accounts count only the dates shown, so they agree with Profit & Loss.',
+  ] },
+  Aging: { title: 'Why these numbers?', points: [
+    'Who owes you, sorted by how late each invoice is.  Lateness counts from the due date, not the invoice date.',
+    'Unused credit is money or a credit memo you haven\'t applied to an invoice yet.  It lowers what the customer owes overall.',
+    'The older a debt gets, the harder it is to collect, so start at the right.',
+  ] },
+  IncomeByCustomer: { title: 'Why these numbers?', points: [
+    'Where your income comes from.  The total agrees with Profit & Loss for the same dates.',
+    '"Not from a customer" is income recorded without an invoice, such as bank interest.',
+    'If one customer is most of your income, losing them would hurt.  That\'s worth knowing early.',
+  ] },
+  ExpensesByVendor: { title: 'Why these numbers?', points: [
+    'Who you pay the most.  The total agrees with the expenses on Profit & Loss for the same dates.',
+    '"No vendor named" is spending recorded without choosing who was paid, and anything entered as a journal entry.',
   ] },
   backups: { title: 'How backups work', points: [
     'A backup is one file holding your complete books.  Smart Ledger makes one each day that it runs.',

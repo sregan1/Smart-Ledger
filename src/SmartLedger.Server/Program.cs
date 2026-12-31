@@ -105,7 +105,12 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 });
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<LedgerErrors>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    // An enum used as optional anywhere would otherwise be described as optional everywhere.
+    foreach (var schema in document.Components?.Schemas?.Values ?? []) if (schema.Enum is { } values) for (var i = values.Count - 1; i >= 0; i--) if (values[i] is null || values[i].GetValueKind() == System.Text.Json.JsonValueKind.Null) values.RemoveAt(i);
+    return Task.CompletedTask;
+}));
 
 var app = builder.Build();
 

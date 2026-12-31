@@ -102,6 +102,22 @@ public class ReconcileTests
         await RefusedAsync(() => Bank(async s => { await s.UndoAsync(1, "t", null); return 0; }));
     }
 
+    [Fact]
+    public async Task Lists_say_who_each_entry_was_with()
+    {
+        await using var s = await PaymentTests.Shop.OpenAsync();
+        await s.PayAsync(s.Money("2027-01-05", 50m, "Checking"));
+        await using var db = s.Books.Open();
+        var ledger = new LedgerService(db);
+        db.Vendors.Add(new Vendor { Name = "Landlord" });
+        await db.SaveChangesAsync();
+        await new SpendingService(db, ledger).CreateAsync(new ExpenseInput(new(2027, 1, 6), db.Vendors.Single().Id, s.Books.Id("Checking"), false, "", "January", [new(s.Books.Id("Rent"), "", 20m)]), "t");
+        Assert.Equal(["Acme", "Landlord, January"], (await new ReconcileService(db, ledger).StartAsync(new(s.Books.Id("Checking"), new(2027, 1, 31), 30m), "t")).Items.Select(i => i.Description));
+        var bank = new BankService(db, ledger, new SpendingService(db, ledger), new PaymentService(db, ledger));
+        await bank.ImportAsync(s.Books.Id("Checking"), new("f.csv", "Date,Description,Amount\n01/06/2027,A,50.00\n01/06/2027,B,-20.00\n", null, true), "t");
+        Assert.Equal(["Landlord, January", "Acme"], (await bank.LinesAsync(s.Books.Id("Checking"), BankLineStatus.ToReview)).Select(l => l.Matches.Single().Description));
+    }
+
     [Theory]
     [InlineData("UPDATE Lines SET Cents = Cents * 2")]
     [InlineData("UPDATE Reconciliations SET BeginningCents = 5")]

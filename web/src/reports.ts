@@ -1,0 +1,38 @@
+import { api, unwrap, type Schemas } from './api/client'
+import { addDays } from './format'
+
+export type Kind = Schemas['ReportKind']
+export type Report = Schemas['Report']
+export type Compare = Schemas['ReportCompare']
+export interface Options { from: string; to: string; cashBasis?: boolean; compare: Compare; accountId?: number; detail: boolean }
+
+export const reportList: { kind: Kind; name: string; about: string; term?: string; oneDay?: boolean; compare?: boolean; months?: boolean; detail?: string; noBasis?: boolean }[] = [
+  { kind: 'ProfitAndLoss', name: 'Profit & Loss', term: 'Profit & Loss', about: 'What you earned, what you spent, and what was left.', compare: true, months: true },
+  { kind: 'BalanceSheet', name: 'Balance Sheet', term: 'Balance Sheet', about: 'What the business has, what it owes, and the owners\' share, on one day.', oneDay: true, compare: true },
+  { kind: 'Aging', name: 'Unpaid Invoices by Age', term: 'Aging', about: 'Who owes you money, and how late it is.', oneDay: true, detail: 'Show each invoice', noBasis: true },
+  { kind: 'IncomeByCustomer', name: 'Income by Customer', about: 'Where your income comes from.', compare: true, months: true, detail: 'Show each entry' },
+  { kind: 'ExpensesByVendor', name: 'Expenses by Vendor', about: 'Who you spend the most with.', compare: true, months: true, detail: 'Show each entry' },
+  { kind: 'TrialBalance', name: 'Trial Balance', term: 'Trial balance', about: 'Every account\'s balance on one day.  Your accountant may ask for it.', oneDay: true },
+  { kind: 'GeneralLedger', name: 'General Ledger', term: 'General ledger', about: 'Every entry in every account.' },
+]
+
+const query = (o: Options) => ({ To: o.to, From: o.from || undefined, CashBasis: o.cashBasis, Compare: o.compare, AccountId: o.accountId, Detail: o.detail })
+export const loadReport = (kind: Kind, o: Options) => unwrap(api.GET('/api/reports/{kind}', { params: { path: { kind }, query: query(o) } }))
+export const fileUrl = (kind: Kind, o: Options, format: 'pdf' | 'excel') => {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(query(o))) if (value !== undefined) search.set(key, String(value))
+  return `/api/reports/${kind}/${format}?${search}`
+}
+
+/** Common date ranges, worked out from today and the start of the fiscal year. */
+export function presets(today: string, yearStartMonth: number): { label: string; from: string; to: string }[] {
+  const [y, m] = today.split('-').map(Number)
+  const first = (year: number, month: number) => { const n = year * 12 + month - 1; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}-01` }
+  const span = (label: string, year: number, month: number, length: number) => ({ label, from: first(year, month), to: addDays(first(year, month + length), -1) })
+  const start = m >= yearStartMonth ? y : y - 1
+  const quarter = m - ((m - yearStartMonth + 12) % 3)
+  return [
+    span('This month', y, m, 1), span('Last month', y, m - 1, 1), span('This quarter', y, quarter, 3), span('Last quarter', y, quarter - 3, 3),
+    { label: 'This year to date', from: first(start, yearStartMonth), to: today }, span('This year', start, yearStartMonth, 12), span('Last year', start - 1, yearStartMonth, 12),
+  ]
+}

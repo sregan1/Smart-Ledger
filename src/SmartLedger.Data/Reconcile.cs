@@ -193,12 +193,20 @@ public class ReconcileService(LedgerDb db, LedgerService ledger)
 /// <summary>Who an entry was with, for lists that mix every kind.</summary>
 public static class EntryNames
 {
+    /// <param name="ids">Leave out for every entry.</param>
+    public static async Task<(Dictionary<int, string> Customers, Dictionary<int, string> Vendors)> SplitAsync(LedgerDb db, IReadOnlyCollection<int>? ids = null)
+    {
+        var vendors = await db.Expenses.Where(e => e.Vendor != null && (ids == null || ids.Contains(e.Id))).Select(e => new { e.Id, e.Vendor!.Name }).ToDictionaryAsync(e => e.Id, e => e.Name);
+        var customers = await db.Payments.Where(p => ids == null || ids.Contains(p.Id)).Select(p => new { p.Id, p.Customer.Name }).ToDictionaryAsync(p => p.Id, p => p.Name);
+        foreach (var s in await db.Sales.Where(s => ids == null || ids.Contains(s.Id)).Select(s => new { s.Id, s.Customer.Name }).ToListAsync()) customers[s.Id] = s.Name;
+        return (customers, vendors);
+    }
+
     public static async Task<Dictionary<int, string>> ForAsync(LedgerDb db, IReadOnlyCollection<int> ids)
     {
-        var names = await db.Expenses.Where(e => e.Vendor != null && ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Vendor!.Name);
-        foreach (var (id, name) in await db.Payments.Where(p => ids.Contains(p.Id)).Select(p => ValueTuple.Create(p.Id, p.Customer.Name)).ToListAsync()) names[id] = name;
-        foreach (var (id, name) in await db.Sales.Where(s => ids.Contains(s.Id)).Select(s => ValueTuple.Create(s.Id, s.Customer.Name)).ToListAsync()) names[id] = name;
-        return names;
+        var (customers, vendors) = await SplitAsync(db, ids);
+        foreach (var (id, name) in vendors) customers[id] = name;
+        return customers;
     }
 
     public static string Describe(string? name, string memo) => string.Join(", ", new[] { name, memo }.Where(x => !string.IsNullOrEmpty(x)));

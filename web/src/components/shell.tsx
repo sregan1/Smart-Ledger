@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, CreditCard, FileMinus, FileText, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Scale, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
@@ -28,7 +28,8 @@ const groups = [
   { title: 'Your books', items: [
     { to: '/bank', label: 'Bank activity', icon: CreditCard },
     { to: '/reconcile', label: 'Reconcile', icon: ListChecks },
-    { to: '/trial-balance', label: 'Trial balance', icon: Scale },
+    { to: '/month-end', label: 'Month-end checklist', icon: CalendarCheck },
+    { to: '/reports', label: 'Reports', icon: ChartColumn },
     { to: '/accounts', label: 'Chart of accounts', icon: Wallet },
     { to: '/journal', label: 'Journal entries', icon: NotebookPen },
     { to: '/history', label: 'History', icon: History },

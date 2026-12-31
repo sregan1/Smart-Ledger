@@ -21,3 +21,5 @@
 19. **Duplicate bank lines** are recognized by the bank's ID and amount.  Without an ID, copies with the same date, amount, and description are counted, so two real purchases both come in but a repeat import doesn't.
 20. **Matched entries** can't change amount or account until the match is undone.  Voiding one puts its bank line back to review.
 21. **Reconciliations** run in date order, each beginning where the last ended, and finish only at a difference of zero.  Finished items can't be voided or change amount or account.  Only the latest can be reopened.
+22. **Profit & Loss** and **Balance Sheet** are added up from the ledger each time.  Profit for the current fiscal year is shown in equity on its own line until the next year begins.
+23. **Aging** is always as billed, and counts lateness from the due date.  Only payments and credits dated by the chosen day are counted, so a past date shows what was owed then.

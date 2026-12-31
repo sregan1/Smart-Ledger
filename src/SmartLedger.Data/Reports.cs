@@ -9,7 +9,7 @@ public record TrialBalance(DateOnly AsOf, DateOnly YearStart, bool CashBasis, IR
 public record BookCheck(string Name, bool Passed, string Detail);
 public record BooksReport(bool Passed, IReadOnlyList<BookCheck> Checks);
 
-public class ReportService(LedgerDb db)
+public partial class ReportService(LedgerDb db)
 {
     /// <param name="cashBasis">Leave out to use the company's usual basis.</param>
     public async Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, bool? cashBasis = null)
@@ -24,7 +24,7 @@ public class ReportService(LedgerDb db)
         var all = await SumAsync(lines);
         var earlier = await SumAsync(lines.Where(l => l.Transaction.Date < yearStart));
         if (cash)
-            foreach (var (date, accountId, cents) in await CashLinesAsync(asOf))
+            foreach (var (date, accountId, cents, _, _) in await CashLinesAsync(asOf))
             {
                 all[accountId] = all.GetValueOrDefault(accountId) + cents;
                 if (date < yearStart) earlier[accountId] = earlier.GetValueOrDefault(accountId) + cents;
@@ -54,11 +54,14 @@ public class ReportService(LedgerDb db)
         return new(asOf, yearStart, cash, rows, rows.Sum(r => r.Debit), rows.Sum(r => r.Credit));
     }
 
+    /// <param name="SourceId">The payment or credit memo that caused it.</param>
+    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int InvoiceId);
+
     /// <summary>
     /// What the cash basis recognizes when payments and credits are applied to invoices.  It reads the
     /// invoice's own ledger lines, so it can't drift from what was posted.
     /// </summary>
-    private async Task<List<(DateOnly Date, int AccountId, long Cents)>> CashLinesAsync(DateOnly asOf)
+    private async Task<List<CashLine>> CashLinesAsync(DateOnly asOf)
     {
         var applications = await db.Applications.AsNoTracking().OrderBy(a => a.Date).ThenBy(a => a.Id)
             .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.Date, a.Cents }).ToListAsync();
@@ -67,25 +70,25 @@ public class ReportService(LedgerDb db)
             .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents }).ToListAsync()).ToLookup(l => l.TransactionId);
         var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
         var used = new Dictionary<int, long>();
-        var result = new List<(DateOnly, int, long)>();
+        var result = new List<CashLine>();
 
         // Recognizes part of a document.  Its lines keep their direction: income as a credit for an
         // invoice, as a debit for a credit memo.
-        void Recognize(int documentId, DateOnly date, long cents, int direction)
+        void Recognize(int documentId, DateOnly date, long cents, int direction, int sourceId, int invoiceId)
         {
             var lines = posted[documentId].Where(l => l.Type != AccountType.AccountsReceivable).ToList();
             var before = used.GetValueOrDefault(documentId);
             used[documentId] = before + cents;
             if (date > asOf) return;
             var shares = CashBasis.Allocate([.. lines.Select(l => direction * l.Cents)], before, cents);
-            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add((date, lines[i].AccountId, direction * shares[i]));
+            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add(new(date, lines[i].AccountId, direction * shares[i], sourceId, invoiceId));
         }
 
         foreach (var a in applications)
         {
-            Recognize(a.InvoiceId, a.Date, a.Cents, -1);
-            if (a.SourceType == TransactionType.CreditMemo) Recognize(a.SourceId, a.Date, a.Cents, 1);
-            else if (a.Date <= asOf) result.Add((a.Date, receivable, a.Cents)); // cancels the payment's own receivable line
+            Recognize(a.InvoiceId, a.Date, a.Cents, -1, a.SourceId, a.InvoiceId);
+            if (a.SourceType == TransactionType.CreditMemo) Recognize(a.SourceId, a.Date, a.Cents, 1, a.SourceId, a.InvoiceId);
+            else if (a.Date <= asOf) result.Add(new(a.Date, receivable, a.Cents, a.SourceId, a.InvoiceId)); // cancels the payment's own receivable line
         }
         return result;
     }

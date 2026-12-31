@@ -2,7 +2,7 @@
 
 Open source accounting for small consulting businesses.  It runs on your own computer, opens in your browser, and explains what it's doing in plain language.
 
-> **Early development.  Don't rely on it for your books yet.**  Financial statements aren't built.
+> **Early development.  Don't rely on it for your books yet.**
 
 ## What works today
 
@@ -12,11 +12,12 @@ Open source accounting for small consulting businesses.  It runs on your own com
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Bank and card imports from CSV, OFX, and QFX, with matching, duplicate detection, and rules
 - Reconciling against bank statements
+- A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
 - Journal entries with a plain-language preview, editing, voiding, and a full change history
 - A closing date that locks finished periods
-- Trial balance
+- Profit & Loss, Balance Sheet, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Daily and on-demand backups, restore, and a "Verify books" health check
 - Company details and logo, sign-in, light and dark themes
 

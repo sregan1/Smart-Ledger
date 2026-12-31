@@ -14,7 +14,7 @@ public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
 public record PasswordChange(string CurrentPassword, string NewPassword);
 public record CompanyInfo(string Name, string Address, string Email, string Phone, string Website, DateOnly BooksBegin, bool CashBasis, DateOnly? ClosingDate, bool HasLogo,
-    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage);
+    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth);
 public record CompanyUpdate(string Name, string Address, string Email, string Phone, string Website, bool CashBasis);
 public record ClosingDateUpdate(DateOnly? ClosingDate);
 public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive);
@@ -124,9 +124,9 @@ public static class Api
         api.MapGet("/company", async (LedgerDb db) => (await db.Company.Select(c => new { Company = new CompanySettings
         {
             Name = c.Name, Address = c.Address, Email = c.Email, Phone = c.Phone, Website = c.Website, BooksBegin = c.BooksBegin, CashBasis = c.CashBasis,
-            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage,
+            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage, FiscalYearStartMonth = c.FiscalYearStartMonth,
         }, HasLogo = c.Logo != null }).ToListAsync()).Select(x => new CompanyInfo(x.Company.Name, x.Company.Address, x.Company.Email, x.Company.Phone, x.Company.Website,
-            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage)).Single());
+            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage, x.Company.FiscalYearStartMonth)).Single());
 
         api.MapPut("/company", async (CompanyUpdate input, LedgerDb db, ClaimsPrincipal user) =>
         {
@@ -281,6 +281,20 @@ public static class Api
     private static void MapReports(RouteGroupBuilder api)
     {
         api.MapGet("/reports/trial-balance", (DateOnly asOf, bool? cashBasis, ReportService reports) => reports.TrialBalanceAsync(asOf, cashBasis));
+        // One address per report, for the screen, a PDF, or a spreadsheet.
+        api.MapGet("/reports/{kind}", (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) => reports.CreateAsync(kind, options));
+        api.MapGet("/reports/{kind}/pdf", async (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) =>
+        {
+            var report = await reports.CreateAsync(kind, options);
+            return TypedResults.File(ReportFiles.Pdf(report), "application/pdf", report.FileName + ".pdf");
+        });
+        api.MapGet("/reports/{kind}/excel", async (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) =>
+        {
+            var report = await reports.CreateAsync(kind, options);
+            return TypedResults.File(ReportFiles.Excel(report), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", report.FileName + ".xlsx");
+        });
+        api.MapGet("/overview", (DateOnly? today, ReportService reports) => reports.OverviewAsync(today ?? DateOnly.FromDateTime(DateTime.Today)));
+        api.MapGet("/month-end/{year:int}/{month:int}", (int year, int month, ReportService reports) => reports.MonthEndAsync(year, month));
         api.MapGet("/verify", (ReportService reports) => reports.VerifyAsync());
         api.MapGet("/audit", async (LedgerDb db, string? entityType, int? entityId, int skip = 0) => await db.Audit
             .Where(a => (entityType == null || a.EntityType == entityType) && (entityId == null || a.EntityId == entityId))

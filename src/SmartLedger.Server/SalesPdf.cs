@@ -17,7 +17,9 @@ public static class SalesPdf
     private static readonly Color Rule = Color.FromRgb(205, 212, 222);
     private static readonly Color Shade = Color.FromRgb(241, 245, 249);
 
-    static SalesPdf()
+    static SalesPdf() => UseFonts();
+
+    internal static void UseFonts()
     {
         if (OperatingSystem.IsWindows()) GlobalFontSettings.UseWindowsFontsUnderWindows = true;
     }

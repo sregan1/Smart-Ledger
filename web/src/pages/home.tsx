@@ -1,47 +1,103 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CircleCheck, Circle } from 'lucide-react'
-import { PageHeader } from '../components/help'
+import { ChevronRight, Circle, CircleCheck } from 'lucide-react'
+import { api, unwrap } from '../api/client'
+import { MonthsChart } from '../components/chart'
+import { GlossaryTip, PageHeader } from '../components/help'
+import { ErrorNote, Loading } from '../components/ui'
+import { formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { backupsQuery, companyQuery, customersQuery, servicesQuery } from '../queries'
 import { salesQuery } from '../sales'
+import { taskText } from '../tasks'
 
 export function Home() {
+  const overview = useQuery({ queryKey: ['overview', today()], queryFn: () => unwrap(api.GET('/api/overview', { params: { query: { today: today() } } })) })
+  const o = overview.data
+  return (
+    <>
+      <PageHeader title="Home" plain="Where things stand, and what to do next." help={pageHelp.home} />
+      <ErrorNote error={overview.error} />
+      {overview.isPending && <Loading />}
+      {o && <>
+        <section aria-label="At a glance" className="grid gap-3 sm:grid-cols-3">
+          <Tile to="/bank" label="Cash in the bank" value={o.cash} note={o.waiting ? `Plus ${formatMoney(o.waiting)} in checks to deposit` : 'As recorded in your books'} />
+          <Tile to="/invoices" label="Customers owe you" value={o.owed} note={o.overdueCount ? `${formatMoney(o.overdue)} is overdue` : o.unpaidCount ? 'Nothing is overdue' : 'No unpaid invoices'} alert={o.overdueCount > 0} />
+          <Tile to="/reports/$kind" label="Profit this year" value={(Math.round(o.yearIncome * 100) - Math.round(o.yearSpending * 100)) / 100} note={`${formatMoney(o.yearIncome)} in, ${formatMoney(o.yearSpending)} out`} />
+        </section>
+        <Tasks tasks={o.tasks} />
+        <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+          <section className="card">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">Last six months<GlossaryTip term={o.cashBasis ? 'Cash basis' : 'Accrual basis'} /></h2><Link to="/reports/$kind" params={{ kind: 'ProfitAndLoss' }} className="text-sm underline underline-offset-2">Profit & Loss</Link></div>
+            {o.months.every((m) => m.income === 0 && m.spending === 0) ? <p className="text-sm text-slate-600 dark:text-slate-400">Your income and spending will show here once you've recorded some.</p> : <MonthsChart months={o.months} />}
+          </section>
+          <section className="card space-y-2 text-sm">
+            <h2 className="font-semibold">Accounts</h2>
+            <ul className="space-y-1.5">{o.places.map((p) => <li key={p.accountId} className="flex justify-between gap-3"><span>{p.name}{p.isCard && <span className="text-slate-500 dark:text-slate-400"> (you owe)</span>}</span><span className="tabular-nums">{formatMoney(p.balance)}</span></li>)}</ul>
+          </section>
+        </div>
+      </>}
+      <GettingStarted />
+    </>
+  )
+}
+
+function Tile({ to, label, value, note, alert }: { to: '/bank' | '/invoices' | '/reports/$kind'; label: string; value: number; note: string; alert?: boolean }) {
+  const inside = <><span className="block text-sm text-slate-600 dark:text-slate-400">{label}</span><span className="block text-2xl font-semibold">{formatMoney(value)}</span><span className={`block text-sm ${alert ? 'font-medium text-red-700 dark:text-red-400' : 'text-slate-600 dark:text-slate-400'}`}>{note}</span></>
+  const look = 'card block p-4 hover:border-emerald-600'
+  return to === '/reports/$kind' ? <Link to={to} params={{ kind: 'ProfitAndLoss' }} className={look}>{inside}</Link> : <Link to={to} className={look}>{inside}</Link>
+}
+
+function Tasks({ tasks }: { tasks: { kind: keyof typeof taskText; count: number; amount: number; names: string[] }[] }) {
+  return (
+    <section className="card p-0">
+      <div className="flex items-baseline justify-between px-5 pt-4 pb-2"><h2 className="font-semibold">Needs your attention</h2><Link to="/month-end" className="text-sm underline underline-offset-2">Month-end checklist</Link></div>
+      {tasks.length === 0 ? <p className="flex items-center gap-2 px-5 pb-4 text-sm"><CircleCheck size={18} className="text-emerald-600" /> You're all caught up.</p> : (
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">{tasks.map((t) => (
+          <li key={t.kind}><Link to={taskText[t.kind].to} className="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <span><span className="font-medium">{taskText[t.kind].todo(t)}</span><span className="block text-slate-600 dark:text-slate-400">{taskText[t.kind].why}</span></span><ChevronRight size={16} className="ml-auto shrink-0 text-slate-400" />
+          </Link></li>
+        ))}</ul>
+      )}
+    </section>
+  )
+}
+
+function GettingStarted() {
   const company = useQuery(companyQuery)
   const backups = useQuery(backupsQuery)
   const customers = useQuery(customersQuery)
   const services = useQuery(servicesQuery)
   const invoices = useQuery(salesQuery('Invoice'))
-  const c = company.data
   const [reviewed] = usePreference('reviewedAccounts', 'no')
+  const [hidden, setHidden] = usePreference('gettingStarted', 'show')
+  const c = company.data
   const steps = [
     { done: true, label: 'Create your company', to: '/settings', why: 'Done during setup.' },
     { done: !!c?.address, label: 'Add your address and contact details', to: '/settings', why: 'These print on invoices.' },
     { done: !!c?.hasLogo, label: 'Upload your logo', to: '/settings', why: 'It will appear at the top of each invoice.' },
+    { done: reviewed === 'yes', label: 'Look over your accounts', to: '/accounts', why: 'Rename any so they make sense to you.' },
     { done: !!customers.data?.length, label: 'Add your customers', to: '/customers', why: 'Type them in, or import your QuickBooks list.' },
     { done: !!services.data?.length, label: 'Add the services you sell', to: '/services', why: 'With your usual rates.' },
     { done: !!invoices.data?.length, label: 'Create your first invoice', to: '/invoices/new', why: 'You can void it if you were just trying it out.' },
-    { done: reviewed === 'yes', label: 'Look over your accounts', to: '/accounts', why: 'Rename any so they make sense to you.' },
     { done: !!backups.data?.some((b) => b.kind === 'Manual'), label: 'Make and download a backup', to: '/backups', why: 'Practice now, before you need it.' },
   ] as const
+  if (hidden === 'hide' || steps.every((s) => s.done)) return null
   return (
-    <>
-      <PageHeader title="Home" plain="Where things stand, and what to do next." help={pageHelp.home} />
-      <section className="card">
-        <h2 className="mb-3 font-semibold">Getting started</h2>
-        <ul className="space-y-3">
-          {steps.map((s) => (
-            <li key={s.label} className="flex gap-3">
-              {s.done ? <CircleCheck className="shrink-0 text-emerald-600" aria-label="Done" /> : <Circle className="shrink-0 text-slate-400" aria-label="Not done" />}
-              <div>
-                <Link to={s.to} className="font-medium underline-offset-2 hover:underline">{s.label}</Link>
-                <p className="text-sm text-slate-500 dark:text-slate-400">{s.why}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+    <section className="card">
+      <div className="mb-3 flex justify-between"><h2 className="font-semibold">Getting started</h2><button type="button" className="text-sm underline underline-offset-2" onClick={() => setHidden('hide')}>Hide this list</button></div>
+      <ul className="space-y-3">
+        {steps.map((s) => (
+          <li key={s.label} className="flex gap-3">
+            {s.done ? <CircleCheck className="shrink-0 text-emerald-600" aria-label="Done" /> : <Circle className="shrink-0 text-slate-400" aria-label="Not done" />}
+            <div>
+              <Link to={s.to} className="font-medium underline-offset-2 hover:underline">{s.label}</Link>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{s.why}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

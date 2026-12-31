@@ -7,7 +7,7 @@ namespace SmartLedger.Tests;
 public class PaymentTests
 {
     /// <summary>Books with two customers and shortcuts for everyday work.</summary>
-    private sealed class Shop : IAsyncDisposable
+    internal sealed class Shop : IAsyncDisposable
     {
         public required TestBooks Books { get; init; }
         public int Acme { get; private set; }

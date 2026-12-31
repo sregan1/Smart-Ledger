@@ -532,6 +532,291 @@
         }
       }
     },
+    "/api/reports/{kind}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "CashBasis",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Compare",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportCompare"
+            }
+          },
+          {
+            "name": "AccountId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Detail",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/{kind}/pdf": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "CashBasis",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Compare",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportCompare"
+            }
+          },
+          {
+            "name": "AccountId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Detail",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/reports/{kind}/excel": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "CashBasis",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Compare",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportCompare"
+            }
+          },
+          {
+            "name": "AccountId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Detail",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/overview": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/month-end/{year}/{month}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthEnd"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/verify": {
       "get": {
         "tags": [
@@ -4464,6 +4749,59 @@
           }
         }
       },
+      "BookTask": {
+        "required": [
+          "kind",
+          "count",
+          "amount",
+          "names"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TaskKind"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CashPlace": {
+        "required": [
+          "accountId",
+          "name",
+          "isCard",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isCard": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ClosingDateUpdate": {
         "required": [
           "closingDate"
@@ -4492,7 +4830,8 @@
           "hasLogo",
           "salesTaxName",
           "salesTaxPercent",
-          "invoiceMessage"
+          "invoiceMessage",
+          "fiscalYearStartMonth"
         ],
         "type": "object",
         "properties": {
@@ -4537,6 +4876,10 @@
           },
           "invoiceMessage": {
             "type": "string"
+          },
+          "fiscalYearStartMonth": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -5791,6 +6134,56 @@
           }
         }
       },
+      "MonthEnd": {
+        "required": [
+          "from",
+          "to",
+          "locked",
+          "tasks"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookTask"
+            }
+          }
+        }
+      },
+      "MonthFigures": {
+        "required": [
+          "month",
+          "income",
+          "spending"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "spending": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "NextNumber": {
         "required": [
           "number"
@@ -5799,6 +6192,88 @@
         "properties": {
           "number": {
             "type": "string"
+          }
+        }
+      },
+      "Overview": {
+        "required": [
+          "asOf",
+          "cashBasis",
+          "places",
+          "cash",
+          "waiting",
+          "owed",
+          "overdue",
+          "unpaidCount",
+          "overdueCount",
+          "yearIncome",
+          "yearSpending",
+          "yearStart",
+          "months",
+          "tasks"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "cashBasis": {
+            "type": "boolean"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashPlace"
+            }
+          },
+          "cash": {
+            "type": "number",
+            "format": "double"
+          },
+          "waiting": {
+            "type": "number",
+            "format": "double"
+          },
+          "owed": {
+            "type": "number",
+            "format": "double"
+          },
+          "overdue": {
+            "type": "number",
+            "format": "double"
+          },
+          "unpaidCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yearIncome": {
+            "type": "number",
+            "format": "double"
+          },
+          "yearSpending": {
+            "type": "number",
+            "format": "double"
+          },
+          "yearStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthFigures"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookTask"
+            }
           }
         }
       },
@@ -6249,6 +6724,183 @@
             ]
           }
         }
+      },
+      "Report": {
+        "required": [
+          "kind",
+          "title",
+          "company",
+          "period",
+          "basis",
+          "cashBasis",
+          "textColumns",
+          "columns",
+          "rows",
+          "fileName"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "cashBasis": {
+            "type": "boolean"
+          },
+          "textColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRow"
+            }
+          },
+          "fileName": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportColumn": {
+        "required": [
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReportValueKind"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ReportCompare": {
+        "enum": [
+          "None",
+          "PreviousPeriod",
+          "PreviousYear",
+          "ByMonth"
+        ]
+      },
+      "ReportKind": {
+        "enum": [
+          "ProfitAndLoss",
+          "BalanceSheet",
+          "TrialBalance",
+          "GeneralLedger",
+          "Aging",
+          "IncomeByCustomer",
+          "ExpensesByVendor"
+        ]
+      },
+      "ReportRow": {
+        "required": [
+          "kind",
+          "level",
+          "texts",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReportRowKind"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "number"
+              ],
+              "format": "double"
+            }
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "transactionId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "transactionType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TransactionType"
+              }
+            ]
+          }
+        }
+      },
+      "ReportRowKind": {
+        "enum": [
+          "Section",
+          "Line",
+          "Detail",
+          "Subtotal",
+          "Total"
+        ]
+      },
+      "ReportValueKind": {
+        "enum": [
+          "Money",
+          "Percent"
+        ],
+        "default": "Money"
       },
       "SaleInfo": {
         "required": [
@@ -6828,6 +7480,17 @@
           "SalesTaxPayable",
           "UncategorizedIncome",
           "UncategorizedExpense"
+        ]
+      },
+      "TaskKind": {
+        "enum": [
+          "BankLines",
+          "Deposits",
+          "NotSent",
+          "Overdue",
+          "Uncategorized",
+          "Reconcile",
+          "StartingBalances"
         ]
       },
       "TermInfo": {

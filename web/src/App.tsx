@@ -12,6 +12,7 @@ import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
+import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
 import { SaleEditor } from './pages/sales-editor'
 import { SalesList } from './pages/sales-list'
@@ -19,10 +20,10 @@ import { SaleView } from './pages/sales-view'
 import { Services } from './pages/services'
 import { Glossary, History } from './pages/reference'
 import { Home } from './pages/home'
+import { MonthEnd } from './pages/month-end'
 import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
 import { Transfers } from './pages/transfers'
-import { TrialBalance } from './pages/trial-balance'
 import { Vendors } from './pages/vendors'
 import { sessionQuery } from './queries'
 
@@ -67,6 +68,7 @@ const router = createRouter({
     byId('/expenses/$id/edit', (id) => <ExpenseEditor id={id} />),
     page('/bank', Bank),
     page('/bank/rules', BankRules),
+    page('/month-end', MonthEnd),
     page('/reconcile', Reconcile),
     byId('/reconcile/$id', (id) => <ReconcileWork id={id} />),
     formPage('/transfers', Transfers),
@@ -75,7 +77,9 @@ const router = createRouter({
     formPage('/customers', Customers),
     formPage('/services', Services),
     formPage('/journal', Journal),
-    page('/trial-balance', TrialBalance),
+    page('/reports', Reports),
+    page('/reports/$kind', ReportPage),
+    page('/reports/ledger/$account/$from/$to/$basis', LedgerView),
     page('/backups', Backups),
     page('/history', History),
     page('/glossary', Glossary),
