@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="Reading\read-receipt.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Reading\read-receipt.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="MailKit" Version="5.2.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
@@ -23,6 +28,8 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
     <!-- Stay on 6.2.x, which is MIT.  From 6.5 on, PDFsharp is AGPL, which would rule out selling Smart Ledger commercially. -->
+    <!-- Apache-2.0.  Reads the words in receipts that are PDFs. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="[6.2.4]" />
     <!-- Replaces the vulnerable version that PDFsharp 6.2.4 asks for. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

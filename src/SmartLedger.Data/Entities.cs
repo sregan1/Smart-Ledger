@@ -131,6 +131,8 @@ public class CompanySettings
     public DateOnly? YearSentThrough { get; set; }
     /// <summary>The entry that keeps imported history out of the starting balances.</summary>
     public int? HistoryBalanceId { get; set; }
+    /// <summary>Charges smaller than this aren't listed as missing a receipt.</summary>
+    public long ReceiptLeastCents { get; set; } = 7500;
     public string SalesTaxName { get; set; } = "Sales tax";
     /// <summary>Usual rate for new invoices, as a percent scaled by 10,000.  Zero when you don't charge it.</summary>
     public long SalesTaxPercentE4 { get; set; }

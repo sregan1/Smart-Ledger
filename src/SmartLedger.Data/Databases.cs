@@ -52,6 +52,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<EntryTemplate> EntryTemplates => Set<EntryTemplate>();
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<HistoryImport> HistoryImports => Set<HistoryImport>();
+    public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<MoveNote> MoveNotes => Set<MoveNote>();
     public DbSet<ImportedEntry> ImportedEntries => Set<ImportedEntry>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();

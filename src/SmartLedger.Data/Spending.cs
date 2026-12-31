@@ -33,6 +33,8 @@ public class Expense
     public Account Account { get; set; } = null!;
     /// <summary>Money coming back, such as a returned purchase.</summary>
     public bool IsRefund { get; set; }
+    /// <summary>You said this one never had a receipt.</summary>
+    public bool NoReceipt { get; set; }
     public long Cents { get; set; }
     public List<ExpenseLine> Lines { get; set; } = [];
 }
@@ -185,18 +187,25 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
     private static object Describe(Expense e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() };
     private static object Describe(ExpenseInput e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.Select(l => l.ProjectId).ToList(), Billed = e.Lines.Select(l => l.Bill).ToList() };
 
-    public async Task<int> AttachAsync(int transactionId, string name, byte[] data, string user)
+    /// <summary>Refuses anything that isn't a PDF or a photo, and tidies its name.</summary>
+    public static (string Name, string Type) CheckFile(string name, byte[] data)
     {
         if (data.Length == 0) throw new LedgerException("That file is empty.");
         if (data.Length > MaxAttachmentBytes) throw new LedgerException("That file is larger than 10 MB.  Try a smaller scan or photo.");
-        if (!await db.Transactions.AnyAsync(t => t.Id == transactionId)) throw new RecordNotFoundException("transaction");
         // Judge by content, not by the name, so nothing that could run a script is ever stored.
         var type = data.AsSpan().StartsWith("%PDF-"u8) ? "application/pdf"
             : data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
             : data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
             : throw new LedgerException("Attach a PDF, JPEG, or PNG file.");
         name = string.Concat(Path.GetFileName(name.Trim()).Where(c => !char.IsControl(c)));
-        var attachment = new Attachment { TransactionId = transactionId, Name = name.Length is 0 or > 200 ? "Receipt" : name, ContentType = type, Size = data.Length, AddedAt = DateTime.UtcNow, Data = data };
+        return (name.Length is 0 or > 200 ? "Receipt" : name, type);
+    }
+
+    public async Task<int> AttachAsync(int transactionId, string name, byte[] data, string user)
+    {
+        (name, var type) = CheckFile(name, data);
+        if (!await db.Transactions.AnyAsync(t => t.Id == transactionId)) throw new RecordNotFoundException("transaction");
+        var attachment = new Attachment { TransactionId = transactionId, Name = name, ContentType = type, Size = data.Length, AddedAt = DateTime.UtcNow, Data = data };
         db.Attachments.Add(attachment);
         await LogAsync(user, "Attached", transactionId, attachment.Name);
         return attachment.Id;

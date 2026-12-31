@@ -17,6 +17,15 @@ public record AttachmentInfo(int Id, string Name, string ContentType, long Size,
 
 public static class SpendingApi
 {
+    /// <summary>Stops just past the limit.  The service then refuses it with a reason.</summary>
+    internal static async Task<byte[]> ReadBodyAsync(HttpRequest request)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        for (int read; (read = await request.Body.ReadAsync(chunk)) > 0 && buffer.Length <= SpendingService.MaxAttachmentBytes;) buffer.Write(chunk, 0, read);
+        return buffer.ToArray();
+    }
+
     public static void MapSpending(this RouteGroupBuilder api)
     {
         api.MapGet("/vendors", async (LedgerDb db) => await Vendors(db).ToListAsync());
@@ -51,14 +60,7 @@ public static class SpendingApi
         // The body is the file itself.
         api.MapPost("/transactions/{id:int}/files", async (int id, string name, HttpRequest request, SpendingService service, ClaimsPrincipal user) =>
         {
-            using var buffer = new MemoryStream();
-            var chunk = new byte[81920];
-            for (int read; (read = await request.Body.ReadAsync(chunk)) > 0;)
-            {
-                buffer.Write(chunk, 0, read);
-                if (buffer.Length > SpendingService.MaxAttachmentBytes) break; // refused below
-            }
-            await service.AttachAsync(id, name, buffer.ToArray(), Name(user));
+            await service.AttachAsync(id, name, await ReadBodyAsync(request), Name(user));
             return TypedResults.NoContent();
         });
         api.MapGet("/files/{id:int}", async (int id, LedgerDb db) =>

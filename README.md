@@ -20,6 +20,7 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 - Late-payment reminders, written for you, with a warning when the payment may already be in
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
+- Receipts read on your own computer, from PDFs or photos, and matched to their charges
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
 - Older invoices and expenses from QuickBooks Desktop: choose what to bring in, preview it, and take it out again
@@ -34,7 +35,8 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 - A yearly budget, with budget vs. actual and a warning when a category goes over
 - A tax summary by line of Form 1120-S, and one file with the year's reports for your accountant
 - Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
-- Daily and on-demand backups, restore, and a "Verify books" health check
+- A guided move from QuickBooks, with a dated checklist that compares both sets of totals
+- Daily and on-demand backups, a checked copy on another drive or OneDrive, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books
 - A Windows installer that updates in place and leaves your books alone when removed
 - Company details and logo, sign-in, light and dark themes

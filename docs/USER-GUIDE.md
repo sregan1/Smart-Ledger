@@ -328,6 +328,20 @@ For money that came back, such as a returned purchase, tick **This is a refund**
 
 **Vendors** are the people you pay.  Give each a usual category to save time.  You can import them from QuickBooks: Vendor Center, then **Excel**, then **Export Vendor List**.
 
+### Receipts
+
+Receipts pile up when you pay by card.  Add them in one go, then put each one with its charge.
+
+1. Choose **Receipts** in the menu, and drop in your PDFs and photos.
+2. Smart Ledger reads the amount and date on each one, and looks for the charge.  When the amount and something else agree, such as the date or the vendor, it suggests that charge.  Check it, then **Attach**.
+3. If two charges fit equally well, you choose.  If nothing fits, **Choose a charge** yourself, or make a **New expense from this**.
+
+A receipt with no charge yet can wait.  It's checked again after you bring in your card's file.
+
+Reading happens on your computer, and nothing is sent anywhere.  It isn't always right, so nothing is attached until you say so.  Lay a paper receipt flat in good light, and take the photo from straight above.  A tip added after the receipt was printed makes the charge larger than the receipt, so choose that charge yourself.
+
+**Charges without a receipt** lists what you still need, for purchases of $75 or more.  You can change that amount.  Choose **Doesn't need one** for charges such as bank fees.  Ask your accountant which receipts to keep.  Once you've attached your first receipt, the month-end checklist shows these too.
+
 ### Billing a cost to a customer
 
 When you buy something for a customer, tick **Bill to a customer** on that line of the expense, or while sorting it on the Bank activity page.  Choose who to bill, and add a markup if you charge one.

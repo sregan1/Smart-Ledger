@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy }
+public enum TaskKind { RecurringStuck, RecurringNew, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy, Receipts, MissingReceipts }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -54,6 +54,8 @@ public partial class ReportService
         await AddEstimatesAsync(tasks, today);
         var over = await OverBudgetAsync(today);
         if (over.Count > 0) tasks.Add(new(TaskKind.OverBudget, over.Count, over.Sum(o => o.Spent - o.Budget), [.. over.Select(o => o.Name)]));
+        await AddReceiptsAsync(tasks);
+        tasks.RemoveAll(t => t.Count == 0);
         if (await YearToSendAsync(today) is { } year) tasks.Add(new(TaskKind.YearEnd, 1, 0, [$"{year}"]));
         var due = await new ReminderService(db).DueAsync(today);
         if (due.Count == 0) return tasks;
@@ -80,6 +82,7 @@ public partial class ReportService
         // A card's statement can end mid-month, so any statement ending in the month counts.
         var tasks = await TasksAsync(from, to, from, to, to);
         var company = await db.Company.AsNoTracking().Select(c => new { c.ClosingDate, c.YearSentThrough, c.FiscalYearStartMonth }).SingleAsync();
+        await AddReceiptsAsync(tasks, from, to);
         // The last month of the year has one more job.
         if (to.AddDays(1).Month == company.FiscalYearStartMonth) tasks.Add(new(TaskKind.YearEnd, company.YearSentThrough >= to ? 0 : 1, 0, [$"{to.AddDays(1).Year - 1}"]));
         return new(from, to, company.ClosingDate >= to, tasks);

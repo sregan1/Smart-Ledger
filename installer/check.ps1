@@ -56,6 +56,27 @@ function Test-BackupFolder {
     Confirm-That 'the page can open the folder window' ((Get-ItemProperty 'Registry::HKEY_LOCAL_MACHINE\Software\Classes\smartledger-folder\shell\open\command').'(default)' -match 'backup-folder\.ps1')
 }
 
+# Reading a photo uses a part of Windows that the service has to be able to start.
+function Test-Receipt {
+    Add-Type -AssemblyName System.Drawing
+    $photo = "$env:TEMP\receipt.png"
+    $picture = New-Object System.Drawing.Bitmap 900, 700
+    $pen = [System.Drawing.Graphics]::FromImage($picture); $pen.Clear('White')
+    $font = New-Object System.Drawing.Font 'Arial', 36
+    $y = 40
+    foreach ($line in 'Corner Hardware', '03/05/2026', 'Hammer   20.00', 'Subtotal   20.00', 'Total   21.65') { $pen.DrawString($line, $font, [System.Drawing.Brushes]::Black, 40, $y); $y += 110 }
+    $pen.Dispose(); $picture.Save($photo); $picture.Dispose()
+    # Some copies of Windows Server don't have the reader at all.  Then the photo is kept, and you choose its charge.
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\Reading\read-receipt.ps1" -Path $photo 2>$null | Out-Null
+    $canRead = $LASTEXITCODE -eq 0
+    $token = (Invoke-RestMethod "$url/api/session" -WebSession $session).token
+    Invoke-RestMethod "$url/api/receipts?name=receipt.png" -Method POST -WebSession $session -ContentType 'application/octet-stream' -Headers @{ 'X-SmartLedger-Token' = $token } -InFile $photo | Out-Null
+    $receipt = @(Invoke-RestMethod "$url/api/receipts" -WebSession $session)[0]
+    Confirm-That 'keeps a receipt' ($receipt.name -eq 'receipt.png')
+    if ($canRead) { Confirm-That "the service reads a photo ($($receipt.total) on $($receipt.date))" ($receipt.total -eq 21.65 -and $receipt.date -eq '2026-03-05') }
+    else { 'SKIPPED  reading a photo, because this Windows has no reader' }
+}
+
 $version = (Get-Item $Setup).VersionInfo.ProductVersion.Trim()
 # The second time is a plain reinstall of the same version.
 foreach ($how in 'updates', 'reinstalls') {
@@ -63,6 +84,7 @@ foreach ($how in 'updates', 'reinstalls') {
     Confirm-That "$how to version $version" ((Invoke-RestMethod "$url/api/session" -WebSession $session).version -eq $version)
 }
 Test-BackupFolder
+Test-Receipt
 Confirm-That 'answers after the update' ((Get-Reply '/api/health') -eq 200)
 Confirm-That 'kept the books' ((Get-Item "$data\company.db").CreationTimeUtc -eq $before -and (Invoke-RestMethod "$url/api/company" -WebSession $session).name -eq 'Check Co')
 

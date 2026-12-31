@@ -55,6 +55,7 @@ public static class Api
         api.MapStarting();
         api.MapQuickBooks();
         api.MapMoving();
+        api.MapReceipts();
         api.MapRefunds();
         api.MapProjects();
         api.MapTime();

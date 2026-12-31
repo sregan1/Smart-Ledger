@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -41,7 +41,7 @@ public partial class ReportService
         if (from > options.To) throw new LedgerException("The first date is after the last.  Switch them around.");
         if (kind == ReportKind.Budget) { (from, var last) = WholeMonths(from, options.To); options = options with { To = last }; }
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
-        var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates;
+        var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates or ReportKind.MissingReceipts;
         var cash = !work && kind != ReportKind.Aging && (options.CashBasis ?? company.CashBasis);
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
@@ -61,6 +61,7 @@ public partial class ReportService
             ReportKind.CashFlow => await CashFlowAsync(setup, from, options),
             ReportKind.Budget => await BudgetAsync(setup, from, options.To),
             ReportKind.TaxSummary => await TaxSummaryAsync(setup, from, options),
+            ReportKind.MissingReceipts => await MissingReceiptsAsync(from, options.To),
             _ => throw new LedgerException("Choose a report."),
         };
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnbilledWork;

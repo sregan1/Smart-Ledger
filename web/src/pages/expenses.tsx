@@ -16,6 +16,7 @@ import { formatDate, formatMoney, parseNumber, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
 import { accountsQuery, customersQuery } from '../queries'
+import { receiptsQuery } from './receipts'
 import { expenseQuery, expensesQuery, isPaidFrom, vendorsQuery } from '../spending'
 import { VendorForm } from './vendors'
 
@@ -51,30 +52,33 @@ export function Expenses() {
 }
 
 export function ExpenseEditor({ id }: { id?: number }) {
+  // Coming from a receipt that has no charge yet.  It's attached once you save.
+  const [receiptId] = useState(() => (id === undefined ? Number(new URLSearchParams(window.location.search).get('receipt')) : 0))
+  const receipts = useQuery({ ...receiptsQuery, enabled: receiptId > 0 })
   const expense = useQuery({ ...expenseQuery(id ?? 0), enabled: id !== undefined })
   const accounts = useQuery(accountsQuery)
   const vendors = useQuery(vendorsQuery)
   const recent = useQuery(expensesQuery)
   const projects = useQuery(projectsQuery)
   const customers = useQuery(customersQuery)
-  const error = expense.error ?? accounts.error ?? vendors.error ?? recent.error ?? projects.error ?? customers.error
+  const error = expense.error ?? accounts.error ?? vendors.error ?? recent.error ?? projects.error ?? customers.error ?? receipts.error
   if (error) return <ErrorNote error={error} />
-  if (!accounts.data || !vendors.data || !recent.data || !projects.data || !customers.data || (id !== undefined && !expense.data)) return <Loading />
-  return <Form expense={expense.data} accounts={accounts.data} vendors={vendors.data} recent={recent.data} projects={projects.data} customers={customers.data} />
+  if (!accounts.data || !vendors.data || !recent.data || !projects.data || !customers.data || (id !== undefined && !expense.data) || (receiptId > 0 && !receipts.data)) return <Loading />
+  return <Form expense={expense.data} accounts={accounts.data} vendors={vendors.data} recent={recent.data} projects={projects.data} customers={customers.data} receipt={receipts.data?.find((r) => r.id === receiptId)} />
 }
 
 interface Line { key: number; accountId: number; description: string; amount: string; projectId: number; bill: BillChoice | null; invoice?: string }
 let nextKey = 0
 
-function Form({ expense, accounts, vendors, recent, projects, customers }: { expense?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; vendors: Schemas['VendorInfo'][]; recent: Row[]; projects: Project[]; customers: Schemas['CustomerInfo'][] }) {
+function Form({ expense, accounts, vendors, recent, projects, customers, receipt }: { receipt?: Schemas['ReceiptInfo']; expense?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; vendors: Schemas['VendorInfo'][]; recent: Row[]; projects: Project[]; customers: Schemas['CustomerInfo'][] }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
   const places = accounts.filter((a) => isPaidFrom(a) && (a.isActive || a.id === expense?.accountId))
   const [form, setForm] = useState({
-    date: expense?.date ?? today(), vendorId: expense?.vendorId ?? 0, accountId: expense?.accountId ?? places[0]?.id ?? 0, isRefund: expense?.isRefund ?? false, reference: expense?.reference ?? '', memo: expense?.memo ?? '',
+    date: expense?.date ?? receipt?.date ?? today(), vendorId: expense?.vendorId ?? 0, accountId: expense?.accountId ?? places[0]?.id ?? 0, isRefund: expense?.isRefund ?? false, reference: expense?.reference ?? '', memo: expense?.memo ?? '',
   })
-  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: l.bill && { id: l.bill.id, customerId: l.bill.customerId, markup: l.bill.markupPercent ? String(l.bill.markupPercent) : '' }, invoice: l.bill?.invoiceNumber || undefined })) : [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0, bill: null }])
+  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: l.bill && { id: l.bill.id, customerId: l.bill.customerId, markup: l.bill.markupPercent ? String(l.bill.markupPercent) : '' }, invoice: l.bill?.invoiceNumber || undefined })) : [{ key: ++nextKey, accountId: 0, description: '', amount: receipt?.total?.toFixed(2) ?? '', projectId: 0, bill: null }])
   const [adding, setAdding] = useState(false)
   const dirty = useRef(false)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm('Leave without saving this expense?'), enableBeforeUnload: () => dirty.current })
@@ -96,6 +100,8 @@ function Form({ expense, accounts, vendors, recent, projects, customers }: { exp
       let saved: Schemas['ExpenseInfo']
       await closed.run(async (reason) => {
         saved = await unwrap(expense ? api.PUT('/api/expenses/{id}', { params: { path: { id: expense.id } }, body: body(reason) }) : api.POST('/api/expenses', { body: body(reason) }))
+        // Saved either way.  If this part fails, the receipt is still waiting on its page.
+        if (receipt) await unwrap(api.POST('/api/receipts/{id}/attach', { params: { path: { id: receipt.id } }, body: { expenseId: saved.id } })).catch(() => {})
       }, () => { dirty.current = false; void client.invalidateQueries(); void navigate({ to: '/expenses/$id', params: { id: String(saved.id) } }) })
     },
   })
@@ -114,6 +120,7 @@ function Form({ expense, accounts, vendors, recent, projects, customers }: { exp
   return (
     <>
       <PageHeader title={expense ? 'Edit expense' : 'New expense'} plain="Who you paid, from where, and what for." help={pageHelp.expenses} />
+      {receipt && <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm dark:bg-emerald-950/40">Filled in from <a className="font-medium underline underline-offset-2" href={`/api/receipts/${receipt.id}/file`} target="_blank" rel="noreferrer">{receipt.name}</a>, which will be attached when you save.  Check the amount and date against it.</p>}
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <section className="card grid gap-4 sm:grid-cols-2" aria-label="Details">
           <div className="flex items-end gap-2">

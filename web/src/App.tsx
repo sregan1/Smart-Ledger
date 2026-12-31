@@ -26,6 +26,7 @@ import { Statements } from './pages/statements'
 import { Reminders } from './pages/reminders'
 import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
+import { Receipts } from './pages/receipts'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
 import { SaleEditor } from './pages/sales-editor'
 import { SalesList } from './pages/sales-list'
@@ -102,6 +103,7 @@ const router = createRouter({
     byId('/deposits/$id/edit', (id) => <DepositEditor id={id} />),
     page('/expenses', Expenses),
     page('/expenses/new', () => <ExpenseEditor />),
+    page('/receipts', Receipts),
     byId('/expenses/$id', (id) => <ExpenseView id={id} />),
     byId('/expenses/$id/edit', (id) => <ExpenseEditor id={id} />),
     page('/bank', Bank),

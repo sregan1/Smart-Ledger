@@ -106,6 +106,13 @@ export const pageHelp = {
     'If the bank took a fee, add it as a negative amount.',
     'Don\'t type customer money in as something else.  Record the payment first, or it would be counted as income twice.',
   ] },
+  receipts: { title: 'How receipts work', points: [
+    'Drop in several PDFs or photos at once.  Smart Ledger reads the amount, date, and store, and suggests the charge each one belongs to.',
+    'Reading happens on this computer.  Nothing is sent anywhere.',
+    'Photos aren\'t always read correctly, so nothing is attached until you say so.  A flat, well-lit photo works best.',
+    'If the charge isn\'t in your books yet, leave the receipt here.  It\'s checked again when you bring in your card\'s file.',
+    'Attached receipts are kept in your books, so your backups include them.',
+  ] },
   expenses: { title: 'How expenses work', points: [
     'An expense lowers your bank balance, or raises what you owe on a credit card, and counts toward a category such as Rent.',
     'A card purchase counts on the day you buy, not the day you pay the card.  Paying the card is a transfer.',
@@ -207,6 +214,11 @@ export const pageHelp = {
     'Budgets are set by the month, so this always covers whole months.  Partway through a month, it still counts the whole month\'s budget.',
     '"Left" is the budget less what happened.  For spending, below zero means you\'re over.  For income, it\'s how much more you planned to earn.',
     'Spending in a category without a budget is listed too, so nothing is hidden.',
+  ] },
+  MissingReceipts: { title: 'Which charges are listed?', points: [
+    'Every expense over the amount you chose on the Receipts page that has nothing attached.  It starts at $75.',
+    'Refunds, voided expenses, and history from your old books are left out.  So is anything you marked as not needing a receipt.',
+    'A bank or card statement shows that you paid.  A receipt shows what you bought, which is what an auditor asks for.',
   ] },
   TaxSummary: { title: 'What this is, and isn\'t', points: [
     'It puts each of your categories on the line of Form 1120-S where it usually goes.  It isn\'t a tax return or tax advice, so your accountant has the last word.',

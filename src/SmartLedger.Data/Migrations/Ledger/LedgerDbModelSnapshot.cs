@@ -455,6 +455,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("ReceiptLeastCents")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("SalesTaxName")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -920,6 +923,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<bool>("IsRefund")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("NoReceipt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("VendorId")
                         .HasColumnType("INTEGER");
 
@@ -1201,6 +1207,38 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsUnique();
 
                     b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Receipt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Receipts");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.ReconciledItem", b =>

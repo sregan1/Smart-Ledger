@@ -1,6 +1,6 @@
 # Smart Ledger and QuickBooks, feature by feature
 
-**Last updated:** December 31, 2026, at version 0.3.0, with Phase 4 under way
+**Last updated:** December 31, 2026, at version 0.4.0, which isn't released yet
 
 What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
 
@@ -37,6 +37,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | QuickBooks feature | Smart Ledger | Notes |
 |---|---|---|
 | Expenses, checks, and card charges | Yes | Split across categories, with receipts attached |
+| Receipts matched to card charges | Yes | Reads PDFs and photos on your own computer, and suggests the charge |
 | Vendors and vendor refunds | Yes | |
 | Transfers and card payments | Yes | |
 | Costs billed to a customer, with markup | Yes | |
@@ -81,7 +82,9 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Customer, vendor, and service list import | Yes | |
 | Opening balances and history import | Yes | From QuickBooks Desktop.  Not yet tried with a real export |
+| Guided move from QuickBooks | Yes | A dated checklist that compares the two sets of totals |
 | Backup, restore, and verify | Yes | |
+| Scheduled backups to another drive or OneDrive | Yes | Checked after each copy, and can be locked with a password |
 | Sample company | Yes | |
 | Search | Yes | |
 
@@ -94,9 +97,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 
 | Feature | Priority | Why, and what it takes |
 |---|---|---|
-| Guided move from QuickBooks | Now | Phase 4 |
-| Scheduled backups to another drive or OneDrive | Now | Phase 4.  Protects against a failed drive |
-| Receipts matched to card charges | Now | Phase 4 |
 | Update notices | Now | Phase 4 |
 | Recurring expenses | Next | Rent and subscriptions.  Can reuse recurring invoices |
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |

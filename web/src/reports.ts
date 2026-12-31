@@ -19,6 +19,7 @@ export const reportList: { kind: Kind; name: string; about: string; term?: strin
   { kind: 'UnbilledWork', name: 'Unbilled Work', about: 'What you\'ve done or bought for customers and not billed yet, as of now.', oneDay: true, now: true, detail: 'Show each item', noBasis: true },
   { kind: 'Estimates', name: 'Estimates', term: 'Estimate', about: 'What you\'ve offered, and what came of it.', noBasis: true },
   { kind: 'TaxSummary', name: 'Tax Summary', about: 'Your year arranged by line of the S corporation tax return, Form 1120-S.', compare: true },
+  { kind: 'MissingReceipts', name: 'Charges Without a Receipt', about: 'Larger charges with no receipt attached.', noBasis: true },
   { kind: 'TrialBalance', name: 'Trial Balance', term: 'Trial balance', about: 'Every account\'s balance on one day.  Your accountant may ask for it.', oneDay: true, detail: 'Show adjusting entries separately' },
   { kind: 'GeneralLedger', name: 'General Ledger', term: 'General ledger', about: 'Every entry in every account.' },
 ]
