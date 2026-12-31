@@ -58,16 +58,16 @@ public class BillingTests
     public async Task Minutes_are_added_up_before_they_become_hours()
     {
         await using var s = await Shop.OpenAsync();
-        var web = await ProjectTests.ProjectAsync(s, rate: 137.55m);
-        // Three times 20 minutes is exactly one hour.  Rounding each to 0.3333 hours first would lose a cent.
+        var web = await ProjectTests.ProjectAsync(s, rate: 140m);
+        // Three times 20 minutes is exactly one hour.  Rounding each to 0.3333 hours first would lose two cents.
         var ids = new[] { await TimeTests.WorkAsync(s, web, "2027-03-01", 20), await TimeTests.WorkAsync(s, web, "2027-03-02", 20), await TimeTests.WorkAsync(s, web, "2027-03-03", 20) };
         var line = Assert.Single(await DraftAsync(s, time: ids));
-        Assert.Equal((1m, 137.55m), (line.Quantity, line.Rate));
-        Assert.Equal(137.55m, (await UnbilledAsync(s))!.Total);
+        Assert.Equal((1m, 140m), (line.Quantity, line.Rate));
+        Assert.Equal(140m, (await UnbilledAsync(s))!.Total);
         var more = await TimeTests.WorkAsync(s, web, "2027-03-04", 7);
         line = Assert.Single(await DraftAsync(s, time: [.. ids, more]));
         Assert.Equal(1.1167m, line.Quantity);
-        Assert.Equal(153.60m, await TotalAsync(s, await InvoiceAsync(s, [line]))); // 1.1167 × 137.55
+        Assert.Equal(156.34m, await TotalAsync(s, await InvoiceAsync(s, [line]))); // 1.1167 × 140
         Assert.Null(await UnbilledAsync(s));
         await s.CheckAsync();
     }
