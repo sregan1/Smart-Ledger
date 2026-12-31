@@ -88,6 +88,14 @@ export const pageHelp = {
     'Changes affect only later invoices.  The ones already made stay as they are.',
     'For a retainer, choose its project on the line.  If you worked past the included hours, the next invoice offers to add them.',
   ] },
+  payroll: { title: 'How payroll works', points: [
+    'Your payroll provider pays people, works out the taxes, and files the forms.  Smart Ledger only records what it did.',
+    'After each payday, copy the totals from your provider\'s summary.  It can\'t be saved until wages, what\'s taken out, and take-home pay agree.',
+    'Taxes held back from pay aren\'t yours.  Together with the company\'s own share, they\'re money you owe until they\'re paid.',
+    'In Bank activity, the pay withdrawal matches its pay run, and the tax withdrawal is recognized by its amount.',
+    'Officer wages are what the company pays shareholders who work in it.  Money you take out as an owner is a distribution, not wages.',
+    'If your provider charges a fee, record it as an expense.',
+  ] },
   recurringExpenses: { title: 'How recurring expenses work', points: [
     'Set up a cost that repeats once, such as rent or a subscription.  There are two ways to use it.',
     '"Wait for the real charge" is for a bank or card you import.  Nothing is added until the charge shows up in Bank activity, where it\'s recognized and sorted for you.  If it doesn\'t show up, Home tells you.',
@@ -172,8 +180,8 @@ export const pageHelp = {
     "Accounts aren't deleted, because past reports rely on them.  Make one inactive to hide it from new entries.",
   ] },
   journal: { title: 'How journal entries work', points: [
-    "Most everyday records have their own forms.  Use a journal entry for anything that doesn't, such as payroll run by an outside provider.",
-    'For payroll, start from the "Payroll from a provider" template, and copy the amounts from your provider\'s summary.  You can save your own templates, too.',
+    "Most everyday records have their own forms.  Use a journal entry for anything that doesn't, such as depreciation or a correction from your accountant.",
+    'If you make the same kind of entry often, save it as a template.  Payroll has its own page.',
     'Every entry has at least two lines, and total debits must equal total credits.',
     'A debit makes assets and expenses go up.  A credit makes income, debts, and the owners\' share go up.  "What will this do?" spells it out before you save.',
     'To cancel an entry, void it.  It stops counting but stays on file.',
@@ -196,6 +204,11 @@ export const pageHelp = {
     'The two totals always match.  If they ever differ, run Verify Books on the Backups page.',
     'Retained Earnings is profit kept from earlier years.  "Profit so far this year" is the current year\'s, and moves there on its own next year.',
     'On the cash basis, unpaid invoices don\'t appear.  A negative amount owed by customers is money received but not applied to an invoice.',
+  ] },
+  Payroll: { title: 'Why these numbers?', points: [
+    'It lists the pay runs you recorded on the Payroll page, by payday.  Voided ones are left out.',
+    'Compare each quarter with your provider\'s report, and the whole year with the W-2 totals.',
+    'Payroll recorded as journal entries isn\'t here, though it does count on Profit & Loss.',
   ] },
   TrialBalance: { title: 'Why these numbers?', points: [
     'Each line is the total of every entry in that account up to the date you choose.  Accountants often ask for this report.',

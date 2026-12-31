@@ -40,6 +40,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Receipts matched to card charges | Yes | Reads PDFs and photos on your own computer, and suggests the charge |
 | Vendors and vendor refunds | Yes | |
 | Recurring expenses | Yes | Waits for the real charge, or records it on its date.  Says when one is missing or its price changes |
+| Recording payroll from a provider | Yes | One form for each payday, checked before it's saved.  Recognizes the tax withdrawals |
 | Transfers and card payments | Yes | |
 | Costs billed to a customer, with markup | Yes | |
 | 1099 vendors | Partly | You can mark a vendor.  No totals or forms |
@@ -101,7 +102,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
-| Payroll entry import | Next | Bring in each pay run from your payroll provider as one entry |
 | Bills to pay later | Later | Enter, schedule, and pay, with an unpaid bills report |
 | 1099 totals | Later | Totals per contractor, to hand to a filing service |
 | Saved reports | Later | Keep your own dates, columns, and filters |

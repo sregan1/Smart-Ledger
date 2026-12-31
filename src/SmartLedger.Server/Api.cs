@@ -58,6 +58,7 @@ public static class Api
         api.MapReceipts();
         api.MapUpdates();
         api.MapRecurringExpenses();
+        api.MapPayroll();
         api.MapRefunds();
         api.MapProjects();
         api.MapTime();
@@ -88,7 +89,7 @@ public static class Api
                 antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null, signedIn ? BuiltAt : null);
         }).AllowAnonymous();
 
-        api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, TemplateService templates, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
+        api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
         {
             await SetupOnce.WaitAsync();
             try
@@ -115,7 +116,6 @@ public static class Api
                         }));
                     Log(db, user.UserName!, "Created", "Company", null, $"Company {name} set up");
                     await db.SaveChangesAsync();
-                    if (isNew) await templates.AddPayrollAsync(user.UserName!);
                     await transaction.CommitAsync();
                 }
                 Check(await users.CreateAsync(user, input.Password));

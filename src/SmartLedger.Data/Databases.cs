@@ -74,6 +74,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Estimate> Estimates => Set<Estimate>();
     public DbSet<RecurringInvoice> Recurring => Set<RecurringInvoice>();
     public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
+    public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
@@ -199,6 +200,15 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.Transaction).WithOne().HasForeignKey<Transfer>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.From).WithMany().HasForeignKey(x => x.FromAccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PayRun>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Ignore(x => x.Amounts);
+            e.HasOne(x => x.Transaction).WithOne().HasForeignKey<PayRun>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.BankAccount).WithMany().HasForeignKey(x => x.BankAccountId).OnDelete(DeleteBehavior.Restrict);
+            foreach (var account in new[] { nameof(PayRun.OfficerAccountId), nameof(PayRun.WagesAccountId), nameof(PayRun.TaxAccountId), nameof(PayRun.ContributionAccountId), nameof(PayRun.OwedAccountId) })
+                e.HasOne<Account>().WithMany().HasForeignKey(account).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Attachment>().HasOne(a => a.Transaction).WithMany().HasForeignKey(a => a.TransactionId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<EntryTemplate>(e =>

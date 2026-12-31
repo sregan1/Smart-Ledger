@@ -6445,6 +6445,241 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PayRunInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayRunInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayRunInput"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayRunInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PayRunInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayRunInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PayRunInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payroll/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayRunInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refunds/{id}": {
         parameters: {
             query?: never;
@@ -8717,6 +8952,8 @@ export interface components {
             /** @default  */
             waiting: string;
             expected?: null | components["schemas"]["ExpectedCharge"];
+            /** @default  */
+            because: string;
         };
         /** @enum {unknown} */
         BankLineStatus: "ToReview" | "Matched" | "Excluded";
@@ -9596,6 +9833,14 @@ export interface components {
             label: string;
             required: boolean;
         };
+        OpenPayrollTax: {
+            /** Format: int32 */
+            payRunId: number;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+        };
         Overview: {
             /** Format: date */
             asOf: string;
@@ -9717,6 +9962,88 @@ export interface components {
             /** Format: date */
             depositedOn: null | string;
             waiting: boolean;
+            isVoid: boolean;
+        };
+        PayrollInfo: {
+            runs: components["schemas"]["PayRunSummary"][];
+            owed: components["schemas"]["PayrollOwed"];
+            /** Format: int32 */
+            owedAccountId: null | number;
+        };
+        PayrollOwed: {
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            earlier: number;
+            open: components["schemas"]["OpenPayrollTax"][];
+        };
+        PayRunAccounts: {
+            /** Format: int32 */
+            officerId: null | number;
+            /** Format: int32 */
+            wagesId: null | number;
+            /** Format: int32 */
+            taxId: null | number;
+            /** Format: int32 */
+            contributionId: null | number;
+            /** Format: int32 */
+            owedId: null | number;
+        };
+        PayRunInfo: {
+            /** Format: int32 */
+            id: number;
+            isVoid: boolean;
+            bankName: string;
+            input: components["schemas"]["PayRunInput"];
+            /** Format: double */
+            gross: number;
+            /** Format: double */
+            toPassOn: number;
+            /** Format: double */
+            cost: number;
+        };
+        PayRunInput: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            bankAccountId: number;
+            /** Format: double */
+            officer: number;
+            /** Format: double */
+            wages: number;
+            /** Format: double */
+            withheld: number;
+            /** Format: double */
+            otherHeld: number;
+            /** Format: double */
+            employerTaxes: number;
+            /** Format: double */
+            contributions: number;
+            /** Format: double */
+            takeHome: number;
+            allAtOnce: boolean;
+            accounts: components["schemas"]["PayRunAccounts"];
+            reference: string;
+            memo: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        PayRunSummary: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            date: string;
+            memo: string;
+            /** Format: double */
+            gross: number;
+            /** Format: double */
+            takeHome: number;
+            /** Format: double */
+            cost: number;
             isVoid: boolean;
         };
         PdfPreview: {
@@ -10148,7 +10475,7 @@ export interface components {
         /** @enum {unknown} */
         ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts";
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */
@@ -10645,7 +10972,7 @@ export interface components {
             tax?: null | number;
         };
         /** @enum {unknown} */
-        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund";
+        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund" | "Payroll";
         TransferInfo: {
             /** Format: int32 */
             id: number;

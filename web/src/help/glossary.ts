@@ -22,7 +22,7 @@ export const glossary: Term[] = [
   { term: 'General ledger', plain: 'Every entry in every account', detail: 'The full record that all other reports are added up from.' },
   { term: 'Income', plain: 'Money earned', detail: 'For a consulting business, mostly fees for your work.' },
   { term: 'Invoice', plain: 'A bill you send to a customer', detail: 'It lists what you did, what it costs, and when payment is due.' },
-  { term: 'Journal entry', plain: 'A record made directly in the accounts', detail: 'Used for things that have no form of their own, such as payroll from an outside provider.' },
+  { term: 'Journal entry', plain: 'A record made directly in the accounts', detail: 'Used for things that have no form of their own, such as depreciation or a correction from your accountant.' },
   { term: 'Liability', plain: 'Money the business owes', detail: 'Credit card balances, loans, and taxes not yet paid.' },
   { term: 'Matching', plain: 'Linking a bank line to what you already recorded', detail: 'It tells Smart Ledger they are the same money, so it is counted once.' },
   { term: 'Payment terms', plain: 'How long a customer has to pay', detail: '"Net 30" means payment is due 30 days after the invoice date.' },

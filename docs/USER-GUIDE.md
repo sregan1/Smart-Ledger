@@ -383,6 +383,25 @@ The cost waits with your unbilled work until you put it on an invoice.  Once it'
 
 *Example:* a $200 train ticket for a client, with a 10% markup, bills as $220.  Your books show $200 of travel and, once invoiced, $220 of Reimbursed Expense Income.  Your profit goes up by $20.
 
+## Payroll
+
+Keep your payroll service: it pays people, works out the taxes, and files the forms.  Smart Ledger records what it did, so your wages and taxes are right in your books.
+
+1. After each payday, open the summary from your provider.
+2. Open **Payroll**, then **New pay run**.  From the second time on, last time's amounts are filled in.
+3. Copy the amounts.  It can't be saved until wages, what's taken out, and take-home pay agree.
+4. Say whether pay and taxes leave your bank separately or in one withdrawal.
+5. **Save pay run**, then attach your provider's summary if you like.
+
+*Example:* gross pay is $4,000, and $900 is held back, so take-home pay is $3,100.  Your share of taxes is $306.  You owe $1,206 in taxes, and the payday costs the business $4,306.
+
+- **Officer wages** are yours, and any other shareholder's who works in the business.  Form 1120-S lists them on their own line, apart from **Other wages**.
+- **Taxes not paid yet** show at the top of **Payroll**.  In **Bank activity**, the pay withdrawal matches its pay run, and a tax withdrawal is recognized by its exact amount.  If you pay different amounts, such as state taxes on their own, choose **Something I paid for**, then **Payroll Liabilities**.
+- A provider's fee is an ordinary expense.
+- **Payroll Summary**, under **Reports**, lists each payday by quarter to check against your provider's totals.
+
+A shareholder who works in an S corporation is usually paid through payroll.  Ask your accountant what's reasonable.
+
 ## Transfers
 
 Use a transfer to move money between your own accounts.  These are never expenses:
@@ -468,19 +487,6 @@ To fix a mistake, choose **Edit**.  To cancel an entry, choose **Void**: it stop
 *Example:* your accountant tells you to record $1,200 of depreciation.  Debit **Depreciation** 1,200 and credit **Accumulated Depreciation** 1,200.
 
 **Templates** save retyping.  Fill in an entry, choose **Save as a template**, and pick it at the top of a new entry next time.  A template never changes your books by itself.
-
-### Payroll from an outside provider
-
-1. Open the payroll summary from your provider.
-2. Start a journal entry from the **Payroll from a provider** template, dated on payday.
-3. Copy the amounts: gross pay, your share of payroll taxes, taxes withheld and owed, and take-home pay.
-4. **Save**, then match the take-home pay to your bank activity.
-
-If your provider collects the taxes on payday, remove the **Payroll Liabilities** line and add the taxes to the **Checking** line.  If the taxes are paid later, record that payment as an expense, with **Payroll Liabilities** as the category.
-
-*Example:* gross pay is $4,000, and your share of taxes is $306.  Take-home pay is $3,100, so taxes owed are $1,206.  Both sides total $4,306.
-
-A shareholder who works in an S corporation is usually paid through payroll.  Ask your accountant what's reasonable.
 
 ## Closing date
 

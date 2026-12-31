@@ -196,6 +196,8 @@ public partial class ReportService(LedgerDb db)
         var straySpending = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Expense && !db.Expenses.Any(e => e.Id == t.Id)) || (t.Type == TransactionType.Transfer && !db.Transfers.Any(e => e.Id == t.Id)));
         add("Expenses and transfers match the ledger", badExpenses + badTransfers + straySpending == 0, "Every expense and transfer agrees with its entry.",
             $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
+        var badPayRuns = await BadPayRunsAsync();
+        add("Pay runs match the ledger", badPayRuns == 0, "Every pay run agrees with its entry.", $"{badPayRuns} pay runs don't agree with their entries.");
         var badMatches = await db.BankLines.CountAsync(b => b.TransactionId != null && (b.Transaction!.IsVoid || b.Transaction.Lines.Where(l => l.AccountId == b.AccountId).Sum(l => l.Cents) != b.Cents));
         add("Matched entries agree with the bank", badMatches == 0, "Every matched entry has the bank's amount.", $"{badMatches} matched entries differ from the bank.");
         var ticked = await db.ReconciledItems.AsNoTracking().Where(i => i.Reconciliation.CompletedAt != null)

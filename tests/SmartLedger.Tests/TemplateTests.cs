@@ -13,9 +13,9 @@ public class TemplateTests
         await using var b = await TestBooks.CreateAsync();
         await using var db = b.Open();
         var templates = new TemplateService(db);
-        await templates.AddPayrollAsync("t");
+        await templates.SaveAsync(new("Payroll from a provider", "Payroll", [new(b.Id("Officer Compensation"), false, 0, "Gross pay"), new(b.Id("Payroll Liabilities"), true, 0, "Taxes"), new(b.Id("Checking"), true, 0, "Take-home pay")]), "t");
         var payroll = Assert.Single(await templates.ListAsync());
-        Assert.Equal([(b.Id("Officer Compensation"), false), (b.Id("Payroll Taxes"), false), (b.Id("Payroll Liabilities"), true), (b.Id("Checking"), true)], payroll.Lines.Select(l => (l.AccountId, l.IsCredit)));
+        Assert.Equal([(b.Id("Officer Compensation"), false), (b.Id("Payroll Liabilities"), true), (b.Id("Checking"), true)], payroll.Lines.Select(l => (l.AccountId, l.IsCredit)));
 
         await templates.SaveAsync(new("PAYROLL from a provider", "Monthly", [new(b.Id("Rent"), false, 850.55m, "Rent"), new(b.Id("Checking"), true, 850.55m, "")]), "t");
         var replaced = Assert.Single(await templates.ListAsync());
@@ -32,11 +32,11 @@ public class TemplateTests
     }
 
     [Fact]
-    public async Task A_new_company_starts_with_the_payroll_template()
+    public async Task Only_the_owner_sees_templates()
     {
         await using var server = new TestServer();
         var owner = await server.SetUpAsync();
-        Assert.Equal("Payroll from a provider", (await owner.GetAsync("/api/journal-templates"))[0].GetProperty("name").GetString());
+        Assert.Empty((await owner.GetAsync("/api/journal-templates")).EnumerateArray());
         await (await server.NewClientAsync()).ExpectAsync(HttpStatusCode.Unauthorized, HttpMethod.Get, "/api/journal-templates");
     }
 }

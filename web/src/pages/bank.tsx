@@ -132,6 +132,7 @@ function explain(l: BankLine, nameOf: (id: number | null) => string) {
   if (l.suggestion === 'Match') return `Already in your books: ${describe(l.matches[0])}`
   if (l.suggestion === 'Payment') return `Same amount as invoice ${l.invoices[0].number}, ${l.invoices[0].customerName}`
   if (l.expected) return `${l.expected.name}, due ${formatDate(l.expected.date)}${toCents(l.expected.expected) === toCents(-l.amount) ? '' : `.  It's usually ${formatMoney(l.expected.expected)}`}${l.expected.canRecord ? '' : ', so choose how to split it'}`
+  if (l.because) return `${l.because}, so it pays ${nameOf(l.categoryId)}`
   if (l.suggestion === 'Category') return `Suggested by a rule: ${nameOf(l.categoryId)}${l.waiting ? `.  Not added automatically: ${l.waiting}` : l.isAutomatic && !l.warning ? '.  Your rule couldn\'t add this.  Choose Add to see why.' : ''}`
   return 'Not in your books yet'
 }

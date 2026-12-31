@@ -63,17 +63,4 @@ public class TemplateService(LedgerDb db)
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user, Action = "Deleted", EntityType = "Template", Summary = $"Journal template {template.Name}" });
         await db.SaveChangesAsync();
     }
-
-    /// <summary>For payroll run by an outside provider.  New companies start with it.</summary>
-    public async Task AddPayrollAsync(string user)
-    {
-        var ids = await db.Accounts.Where(a => a.IsActive).ToDictionaryAsync(a => a.Name, a => a.Id);
-        await SaveAsync(new("Payroll from a provider", "Payroll",
-        [
-            new(ids["Officer Compensation"], false, 0, "Gross pay"),
-            new(ids["Payroll Taxes"], false, 0, "Employer's share of taxes"),
-            new(ids["Payroll Liabilities"], true, 0, "Taxes withheld and owed, not paid yet"),
-            new(ids["Checking"], true, 0, "Take-home pay"),
-        ]), user);
-    }
 }

@@ -70,15 +70,18 @@ export function ExpenseEditor({ id }: { id?: number }) {
 interface Line { key: number; accountId: number; description: string; amount: string; projectId: number; bill: BillChoice | null; invoice?: string }
 let nextKey = 0
 
+// A link can fill in the start of a new expense, such as a payment for payroll taxes.
+const given = (name: string) => new URLSearchParams(window.location.search).get(name) ?? ''
+
 function Form({ expense, accounts, vendors, recent, projects, customers, receipt }: { receipt?: Schemas['ReceiptInfo']; expense?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; vendors: Schemas['VendorInfo'][]; recent: Row[]; projects: Project[]; customers: Schemas['CustomerInfo'][] }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
   const places = accounts.filter((a) => isPaidFrom(a) && (a.isActive || a.id === expense?.accountId))
   const [form, setForm] = useState({
-    date: expense?.date ?? receipt?.date ?? today(), vendorId: expense?.vendorId ?? 0, accountId: expense?.accountId ?? places[0]?.id ?? 0, isRefund: expense?.isRefund ?? false, reference: expense?.reference ?? '', memo: expense?.memo ?? '',
+    date: expense?.date ?? receipt?.date ?? today(), vendorId: expense?.vendorId ?? 0, accountId: expense?.accountId ?? places[0]?.id ?? 0, isRefund: expense?.isRefund ?? false, reference: expense?.reference ?? '', memo: expense?.memo ?? given('memo'),
   })
-  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: l.bill && { id: l.bill.id, customerId: l.bill.customerId, markup: l.bill.markupPercent ? String(l.bill.markupPercent) : '' }, invoice: l.bill?.invoiceNumber || undefined })) : [{ key: ++nextKey, accountId: 0, description: '', amount: receipt?.total?.toFixed(2) ?? '', projectId: 0, bill: null }])
+  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: l.bill && { id: l.bill.id, customerId: l.bill.customerId, markup: l.bill.markupPercent ? String(l.bill.markupPercent) : '' }, invoice: l.bill?.invoiceNumber || undefined })) : [{ key: ++nextKey, accountId: Number(given('category')), description: '', amount: receipt?.total?.toFixed(2) ?? (Number(given('amount')) ? Number(given('amount')).toFixed(2) : ''), projectId: 0, bill: null }])
   const [adding, setAdding] = useState(false)
   const dirty = useRef(false)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm('Leave without saving this expense?'), enableBeforeUnload: () => dirty.current })

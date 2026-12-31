@@ -80,9 +80,10 @@ public enum SuggestionKind { None, Match, Payment, Category, Recurring }
 public record BankCandidate(int TransactionId, TransactionType Type, DateOnly Date, string Number, string Description, decimal Amount);
 public record InvoiceCandidate(int InvoiceId, string Number, int CustomerId, string CustomerName, decimal Balance);
 /// <param name="AddedByRule">The words of the automatic rule that added it, if one did.</param>
+/// <param name="Because">Why a category is suggested, when it isn't a rule.</param>
 /// <param name="Waiting">Why an automatic rule left it alone.  Empty when no automatic rule applies, or nothing stands in its way.</param>
 public record BankLineInfo(int Id, DateOnly Date, string Description, string CheckNumber, decimal Amount, BankLineStatus Status, int? TransactionId, TransactionType? TransactionType, bool WasAdded,
-    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "", ExpectedCharge? Expected = null);
+    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "", ExpectedCharge? Expected = null, string Because = "");
 
 public record MatchRequest(int TransactionId);
 /// <param name="IsExpected">It's the recurring expense that was suggested, with changes.</param>
@@ -179,6 +180,8 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         // Looked up only when a rule could act by itself.
         var doubts = rules.Any(r => r.IsAutomatic) ? await DoubtsAsync(accountId, isBank) : null;
         var expected = await RecurringExpenseService.ExpectedAsync(db, accountId, lines.Max(l => l.Date));
+        var (owedTo, owed) = isBank ? await PayrollService.OwedAsync(db) : default;
+        var taxes = owed is null ? [] : PayrollService.Payments(owed);
         // What a schedule already recorded, in case the bank's amount turns out different.
         var openIds = open.Select(o => o.Id).ToList();
         var recorded = await db.RecurringExpenseRuns.AsNoTracking().Include(r => r.Recurring).ThenInclude(r => r.Vendor).Where(r => r.ExpenseId != null && openIds.Contains(r.ExpenseId.Value)).ToListAsync();
@@ -193,17 +196,21 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             var charge = l.Cents >= 0 ? default : expected.Select(x => (x.Recurring, x.Due, Fit: ExpectedCharges.Fit(x.Recurring.Cents, -l.Cents, x.Due, l.Date, x.Recurring.Every, RecurringExpenseService.IsNamed(x.Recurring, l.Description)))).Where(x => x.Fit > 0).OrderByDescending(x => x.Fit).ThenBy(x => x.Due).ThenBy(x => x.Recurring.Id).FirstOrDefault();
             // A rule you made automatic goes first.  What it adds is tied to the schedule all the same.
             var isExpected = charge.Recurring is not null && rule is not { IsAutomatic: true };
-            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : isExpected ? SuggestionKind.Recurring : rule is not null ? SuggestionKind.Category : SuggestionKind.None;
+            // Payroll taxes are recognized by their exact amount.
+            var payroll = l.Cents < 0 && !isExpected && rule is not { IsAutomatic: true } ? taxes.FirstOrDefault(t => t.Cents == -l.Cents) : default;
+            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : isExpected ? SuggestionKind.Recurring : rule is not null || payroll.Text is not null ? SuggestionKind.Category : SuggestionKind.None;
             var warning = handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : "";
             if (warning == "" && kind != SuggestionKind.Match && l.Cents < 0 && recorded.Select(r => (r.Recurring, Entry: open.Single(o => o.Id == r.ExpenseId))).FirstOrDefault(r => r.Entry.Cents != l.Cents && ExpectedCharges.Fit(-r.Entry.Cents, -l.Cents, r.Entry.Date, l.Date, r.Recurring.Every, RecurringExpenseService.IsNamed(r.Recurring, l.Description)) > 0) is { Recurring: not null } was)
                 warning = $"{was.Recurring.Name} was already recorded on {was.Entry.Date:MMM d} as {Money.Format(-was.Entry.Cents)}.  If this is the same charge, change that expense to {Money.Format(-l.Cents)} first.  Then this line will match it, and it won't be counted twice.";
             var isDue = kind == SuggestionKind.Recurring;
+            var isTax = kind == SuggestionKind.Category && payroll.Text is not null;
+            if (isTax) taxes.RemoveAll(t => t.Runs.Overlaps(payroll.Runs));
             if (isDue) expected.Remove((charge.Recurring!, charge.Due)); // one line for each date
             var automatic = rule is { IsAutomatic: true };
             result.Add(new(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, null, null, false, kind,
                 [.. matches.Select(m => new BankCandidate(m.Id, m.Type, m.Date, m.Number, m.Description, Money.FromCents(m.Cents)))],
-                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], isDue ? charge.Recurring!.VendorId : rule?.VendorId, isDue ? charge.Recurring!.Lines[0].AccountId : rule?.AccountId, warning,
-                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0) : "", Expected: isDue ? RecurringExpenseService.Describe(charge.Recurring!, charge.Due, -l.Cents) : null));
+                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], isDue ? charge.Recurring!.VendorId : isTax ? null : rule?.VendorId, isDue ? charge.Recurring!.Lines[0].AccountId : isTax ? owedTo : rule?.AccountId, warning,
+                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0) : "", Expected: isDue ? RecurringExpenseService.Describe(charge.Recurring!, charge.Due, -l.Cents) : null, Because: isTax ? payroll.Text! : ""));
         }
         result.Reverse();
         return result;

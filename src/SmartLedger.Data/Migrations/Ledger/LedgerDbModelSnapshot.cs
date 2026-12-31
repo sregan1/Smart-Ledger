@@ -1110,6 +1110,67 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("MoveNotes");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.PayRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AllAtOnce")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BankAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ContributionAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ContributionCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("EmployerTaxCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("OfficerAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OfficerCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OtherHeldCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("OwedAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TaxAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("WagesAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("WagesCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("WithheldCents")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId");
+
+                    b.HasIndex("ContributionAccountId");
+
+                    b.HasIndex("OfficerAccountId");
+
+                    b.HasIndex("OwedAccountId");
+
+                    b.HasIndex("TaxAccountId");
+
+                    b.HasIndex("WagesAccountId");
+
+                    b.ToTable("PayRuns");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.PaymentTerm", b =>
                 {
                     b.Property<int>("Id")
@@ -2341,6 +2402,50 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Account");
+
+                    b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.PayRun", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "BankAccount")
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("ContributionAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.PayRun", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OfficerAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwedAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("TaxAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("WagesAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BankAccount");
 
                     b.Navigation("Transaction");
                 });

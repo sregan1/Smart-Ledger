@@ -63,7 +63,6 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         db.Company.Add(new CompanySettings { Name = "Harbor Lane Consulting (practice)", Address = "12 Harbor Lane\nPortland, ME 04101", Email = "hello@harborlane.example", Phone = "207-555-0100", BooksBegin = first.AddMonths(-MonthsBefore), InvoiceMessage = "Thank you for your business." });
         db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax }));
         await db.SaveChangesAsync();
-        await new TemplateService(db).AddPayrollAsync(User);
         var a = await db.Accounts.ToDictionaryAsync(x => x.Name, x => x.Id);
         var (checking, card, income) = (a["Checking"], a["Credit Card"], a["Consulting Income"]);
 
