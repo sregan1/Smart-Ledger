@@ -17,6 +17,9 @@ public static class Hours
 
     public static decimal FromMinutes(int minutes) => minutes / 60m;
 
+    /// <param name="step">0 keeps the exact time.</param>
+    public static int RoundUp(int minutes, int step) => step <= 0 ? minutes : (minutes + step - 1) / step * step;
+
     /// <summary>Hours for an invoice line, scaled by 10,000.</summary>
     public static long ToE4(int minutes) => Money.ToE4(minutes / 60m);
 

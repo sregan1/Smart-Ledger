@@ -26,6 +26,7 @@ import { MonthEnd } from './pages/month-end'
 import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
 import { Start } from './pages/start'
+import { Time } from './pages/time'
 import { Transfers } from './pages/transfers'
 import { Vendors } from './pages/vendors'
 import { sessionQuery } from './queries'
@@ -81,6 +82,7 @@ const router = createRouter({
     formPage('/customers', Customers),
     formPage('/services', Services),
     formPage('/journal', Journal),
+    formPage('/time', Time),
     formPage('/projects', Projects),
     byId('/projects/$id', (id) => <ProjectView id={id} />),
     page('/reports', Reports),

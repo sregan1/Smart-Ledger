@@ -111,6 +111,8 @@ public class CompanySettings
     public string SalesTaxName { get; set; } = "Sales tax";
     /// <summary>Usual rate for new invoices, as a percent scaled by 10,000.  Zero when you don't charge it.</summary>
     public long SalesTaxPercentE4 { get; set; }
+    /// <summary>Billed time is rounded up to this many minutes.  0 bills the exact time.</summary>
+    public int TimeRounding { get; set; }
     /// <summary>Starting message for new invoices, such as how to pay.</summary>
     public string InvoiceMessage { get; set; } = "";
     /// <summary>Kept in the database so that a backup is always one complete file.</summary>

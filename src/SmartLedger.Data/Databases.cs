@@ -48,6 +48,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
     public DbSet<CustomerRefund> Refunds => Set<CustomerRefund>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<TimeEntry> Time => Set<TimeEntry>();
+    public DbSet<RunningTimer> Timers => Set<RunningTimer>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -227,6 +229,21 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.Property(p => p.Billing).HasConversion<string>();
             e.HasIndex(p => new { p.CustomerId, p.Name }).IsUnique();
             e.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<TimeEntry>(e =>
+        {
+            e.HasIndex(t => t.Date);
+            e.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(t => t.Service).WithMany().HasForeignKey(t => t.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(t => t.Invoice).WithMany().HasForeignKey(t => t.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => { t.HasCheckConstraint("CK_Time_Minutes", "Minutes > 0 AND BillMinutes >= Minutes"); t.HasCheckConstraint("CK_Time_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)"); });
+        });
+        model.Entity<RunningTimer>(e =>
+        {
+            e.Property(t => t.Id).ValueGeneratedNever();
+            e.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(t => t.Service).WithMany().HasForeignKey(t => t.ServiceId).OnDelete(DeleteBehavior.SetNull);
+            e.ToTable(t => t.HasCheckConstraint("CK_Timers_One", "Id = 1"));
         });
         model.Entity<CustomerRefund>(e =>
         {

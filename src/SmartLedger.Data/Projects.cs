@@ -28,7 +28,7 @@ public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, 
 
 /// <param name="Invoiced">Before sales tax, less credit memos.</param>
 public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive,
-    decimal Invoiced, decimal Costs, bool InUse);
+    decimal Invoiced, decimal Costs, int Minutes, bool InUse);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
 public record ProjectCost(int ExpenseId, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
 public record ProjectDetails(ProjectInfo Project, IReadOnlyList<ProjectSale> Sales, IReadOnlyList<ProjectCost> Costs);
@@ -88,7 +88,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (await db.Projects.CountAsync(p => ids.Contains(p.Id) && (customerId == null || p.CustomerId == customerId)) != ids.Count) throw new LedgerException("Choose projects from the list.  They have to belong to this customer.");
     }
 
-    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value));
+    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId));
     private Task<bool> UsedAsync(int id) => UsedIds().AnyAsync(x => x == id);
 
     private async Task<List<ProjectInfo>> InfoAsync(IQueryable<Project> projects)
@@ -99,8 +99,9 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
             .GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToDictionaryAsync(g => g.Key, g => g.Cents);
         var spent = await db.Expenses.Where(e => !e.Transaction.IsVoid).SelectMany(e => e.Lines.Where(l => l.ProjectId != null), (e, l) => new { Id = l.ProjectId!.Value, Cents = e.IsRefund ? -l.Cents : l.Cents })
             .GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToDictionaryAsync(g => g.Key, g => g.Cents);
+        var worked = await db.Time.GroupBy(t => t.ProjectId).Select(g => new { g.Key, Minutes = g.Sum(t => t.Minutes) }).ToDictionaryAsync(g => g.Key, g => g.Minutes);
         return [.. list.Select(p => new ProjectInfo(p.Id, p.CustomerId, p.Customer.Name, p.Name, p.Billing, p.RateE4 is { } r ? Money.FromE4(r) : null, p.FeeCents is { } f ? Money.FromCents(f) : null,
             p.IncludedMinutes is { } i ? Hours.FromMinutes(i) : null, p.BudgetMinutes is { } b ? Hours.FromMinutes(b) : null, p.Notes, p.IsActive,
-            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), used.Contains(p.Id)))];
+            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), used.Contains(p.Id)))];
     }
 }

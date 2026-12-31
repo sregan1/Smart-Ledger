@@ -367,6 +367,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<long>("SalesTaxPercentE4")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("TimeRounding")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Website")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -965,6 +968,36 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Reconciliations");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.RunningTimer", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("Timers", t =>
+                        {
+                            t.HasCheckConstraint("CK_Timers_One", "Id = 1");
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.SalesDocument", b =>
                 {
                     b.Property<int>("Id")
@@ -1114,6 +1147,58 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("AccountId");
 
                     b.ToTable("StartingItems");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.TimeEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BillMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("InvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("InvoiceLine")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsBillable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("Time", t =>
+                        {
+                            t.HasCheckConstraint("CK_Time_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)");
+
+                            t.HasCheckConstraint("CK_Time_Minutes", "Minutes > 0 AND BillMinutes >= Minutes");
+                        });
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Transfer", b =>
@@ -1540,6 +1625,23 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.RunningTimer", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("SmartLedger.Data.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.SalesDocument", b =>
                 {
                     b.HasOne("SmartLedger.Data.Customer", "Customer")
@@ -1618,6 +1720,31 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
 
                     b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.TimeEntry", b =>
+                {
+                    b.HasOne("SmartLedger.Data.SalesDocument", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Transfer", b =>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, Clock, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
@@ -9,11 +9,13 @@ import { projectsQuery } from '../projects'
 import { accountsQuery, customersQuery, sessionQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
+import { TimerBox } from './timer'
 import { Button, Dialog, ErrorNote } from './ui'
 
 const groups = [
   { title: '', items: [{ to: '/', label: 'Home', icon: Home }] },
   { title: 'Work', items: [
+    { to: '/time', label: 'Time', icon: Clock },
     { to: '/projects', label: 'Projects', icon: Briefcase },
   ] },
   { title: 'Money in', items: [
@@ -91,7 +93,9 @@ export function Shell() {
         {session.data?.isPractice && <PracticeBanner />}
         <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 print:hidden dark:border-slate-800 dark:bg-slate-900">
           <Search />
-          <Button variant="ghost" className="ml-auto" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
+          <span className="ml-auto" />
+          <TimerBox />
+          <Button variant="ghost" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </Button>
           {!session.data?.isPractice && <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>}
@@ -135,7 +139,7 @@ function NewMenu() {
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to }) }}>{label}</button>
           ))}
-          {([['Transfer', '/transfers'], ['Project', '/projects'], ['Customer', '/customers'], ['Vendor', '/vendors'], ['Service', '/services'], ['Journal entry', '/journal']] as const).map(([label, to]) => (
+          {([['Transfer', '/transfers'], ['Time', '/time'], ['Project', '/projects'], ['Customer', '/customers'], ['Vendor', '/vendors'], ['Service', '/services'], ['Journal entry', '/journal']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: { new: true } }) }}>{label}</button>
           ))}

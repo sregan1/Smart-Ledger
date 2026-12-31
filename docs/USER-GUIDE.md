@@ -88,6 +88,22 @@ On invoice and expense lines, choose the project the line belongs to.  The proje
 
 When a job is done, choose **Edit** and tick **This project is finished**.
 
+## Time
+
+There are three ways to record time, and all of them go to the same list:
+
+- **The timer**, at the top of every page.  It keeps running if you close the browser.  If it runs for more than 8 hours, it asks how long you really worked.
+- **Week**, on the **Time** page.  Type into a box, and it saves when you leave it.  Last week's projects are there already.
+- **Add time**, for one entry with notes.
+
+You can type 1:30, 1.5, 1h 30m, or 90m.  They all mean the same thing.
+
+**Rounding:** at the bottom of the Time page, you can round billed time up to 6 or 15 minutes per entry.  What you really worked is kept as well.
+
+*Example:* with 15-minute rounding, a 20-minute call is billed as half an hour, and still shows as 0:20 worked.
+
+Give a project an **hours budget** to be warned when it reaches 80% and 100%.
+
 ## Invoices
 
 1. Choose **New**, then **Invoice**.

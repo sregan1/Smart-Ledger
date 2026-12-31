@@ -14,3 +14,6 @@ export const billingHelp: Record<Billing, string> = {
   Retainer: 'The same amount every month, usually covering a number of hours.',
   NotBillable: 'Your own work, such as marketing or office tasks.',
 }
+
+/** Percent of the hours budget used so far.  Zero without a budget. */
+export const budgetUsed = (p: Project) => (p.budgetHours ? Math.floor(p.minutes / 60 / p.budgetHours * 100 + 1e-9) : 0)

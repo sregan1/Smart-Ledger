@@ -8,7 +8,8 @@ import { DataTable } from '../components/table'
 import { Button, Dialog, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { formatDate, formatMoney, formatRate, parseAmount, parseRate } from '../format'
 import { pageHelp } from '../help/pages'
-import { billingHelp, billingText, projectQuery, projectsQuery, type Billing, type Project } from '../projects'
+import { formatTime, timeQuery } from '../time'
+import { billingHelp, billingText, budgetUsed, projectQuery, projectsQuery, type Billing, type Project } from '../projects'
 import { customersQuery } from '../queries'
 
 const link = 'font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300'
@@ -16,6 +17,7 @@ const columns: ColumnDef<Project>[] = [
   { accessorKey: 'name', header: 'Project', cell: ({ row: { original: p } }) => <><Link to="/projects/$id" params={{ id: String(p.id) }} className={link}>{p.name}</Link>{!p.isActive && <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">(finished)</span>}</> },
   { accessorKey: 'customerName', header: 'Customer' },
   { id: 'billing', header: 'Billed', accessorFn: (p) => billingText[p.billing] },
+  { accessorKey: 'minutes', header: 'Hours', meta: { right: true }, cell: ({ row: { original: p } }) => <span className={budgetUsed(p) >= 80 ? 'font-semibold text-amber-700 dark:text-amber-400' : ''}>{formatTime(p.minutes)}{budgetUsed(p) >= 80 && ` (${budgetUsed(p)}% of budget)`}</span> },
   { accessorKey: 'invoiced', header: 'Invoiced', meta: { right: true }, cell: ({ row: { original: p } }) => formatMoney(p.invoiced) },
   { accessorKey: 'costs', header: 'Costs', meta: { right: true }, cell: ({ row: { original: p } }) => formatMoney(p.costs) },
 ]
@@ -109,6 +111,7 @@ export function ProjectView({ id }: { id: number }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const details = useQuery(projectQuery(id))
+  const time = useQuery(timeQuery(null, null, id))
   const [editing, setEditing] = useState(false)
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/projects/{id}', { params: { path: { id } } })),
@@ -128,12 +131,22 @@ export function ProjectView({ id }: { id: number }) {
         </div>
       </header>
       <ErrorNote error={remove.error} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      {budgetUsed(p) >= 80 && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{budgetUsed(p) >= 100 ? `This project has used all of its ${p.budgetHours}-hour budget.` : `This project has used ${budgetUsed(p)}% of its ${p.budgetHours}-hour budget.`}</p>}
+      <div className="grid gap-3 sm:grid-cols-4">
         <Figure label={billingText[p.billing]} value={p.fee != null ? formatMoney(p.fee) : p.rate != null ? `${formatRate(p.rate)} an hour` : p.billing === 'Hourly' ? "Each service's rate" : p.billing === 'NotBillable' ? 'No charge' : 'Same each month'} note={p.includedHours != null ? `${p.includedHours} hours included each month` : undefined} />
+        <Figure label="Hours worked" value={formatTime(p.minutes)} note={p.budgetHours != null ? `${budgetUsed(p)}% of the ${p.budgetHours}-hour budget` : undefined} />
         <Figure label="Invoiced" value={formatMoney(p.invoiced)} note={p.fee != null ? `${formatMoney(p.fee - p.invoiced)} of the fee is left` : 'Before sales tax'} />
         <Figure label="Costs" value={formatMoney(p.costs)} note="Expenses marked for this project" />
       </div>
       {p.notes && <p className="card text-sm whitespace-pre-line">{p.notes}</p>}
+      <section className="card">
+        <h2 className="mb-2 font-semibold">Recent time</h2>
+        <ErrorNote error={time.error} />
+        {time.data?.length === 0 && <p className="text-sm text-slate-600 dark:text-slate-400">None yet.  <Link className="underline" to="/time">Add some</Link>, or use the timer at the top of the page.</p>}
+        <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{time.data?.slice(0, 10).map((t) => (
+          <li key={t.id} className="flex flex-wrap gap-3 py-1"><span>{formatDate(t.date)}</span><span>{t.serviceName}</span><span className="text-slate-600 dark:text-slate-400">{t.notes}</span><span className="ml-auto tabular-nums">{formatTime(t.minutes)}</span></li>
+        ))}</ul>
+      </section>
       <section className="card">
         <h2 className="mb-2 font-semibold">Invoiced</h2>
         {sales.length === 0 ? <p className="text-sm text-slate-600 dark:text-slate-400">Nothing yet.  When you write an invoice, choose this project on its lines.</p> : (

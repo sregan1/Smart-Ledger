@@ -18,6 +18,12 @@ export const pageHelp = {
     'Work from the top.  Each item checks itself off as you finish it.',
     'Locking sets the closing date.  Changing anything in a locked month then asks for a reason, which is kept in History.',
   ] },
+  time: { title: 'How time works', points: [
+    'Time never changes your books.  It becomes money only when you put it on an invoice.',
+    'Use the timer at the top of any page, type into the week, or add entries one at a time.  Only one timer runs at once.',
+    'The rate comes from the project.  If the project has none, it comes from the service.',
+    'Once time is on an invoice it is locked, so your records always match what you billed.',
+  ] },
   projects: { title: 'How projects work', points: [
     'A project is one job for one customer.  Use it to see what a job brought in and what it cost.',
     'Projects never change your books by themselves.  Only invoices, payments, and expenses do.',

@@ -51,6 +51,7 @@ public static class Api
         api.MapStarting();
         api.MapRefunds();
         api.MapProjects();
+        api.MapTime();
         PracticeSite.Map(api);
         api.MapEmail();
     }
