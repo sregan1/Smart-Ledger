@@ -46,7 +46,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Recording payroll from a provider | Yes | One form for each payday, checked before it's saved.  Recognizes the tax withdrawals |
 | Transfers and card payments | Yes | |
 | Costs billed to a customer, with markup | Yes | From expenses.  A cost on a bill can't be passed on yet |
-| 1099 vendors | Partly | You can mark a vendor.  No totals or forms |
+| 1099 vendors and totals | Yes | A list for a filing service.  It never files the forms |
 
 ### Banking
 
@@ -106,7 +106,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
-| 1099 totals | Later | Totals per contractor, to hand to a filing service |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Classes or tags | Later | Split income and costs by line of business |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |

@@ -26,6 +26,7 @@ export const reportList: { kind: Kind; name: string; about: string; term?: strin
   { kind: 'TaxSummary', name: 'Tax Summary', about: 'Your year arranged by line of the S corporation tax return, Form 1120-S.', compare: true },
   { kind: 'MissingReceipts', name: 'Charges Without a Receipt', about: 'Larger charges with no receipt attached.', noBasis: true },
   { kind: 'Payroll', name: 'Payroll Summary', about: 'Each payday by quarter, to check against your provider\'s totals.', noBasis: true },
+  { kind: 'Form1099', name: '1099 Totals', about: 'What you paid each vendor who may need a 1099.', detail: 'Show each payment', noBasis: true },
   { kind: 'TrialBalance', name: 'Trial Balance', term: 'Trial balance', about: 'Every account\'s balance on one day.  Your accountant may ask for it.', oneDay: true, detail: 'Show adjusting entries separately' },
   { kind: 'GeneralLedger', name: 'General Ledger', term: 'General ledger', about: 'Every entry in every account.', account: true },
 ]

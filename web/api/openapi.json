@@ -15361,7 +15361,8 @@
           "TaxSummary",
           "MissingReceipts",
           "Payroll",
-          "UnpaidBills"
+          "UnpaidBills",
+          "Form1099"
         ]
       },
       "ReportRow": {

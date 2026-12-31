@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills, Form1099 }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -63,7 +63,7 @@ public partial class ReportService
         if (from > options.To) throw new LedgerException("The first date is after the last.  Switch them around.");
         if (kind == ReportKind.Budget) { (from, var last) = WholeMonths(from, options.To); options = options with { To = last }; }
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
-        var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates or ReportKind.MissingReceipts or ReportKind.Payroll;
+        var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates or ReportKind.MissingReceipts or ReportKind.Payroll or ReportKind.Form1099;
         var cash = !work && kind is not (ReportKind.Aging or ReportKind.UnpaidBills) && (options.CashBasis ?? company.CashBasis);
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
@@ -86,6 +86,7 @@ public partial class ReportService
             ReportKind.TaxSummary => await TaxSummaryAsync(setup, from, options),
             ReportKind.MissingReceipts => await MissingReceiptsAsync(from, options.To),
             ReportKind.Payroll => await PayrollAsync(from, options.To),
+            ReportKind.Form1099 => await Form1099Async(from, options.To, options.Detail),
             _ => throw new LedgerException("Choose a report."),
         };
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnpaidBills or ReportKind.UnbilledWork;

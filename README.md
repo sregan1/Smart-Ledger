@@ -31,6 +31,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Receipts read on your own computer, from PDFs or photos, and matched to their charges
+- 1099 totals to hand to a filing service
 - Bills to pay later, with part payments, vendor credits, and an unpaid bills report
 - An equipment list with each year's depreciation, matched to your Balance Sheet
 - Pay runs from your payroll provider, checked before they're saved, with officer wages kept apart

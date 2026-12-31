@@ -11783,7 +11783,7 @@ export interface components {
         /** @enum {unknown} */
         ReportDates: "Fixed" | "ThisMonth" | "LastMonth" | "ThisQuarter" | "LastQuarter" | "ThisYearToDate" | "ThisYear" | "LastYear" | "Everything";
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll" | "UnpaidBills";
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll" | "UnpaidBills" | "Form1099";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */

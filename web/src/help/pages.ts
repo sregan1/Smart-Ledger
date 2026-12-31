@@ -228,6 +228,15 @@ export const pageHelp = {
     'Compare each quarter with your provider\'s report, and the whole year with the W-2 totals.',
     'Payroll recorded as journal entries isn\'t here, though it does count on Profit & Loss.',
   ] },
+  Form1099: { title: 'What is this for?', points: [
+    'You may have to send a 1099 to people you paid for work or rent.  This lists what to give your accountant or a filing service.  Smart Ledger doesn\'t file anything.',
+    'Only vendors with "May need a 1099" ticked are here.  Look through Expenses by Vendor for anyone you missed.  Most corporations don\'t get one, but law firms do.',
+    'Card payments are in their own column, because the card company reports those.  Payments through PayPal and similar services often don\'t count either, even if they came from your bank.',
+    'Choose January 1 through December 31, because these forms go by calendar year.  An amount counts on the day you paid it, not the day of the bill.',
+    'For payments in 2026, most kinds count once they reach $2,000 for the year.  The amount can change each year, so everyone is listed.  The form for contractors is due January 31.',
+    'The filing service also needs each vendor\'s tax ID.  Ask the vendor for a Form W-9.  Smart Ledger doesn\'t store tax IDs.',
+    'Journal entries aren\'t counted.  Costs from your old books are shown separately if you imported any, because the import doesn\'t say how they were paid.',
+  ] },
   TrialBalance: { title: 'Why these numbers?', points: [
     'Each line is the total of every entry in that account up to the date you choose.  Accountants often ask for this report.',
     'Income and expenses start over at the beginning of each year.  Profit from earlier years appears in Retained Earnings.',

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
@@ -39,7 +39,10 @@ export function Vendors() {
           Add the ones you pay often.  Give each a usual category, and expenses will fill it in for you.
         </EmptyState>
       ) : <>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Show inactive</label>
+        <div className="flex flex-wrap items-center gap-x-6 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Show inactive</label>
+          {vendors.data?.some((v) => v.is1099) && <Link to="/reports/$kind" params={{ kind: 'Form1099' }} className="py-2 underline underline-offset-2">1099 totals</Link>}
+        </div>
         <DataTable data={rows} columns={columns} label="Vendors" />
       </>}
       {(search.new || editing) && <VendorForm key={editing?.id ?? 'new'} vendor={editing} onClose={() => { setEditing(null); void navigate({ to: '/vendors', search: {} }) }} />}

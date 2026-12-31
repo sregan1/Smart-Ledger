@@ -47,6 +47,8 @@ public partial class ReportService
         var from = new DateOnly(year, start, 1);
         var to = from.AddYears(1).AddDays(-1);
         var adjusted = await db.Transactions.AnyAsync(t => t.IsAdjusting && !t.IsVoid && t.Date >= from && t.Date <= to);
+        // These forms always cover a calendar year, whenever the company's own year starts.
+        var contractors = await CreateAsync(ReportKind.Form1099, new(new(year, 12, 31), new(year, 1, 1)));
         return
         [
             await CreateAsync(ReportKind.ProfitAndLoss, new(to, from, Compare: ReportCompare.PreviousYear)),
@@ -55,6 +57,7 @@ public partial class ReportService
             await CreateAsync(ReportKind.GeneralLedger, new(to, from)),
             await CreateAsync(ReportKind.TaxSummary, new(to, from)),
             await CreateAsync(ReportKind.Aging, new(to, Detail: true)),
+            .. contractors.Rows.Count > 0 ? new[] { contractors } : [],
         ];
     }
 

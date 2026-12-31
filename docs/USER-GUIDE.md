@@ -568,6 +568,7 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 | **Tax Summary** | Where does each amount go on the tax return? |
 | **Payroll Summary** | Do my paydays match my provider's totals? |
 | **Charges Without a Receipt** | Which receipts am I missing? |
+| **1099 Totals** | What did I pay each vendor who may need a 1099? |
 | **Trial Balance** | What's the balance of every account?  Accountants ask for this. |
 | **General Ledger** | What's every entry behind every balance? |
 
@@ -626,6 +627,22 @@ Open **Budget** under **Your books**.
 - Officer wages, distributions, equipment, and loans from owners have their own section, because accountants always ask.
 - Meals are split in half, because usually only half can be deducted.
 - Anything not on a line yet is listed at the bottom.
+
+### 1099 totals
+
+Some people you pay for work or rent may need a 1099 form.  Smart Ledger adds up what you paid them.  It doesn't file the forms.
+
+1. Open **Vendors**, edit each vendor who needs one, and tick **May need a 1099**.  Ask your accountant if you're unsure.
+2. After the year ends, open **1099 Totals** under **Reports**, and choose January 1 through December 31.
+3. Save it as Excel or PDF for your accountant or filing service.
+
+Use the **Bank or check** column.  Card payments are kept apart, because the card company reports those.
+
+*Example:* you paid a contractor $3,000 by bank transfer and $500 by card.  The amount for the form is $3,000.
+
+For 2026, most payments count once they reach $2,000 for the year.  The amount can change each year, so check it.  The form for contractors is due January 31.
+
+You'll also need each vendor's tax ID.  Ask them for a Form W-9, and keep it somewhere safe, because Smart Ledger doesn't store tax IDs.
 
 ### Send your accountant the year
 
