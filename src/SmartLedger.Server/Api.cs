@@ -50,6 +50,7 @@ public static class Api
         api.MapReconcile();
         api.MapStarting();
         api.MapRefunds();
+        api.MapProjects();
         PracticeSite.Map(api);
         api.MapEmail();
     }

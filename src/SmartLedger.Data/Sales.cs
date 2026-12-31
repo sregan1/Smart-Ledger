@@ -39,6 +39,8 @@ public class SalesLine
     public int AccountId { get; set; }
     public Account Account { get; set; } = null!;
     public bool Taxable { get; set; }
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
 }
 
 /// <summary>Part of a payment or credit memo used to pay an invoice, or given back as a refund.</summary>
@@ -58,7 +60,7 @@ public class Application
     public long Cents { get; set; }
 }
 
-public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable);
+public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId = null);
 
 /// <param name="Number">Blank to use the next number.</param>
 public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
@@ -210,6 +212,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         var services = input.Lines.Where(l => l.ServiceId is not null).Select(l => l.ServiceId!.Value).Distinct().ToList();
         if (await db.Services.CountAsync(s => services.Contains(s.Id)) != services.Count) throw new LedgerException("Choose services from the list.");
 
+        await ProjectService.CheckAsync(db, input.Lines.Select(l => l.ProjectId), input.CustomerId);
+
         var totals = SalesRules.Calculate([.. input.Lines.Select(l => new SalesAmount(l.Quantity, l.Rate, l.Taxable))], input.TaxPercent);
         if (totals.TotalCents <= 0)
             throw new LedgerException(type == TransactionType.Invoice
@@ -238,14 +242,14 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.Lines.AddRange(input.Lines.Select((l, i) => new SalesLine
         {
             LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate),
-            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable,
+            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId,
         }));
     }
 
     private static object Describe(SalesDocument d) => new
     {
         d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.TaxPercentE4, d.TaxCents, d.TotalCents,
-        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable }).ToList(),
+        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId }).ToList(),
     };
 
     private void Log(string user, string action, string type, int id, string summary, string? reason) => db.Audit.Add(new AuditEntry

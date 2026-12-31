@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
+import { projectsQuery } from '../projects'
 import { accountsQuery, customersQuery, sessionQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
@@ -12,6 +13,9 @@ import { Button, Dialog, ErrorNote } from './ui'
 
 const groups = [
   { title: '', items: [{ to: '/', label: 'Home', icon: Home }] },
+  { title: 'Work', items: [
+    { to: '/projects', label: 'Projects', icon: Briefcase },
+  ] },
   { title: 'Money in', items: [
     { to: '/invoices', label: 'Invoices', icon: FileText },
     { to: '/payments', label: 'Payments', icon: Banknote },
@@ -131,7 +135,7 @@ function NewMenu() {
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to }) }}>{label}</button>
           ))}
-          {([['Transfer', '/transfers'], ['Customer', '/customers'], ['Vendor', '/vendors'], ['Service', '/services'], ['Journal entry', '/journal']] as const).map(([label, to]) => (
+          {([['Transfer', '/transfers'], ['Project', '/projects'], ['Customer', '/customers'], ['Vendor', '/vendors'], ['Service', '/services'], ['Journal entry', '/journal']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: { new: true } }) }}>{label}</button>
           ))}
@@ -148,11 +152,13 @@ function Search() {
   const customers = useQuery(customersQuery)
   const invoices = useQuery(salesQuery('Invoice'))
   const vendors = useQuery(vendorsQuery)
+  const projects = useQuery(projectsQuery)
   const q = text.trim().toLowerCase()
   const results = q === '' ? [] : [
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
     ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
     ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
+    ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),
     ...(vendors.data ?? []).filter((v) => v.name.toLowerCase().includes(q)).map((v) => ({ label: v.name, kind: 'Vendor', to: '/vendors' as const })),
     ...(accounts.data ?? []).filter((a) => `${a.number} ${a.name}`.toLowerCase().includes(q)).map((a) => ({ label: a.name, kind: 'Account', to: '/accounts' as const })),
     ...glossary.filter((g) => `${g.term} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.term, kind: 'Glossary', to: '/glossary' as const })),

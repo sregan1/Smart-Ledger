@@ -71,6 +71,23 @@ In Smart Ledger choose **Import list** and pick the file.  Check which column is
 
 Payment terms are managed in **Settings**.
 
+## Projects
+
+A project is one job for one customer.  Add one from **New**, then **Project**, and choose how it's billed:
+
+| How it's billed | Use it when |
+|---|---|
+| By the hour | You bill the hours you track.  A project rate replaces each service's own rate |
+| Fixed fee | You agreed on one price, billed all at once or in stages |
+| Monthly retainer | The customer pays the same every month, usually for a number of hours |
+| Not billed | It's your own work, such as marketing |
+
+On invoice and expense lines, choose the project the line belongs to.  The project page then shows what you've invoiced and what the job has cost.
+
+*Example:* you hire a designer for $400 to help with the Globex website.  On that expense, choose the Globex website project.  The cost shows on the project page, and your books are the same as before.
+
+When a job is done, choose **Edit** and tick **This project is finished**.
+
 ## Invoices
 
 1. Choose **New**, then **Invoice**.

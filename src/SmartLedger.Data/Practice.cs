@@ -45,6 +45,9 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
     {
         // Not pooled, so the file is let go of as soon as this is done.
         await using var db = new LedgerDb(new DbContextOptionsBuilder<LedgerDb>().UseSqlite(DataPaths.ConnectionString(file) + ";Pooling=False").Options);
+        // One connection the whole way, and no waiting on the disk: these books are thrown away if anything goes wrong.
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous = OFF");
         var ledger = new LedgerService(db);
         var (lists, sales, payments, spending) = (new ListService(db), new SalesService(db, ledger), new PaymentService(db, ledger), new SpendingService(db, ledger));
         var (bank, reconcile, starting) = (new BankService(db, ledger, spending, payments), new ReconcileService(db, ledger), new StartingService(db, ledger, sales));

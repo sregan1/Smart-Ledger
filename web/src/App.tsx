@@ -12,6 +12,7 @@ import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
+import { ProjectView, Projects } from './pages/projects'
 import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
@@ -80,6 +81,8 @@ const router = createRouter({
     formPage('/customers', Customers),
     formPage('/services', Services),
     formPage('/journal', Journal),
+    formPage('/projects', Projects),
+    byId('/projects/$id', (id) => <ProjectView id={id} />),
     page('/reports', Reports),
     page('/reports/$kind', ReportPage),
     page('/reports/ledger/$account/$from/$to/$basis', LedgerView),

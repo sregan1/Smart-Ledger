@@ -5,10 +5,12 @@ import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
+import { ProjectSelect } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
 import { Button, ErrorNote, Field, Loading } from '../components/ui'
 import { addDays, formatMoney, parseNumber, today } from '../format'
 import { pageHelp } from '../help/pages'
+import { projectsQuery, type Project } from '../projects'
 import { accountsQuery, companyQuery, customersQuery, servicesQuery, termsQuery } from '../queries'
 import { saleCalls, saleKinds, saleQuery, type Sale, type SaleKind, type SalesInput } from '../sales'
 
@@ -21,14 +23,15 @@ export function SaleEditor({ kind, id }: { kind: SaleKind; id?: number }) {
   const accounts = useQuery(accountsQuery)
   const services = useQuery(servicesQuery)
   const terms = useQuery(termsQuery)
+  const projects = useQuery(projectsQuery)
   const sale = useQuery({ ...saleQuery(kind, id ?? 0), enabled: id !== undefined })
-  const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? sale.error
+  const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? projects.error ?? sale.error
   if (error) return <ErrorNote error={error} />
-  if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || (id !== undefined && !sale.data)) return <Loading />
-  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} />
+  if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || !projects.data || (id !== undefined && !sale.data)) return <Loading />
+  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} />
 }
 
-interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean }
+interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number }
 let lineKey = 0
 
 /** Name and address for the invoice, without repeating the name if the address already starts with it. */
@@ -38,9 +41,9 @@ function billToFor(c: Customer) {
   return (first === name.toLowerCase() || first === c.name.toLowerCase() ? [c.billingAddress] : [name, c.billingAddress]).filter(Boolean).join('\n')
 }
 
-function Form({ kind, sale, customers, company, accounts, services, terms }: {
+function Form({ kind, sale, customers, company, accounts, services, terms, projects }: {
   kind: SaleKind; sale?: Sale; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
-  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]
+  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]
 }) {
   const k = saleKinds[kind]
   const invoice = kind === 'Invoice'
@@ -51,13 +54,13 @@ function Form({ kind, sale, customers, company, accounts, services, terms }: {
 
   const income = accounts.filter((a) => a.type === 'Income' || a.type === 'OtherIncome')
   const usualAccount = (income.find((a) => a.isActive && a.name === 'Consulting Income') ?? income.find((a) => a.isActive))?.id ?? 0
-  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false })
+  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, projectId: 0 })
 
   const [form, setForm] = useState(() => sale
     ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
     : { customerId: 0, number: '', date: today(), dueDate: today(), termName: '', billTo: '', message: invoice ? company.invoiceMessage : '', tax: String(company.salesTaxPercent) })
   const [lines, setLines] = useState<Line[]>(() => sale
-    ? sale.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable }))
+    ? sale.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0 }))
     : [blank()])
   const [version] = useState(sale?.version ?? 0)
   const [showTax, setShowTax] = useState(form.tax !== '0' || lines.some((l) => l.taxable))
@@ -79,7 +82,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms }: {
 
   const body = (overrideReason: string | null): SalesInput => ({
     ...form, taxPercent, version, overrideReason, dueDate: invoice ? form.dueDate : form.date, termName: invoice ? form.termName : '',
-    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, ...amounts[i] })),
+    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, ...amounts[i] })),
   })
   const check = () => {
     if (!form.customerId) throw new Error('Choose a customer.')
@@ -110,8 +113,9 @@ function Form({ kind, sale, customers, company, accounts, services, terms }: {
 
   const pickCustomer = (id: number) => {
     const c = customers.find((x) => x.id === id)
-    if (!c) { change({ customerId: 0 }); return }
+    if (!c) { change({ customerId: 0 }); setLines(lines.map((l) => ({ ...l, projectId: 0 }))); return }
     const termName = c.termName ?? ''
+    setLines(lines.map((l) => ({ ...l, projectId: 0 })))
     change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName ? dueFrom(form.date, termName) : form.dueDate })
   }
   const pickService = (key: number, id: number) => {
@@ -121,6 +125,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms }: {
     if (s.taxable && company.salesTaxPercent > 0) setShowTax(true)
   }
 
+  const hasProjects = projects.some((p) => p.customerId === form.customerId)
   const locked = (sale?.applied.length ?? 0) > 0
   const customerChoices = customers.filter((c) => c.isActive || c.id === sale?.customerId)
 
@@ -190,6 +195,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms }: {
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
+                  {hasProjects && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
                   {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
                 </div>
               </div>

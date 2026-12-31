@@ -7,13 +7,14 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Files } from '../components/files'
 import { PageHeader } from '../components/help'
 import { useClosedPeriod } from '../components/override'
-import { CategorySelect } from '../components/pickers'
+import { CategorySelect, ProjectSelect } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
 import { DataTable } from '../components/table'
 import { Button, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, parseNumber, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
+import { projectsQuery, type Project } from '../projects'
 import { accountsQuery } from '../queries'
 import { expenseQuery, expensesQuery, isPaidFrom, vendorsQuery } from '../spending'
 import { VendorForm } from './vendors'
@@ -54,16 +55,17 @@ export function ExpenseEditor({ id }: { id?: number }) {
   const accounts = useQuery(accountsQuery)
   const vendors = useQuery(vendorsQuery)
   const recent = useQuery(expensesQuery)
-  const error = expense.error ?? accounts.error ?? vendors.error ?? recent.error
+  const projects = useQuery(projectsQuery)
+  const error = expense.error ?? accounts.error ?? vendors.error ?? recent.error ?? projects.error
   if (error) return <ErrorNote error={error} />
-  if (!accounts.data || !vendors.data || !recent.data || (id !== undefined && !expense.data)) return <Loading />
-  return <Form expense={expense.data} accounts={accounts.data} vendors={vendors.data} recent={recent.data} />
+  if (!accounts.data || !vendors.data || !recent.data || !projects.data || (id !== undefined && !expense.data)) return <Loading />
+  return <Form expense={expense.data} accounts={accounts.data} vendors={vendors.data} recent={recent.data} projects={projects.data} />
 }
 
-interface Line { key: number; accountId: number; description: string; amount: string }
+interface Line { key: number; accountId: number; description: string; amount: string; projectId: number }
 let nextKey = 0
 
-function Form({ expense, accounts, vendors, recent }: { expense?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; vendors: Schemas['VendorInfo'][]; recent: Row[] }) {
+function Form({ expense, accounts, vendors, recent, projects }: { expense?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; vendors: Schemas['VendorInfo'][]; recent: Row[]; projects: Project[] }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
@@ -71,7 +73,7 @@ function Form({ expense, accounts, vendors, recent }: { expense?: Schemas['Expen
   const [form, setForm] = useState({
     date: expense?.date ?? today(), vendorId: expense?.vendorId ?? 0, accountId: expense?.accountId ?? places[0]?.id ?? 0, isRefund: expense?.isRefund ?? false, reference: expense?.reference ?? '', memo: expense?.memo ?? '',
   })
-  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2) })) : [{ key: ++nextKey, accountId: 0, description: '', amount: '' }])
+  const [lines, setLines] = useState<Line[]>(() => expense ? expense.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0 })) : [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }])
   const [adding, setAdding] = useState(false)
   const dirty = useRef(false)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm('Leave without saving this expense?'), enableBeforeUnload: () => dirty.current })
@@ -79,7 +81,7 @@ function Form({ expense, accounts, vendors, recent }: { expense?: Schemas['Expen
   const used = lines.filter((l) => l.accountId || l.description.trim() || l.amount.trim())
   const total = used.reduce((n, l) => n + toCents(parseNumber(l.amount)), 0)
   const body = (overrideReason: string | null): Schemas['ExpenseInput'] => ({
-    ...form, vendorId: form.vendorId || null, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount) })), version: expense?.version ?? 0, overrideReason,
+    ...form, vendorId: form.vendorId || null, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount), projectId: l.projectId || null })), version: expense?.version ?? 0, overrideReason,
   })
   const check = () => {
     if (used.length === 0) throw new Error('Enter what the money was for, and how much.')
@@ -137,10 +139,11 @@ function Form({ expense, accounts, vendors, recent }: { expense?: Schemas['Expen
               <label className="text-xs font-medium">Description (optional)<input className="input mt-1" value={l.description} onChange={(e) => line(l.key, { description: e.target.value })} /></label>
               <label className="text-xs font-medium">Amount<input className="input mt-1 text-right" inputMode="decimal" value={l.amount} onChange={(e) => line(l.key, { amount: e.target.value })} /></label>
               <Button variant="ghost" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => { touched(); setLines(lines.filter((x) => x.key !== l.key)) }}><Trash2 size={15} /></Button>
+              {projects.length > 0 && <label className="text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" projects={projects} value={l.projectId} onChange={(projectId) => line(l.key, { projectId })} /></label>}
             </fieldset>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '' }]) }}>Split into another category</Button>
+            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }]) }}>Split into another category</Button>
             <p className="text-base font-semibold" aria-live="polite">Total <span className="ml-3 tabular-nums">{Number.isNaN(total) || used.length === 0 ? '—' : formatMoney(total / 100)}</span></p>
           </div>
         </section>
@@ -178,7 +181,7 @@ export function ExpenseView({ id }: { id: number }) {
         <p>{formatDate(e.date)}, {e.isRefund ? 'to' : 'from'} {e.accountName}{e.reference && `, reference ${e.reference}`}</p>
         {e.memo && <p>{e.memo}</p>}
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">{e.lines.map((l, i) => (
-          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className="text-slate-600 dark:text-slate-400">{l.description}</span><span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
+          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className="text-slate-600 dark:text-slate-400">{l.description}</span>{l.projectId && <Link className="underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}<span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
         ))}</ul>
       </section>
       <Files id={id} />

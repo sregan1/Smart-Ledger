@@ -18,6 +18,11 @@ export const pageHelp = {
     'Work from the top.  Each item checks itself off as you finish it.',
     'Locking sets the closing date.  Changing anything in a locked month then asks for a reason, which is kept in History.',
   ] },
+  projects: { title: 'How projects work', points: [
+    'A project is one job for one customer.  Use it to see what a job brought in and what it cost.',
+    'Projects never change your books by themselves.  Only invoices, payments, and expenses do.',
+    'When a job is done, mark it finished.  It leaves your lists, but nothing is lost.',
+  ] },
   invoices: { title: 'How invoices work', points: [
     'An invoice counts as soon as you save it: what the customer owes you goes up, and so does your income.  On cash-basis reports, the income waits until you\'re paid.',
     '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent".',

@@ -4955,6 +4955,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectDetails"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProjectInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProjectDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5444,6 +5583,9 @@ export interface components {
             description: string;
             /** Format: double */
             amount: number;
+            /** Format: int32 */
+            projectId: null | number;
+            projectName: string;
         };
         ExpenseLineInput: {
             /** Format: int32 */
@@ -5451,6 +5593,8 @@ export interface components {
             description: string;
             /** Format: double */
             amount: number;
+            /** Format: int32 */
+            projectId?: null | number;
         };
         ExpenseSummary: {
             /** Format: int32 */
@@ -5734,6 +5878,76 @@ export interface components {
             linesToSort: number;
             isReconciled: boolean;
         };
+        /** @enum {unknown} */
+        ProjectBilling: "Hourly" | "Fixed" | "Retainer" | "NotBillable";
+        ProjectCost: {
+            /** Format: int32 */
+            expenseId: number;
+            /** Format: date */
+            date: string;
+            vendor: string;
+            category: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+        };
+        ProjectDetails: {
+            project: components["schemas"]["ProjectInfo"];
+            sales: components["schemas"]["ProjectSale"][];
+            costs: components["schemas"]["ProjectCost"][];
+        };
+        ProjectInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            name: string;
+            billing: components["schemas"]["ProjectBilling"];
+            /** Format: double */
+            rate: null | number;
+            /** Format: double */
+            fee: null | number;
+            /** Format: double */
+            includedHours: null | number;
+            /** Format: double */
+            budgetHours: null | number;
+            notes: string;
+            isActive: boolean;
+            /** Format: double */
+            invoiced: number;
+            /** Format: double */
+            costs: number;
+            inUse: boolean;
+        };
+        ProjectInput: {
+            /** Format: int32 */
+            customerId: number;
+            name: string;
+            billing: components["schemas"]["ProjectBilling"];
+            /** Format: double */
+            rate: null | number;
+            /** Format: double */
+            fee: null | number;
+            /** Format: double */
+            includedHours: null | number;
+            /** Format: double */
+            budgetHours: null | number;
+            notes: string;
+            /** @default true */
+            isActive: boolean;
+        };
+        ProjectSale: {
+            /** Format: int32 */
+            id: number;
+            type: components["schemas"]["TransactionType"];
+            number: string;
+            /** Format: date */
+            date: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+        };
         ReconcileItem: {
             /** Format: int32 */
             transactionId: number;
@@ -5914,6 +6128,9 @@ export interface components {
             /** Format: int32 */
             accountId: number;
             taxable: boolean;
+            /** Format: int32 */
+            projectId: null | number;
+            projectName: string;
         };
         SalesAmount: {
             /** Format: double */
@@ -5954,6 +6171,8 @@ export interface components {
             /** Format: int32 */
             accountId: number;
             taxable: boolean;
+            /** Format: int32 */
+            projectId?: null | number;
         };
         /** @enum {unknown} */
         SalesStatus: "NotSent" | "Sent" | "PartlyPaid" | "Paid" | "Overdue" | "Void" | "Unused" | "PartlyUsed" | "Used";

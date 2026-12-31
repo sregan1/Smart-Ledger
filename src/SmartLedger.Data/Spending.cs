@@ -46,6 +46,8 @@ public class ExpenseLine
     public Account Account { get; set; } = null!;
     public string Description { get; set; } = "";
     public long Cents { get; set; }
+    public int? ProjectId { get; set; }
+    public Project? Project { get; set; }
 }
 
 /// <summary>Money moved between your own accounts, including paying off a credit card.  It is never income or spending.</summary>
@@ -75,7 +77,7 @@ public class Attachment
 }
 
 public record VendorInput(string Name, string Email, string Phone, string Address, string Notes, int? AccountId, bool Is1099, bool IsActive = true);
-public record ExpenseLineInput(int AccountId, string Description, decimal Amount);
+public record ExpenseLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null);
 public record ExpenseInput(DateOnly Date, int? VendorId, int AccountId, bool IsRefund, string Reference, string Memo, IReadOnlyList<ExpenseLineInput> Lines, int Version = 0, string? OverrideReason = null);
 public record TransferInput(DateOnly Date, int FromAccountId, int ToAccountId, decimal Amount, string Reference, string Memo, int Version = 0, string? OverrideReason = null);
 
@@ -135,6 +137,7 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         if (await TypeOfAsync(input.AccountId) is not (AccountType.Bank or AccountType.CreditCard)) throw new LedgerException("Choose the bank account or credit card it was paid from.");
         if (input.VendorId is not null && !await db.Vendors.AnyAsync(v => v.Id == input.VendorId)) throw new LedgerException("Choose who was paid from the list.");
         CheckReference(input.Reference);
+        await ProjectService.CheckAsync(db, input.Lines.Select(l => l.ProjectId), null);
         if (input.Lines.Count == 0) throw new LedgerException("Add at least one line saying what the money was for.");
         var ids = input.Lines.Select(l => l.AccountId).Distinct().ToList();
         var categories = await db.Accounts.Where(a => ids.Contains(a.Id)).ToListAsync();
@@ -168,11 +171,11 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
     private static void Fill(Expense expense, ExpenseInput input)
     {
         (expense.VendorId, expense.AccountId, expense.IsRefund, expense.Cents) = (input.VendorId, input.AccountId, input.IsRefund, input.Lines.Sum(l => Money.ToCents(l.Amount)));
-        expense.Lines.AddRange(input.Lines.Select((l, i) => new ExpenseLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount) }));
+        expense.Lines.AddRange(input.Lines.Select((l, i) => new ExpenseLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount), ProjectId = l.ProjectId }));
     }
 
-    private static object Describe(Expense e) => new { e.VendorId, e.IsRefund };
-    private static object Describe(ExpenseInput e) => new { e.VendorId, e.IsRefund };
+    private static object Describe(Expense e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() };
+    private static object Describe(ExpenseInput e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.Select(l => l.ProjectId).ToList() };
 
     public async Task<int> AttachAsync(int transactionId, string name, byte[] data, string user)
     {

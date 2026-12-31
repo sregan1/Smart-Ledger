@@ -47,12 +47,17 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
     public DbSet<CustomerRefund> Refunds => Set<CustomerRefund>();
+    public DbSet<Project> Projects => Set<Project>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
+
+    /// <summary>Adds a line to History.  Saved along with whatever it describes.</summary>
+    public void Note(string user, string action, string type, int id, string summary, string? reason = null) =>
+        Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user, Action = action, EntityType = type, EntityId = id, Summary = summary, OverrideReason = reason });
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -112,6 +117,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         });
         model.Entity<SalesLine>(e =>
         {
+            e.HasOne(l => l.Project).WithMany().HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(l => l.Service).WithMany().HasForeignKey(l => l.ServiceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -147,7 +153,11 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.Account).WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.ExpenseId).OnDelete(DeleteBehavior.Cascade);
         });
-        model.Entity<ExpenseLine>().HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<ExpenseLine>(e =>
+        {
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Project).WithMany().HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<Transfer>(e =>
         {
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -210,6 +220,13 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(a => a.Invoice).WithMany().HasForeignKey(a => a.InvoiceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Refund).WithMany().HasForeignKey(a => a.RefundId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => { t.HasCheckConstraint("CK_Applications_Positive", "Cents > 0"); t.HasCheckConstraint("CK_Applications_OneUse", "(InvoiceId IS NULL) <> (RefundId IS NULL)"); });
+        });
+        model.Entity<Project>(e =>
+        {
+            e.Property(p => p.Name).UseCollation("NOCASE");
+            e.Property(p => p.Billing).HasConversion<string>();
+            e.HasIndex(p => new { p.CustomerId, p.Name }).IsUnique();
+            e.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<CustomerRefund>(e =>
         {

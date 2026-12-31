@@ -713,11 +713,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int>("LineNumber")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
 
                     b.HasIndex("ExpenseId");
+
+                    b.HasIndex("ProjectId");
 
                     b.ToTable("ExpenseLine");
                 });
@@ -852,6 +857,51 @@ namespace SmartLedger.Data.Migrations.Ledger
                         });
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.Project", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Billing")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("BudgetMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("FeeCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("IncludedMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("RateE4")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Projects");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.ReconciledItem", b =>
                 {
                     b.Property<int>("AccountId")
@@ -983,6 +1033,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int>("LineNumber")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("QuantityE4")
                         .HasColumnType("INTEGER");
 
@@ -1000,6 +1053,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("AccountId");
 
                     b.HasIndex("DocumentId");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("ServiceId");
 
@@ -1407,7 +1462,14 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.JournalLine", b =>
@@ -1427,6 +1489,17 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
 
                     b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Project", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.ReconciledItem", b =>
@@ -1500,12 +1573,19 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SmartLedger.Data.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
+
+                    b.Navigation("Project");
 
                     b.Navigation("Service");
                 });
