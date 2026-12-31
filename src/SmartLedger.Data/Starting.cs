@@ -27,7 +27,8 @@ public record StartingInvoice(int Id, string Number, string CustomerName, DateOn
 public record StartingInvoiceInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, decimal Amount, int AccountId, string? OverrideReason = null);
 /// <param name="AsOf">The last day of the old books.</param>
 /// <param name="Difference">What's left in Opening Balance Equity.  Zero when everything was entered.</param>
-public record StartingInfo(DateOnly BooksBegin, DateOnly AsOf, bool IsStarted, bool IsLocked, bool MidYear, IReadOnlyList<StartingAccount> Accounts, decimal Profit, IReadOnlyList<StartingItemInfo> Items, IReadOnlyList<StartingInvoice> Invoices, decimal Difference, int Version);
+/// <param name="ImportedInvoices">How many invoices came from QuickBooks.  They aren't in the list.</param>
+public record StartingInfo(DateOnly BooksBegin, DateOnly AsOf, bool IsStarted, bool IsLocked, bool MidYear, IReadOnlyList<StartingAccount> Accounts, decimal Profit, IReadOnlyList<StartingItemInfo> Items, IReadOnlyList<StartingInvoice> Invoices, decimal Difference, int Version, int ImportedInvoices);
 
 /// <summary>Brings over the balances from the books you used before.</summary>
 public class StartingService(LedgerDb db, LedgerService ledger, SalesService sales)
@@ -51,12 +52,14 @@ public class StartingService(LedgerDb db, LedgerService ledger, SalesService sal
             var cents = lines.Where(l => l.AccountId == a.Id).Sum(l => l.Cents) + items.Where(i => i.AccountId == a.Id).Sum(i => i.Cents) - (a.Id == retained ? profit : 0);
             return new StartingAccount(a.Id, a.Number, a.Name, a.Type, Money.FromCents(Sign(a.Type) * cents));
         }).ToList();
-        var invoices = await db.Sales.AsNoTracking().Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid && s.Transaction.Date <= asOf).OrderBy(s => s.Transaction.Date)
+        var older = db.Sales.AsNoTracking().Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid && s.Transaction.Date <= asOf);
+        var imported = await older.CountAsync(s => db.ImportedEntries.Any(i => i.Id == s.Id));
+        var invoices = await older.Where(s => !db.ImportedEntries.Any(i => i.Id == s.Id)).OrderBy(s => s.Transaction.Date)
             .Select(s => new { s.Id, s.Transaction.Number, s.Customer.Name, s.Transaction.Date, s.TotalCents }).ToListAsync();
         var left = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.OpeningBalanceEquity).SumAsync(l => l.Cents);
         return new(company.BooksBegin, asOf, main is not null || items.Count > 0, company.ClosingDate >= asOf, midYear, shown, Money.FromCents(-profit),
             [.. items.Select(i => new StartingItemInfo(i.Id, i.AccountId, i.Transaction.Date, i.Transaction.Number, i.Transaction.Memo, Money.FromCents(i.Cents)))],
-            [.. invoices.Select(i => new StartingInvoice(i.Id, i.Number, i.Name, i.Date, Money.FromCents(i.TotalCents)))], Money.FromCents(left), main?.Version ?? 0);
+            [.. invoices.Select(i => new StartingInvoice(i.Id, i.Number, i.Name, i.Date, Money.FromCents(i.TotalCents)))], Money.FromCents(left), main?.Version ?? 0, imported);
     }
 
     public Task SaveAsync(StartingInput input, string user) => ledger.InTransactionAsync(async () =>
@@ -135,6 +138,7 @@ public class StartingService(LedgerDb db, LedgerService ledger, SalesService sal
     public Task ChangeDateAsync(DateOnly booksBegin, string user) => ledger.InTransactionAsync(async () =>
     {
         if (booksBegin.Year is < 1980 or > 2100) throw new LedgerException("Check the date your books begin.");
+        if (await db.ImportedEntries.AnyAsync()) throw new LedgerException("Take out what you imported from QuickBooks before changing the date your books begin.  You can import it again afterward.");
         if (await db.Transactions.AnyAsync(t => !t.IsVoid && t.Type == TransactionType.OpeningBalance)) throw new LedgerException("Clear your starting balances before changing the date your books begin.");
         var company = await db.Company.SingleAsync();
         db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user, Action = "Changed", EntityType = "Company", Summary = $"Books begin changed from {company.BooksBegin:yyyy-MM-dd} to {booksBegin:yyyy-MM-dd}" });
@@ -142,7 +146,7 @@ public class StartingService(LedgerDb db, LedgerService ledger, SalesService sal
         return await db.SaveChangesAsync();
     });
 
-    private Task<LedgerTransaction?> MainAsync() => db.Transactions.AsNoTracking().Include(t => t.Lines).SingleOrDefaultAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id));
+    private Task<LedgerTransaction?> MainAsync() => db.Transactions.AsNoTracking().Include(t => t.Lines).SingleOrDefaultAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id) && !db.Company.Any(c => c.HistoryBalanceId == t.Id));
     private Task<int> RetainedAsync() => db.Accounts.Where(a => a.Role == SystemRole.RetainedEarnings).Select(a => a.Id).SingleAsync();
     private static int Sign(AccountType type) => AccountRules.IsDebitNormal(type) ? 1 : -1;
 

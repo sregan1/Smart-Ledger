@@ -39,6 +39,7 @@ export function Journal() {
         <article key={entry.id} className={`card ${entry.isVoid ? 'opacity-60' : ''}`}>
           <div className="mb-2 flex flex-wrap items-center gap-3">
             <h2 className="font-semibold">{formatDate(entry.date)}{entry.number && ` · #${entry.number}`}</h2>
+            {entry.isAdjusting && <span className="rounded bg-sky-100 px-2 text-xs font-semibold text-sky-900 dark:bg-sky-950 dark:text-sky-200">ADJUSTING</span>}
             {entry.isVoid && <span className="rounded bg-slate-200 px-2 text-xs font-semibold dark:bg-slate-700">VOID</span>}
             <span className="text-sm text-slate-500 dark:text-slate-400">{entry.memo}</span>
             <span className="ml-auto tabular-nums">{formatMoney(entry.total)}</span>
@@ -80,6 +81,7 @@ const templatesQuery = queryOptions({ queryKey: ['templates'], queryFn: () => un
 
 function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => void }) {
   const client = useQueryClient()
+  const search = useSearch({ from: '/journal' })
   const accounts = useQuery(accountsQuery)
   const [date, setDate] = useState(entry?.date ?? today())
   const [number, setNumber] = useState(entry?.number ?? '')
@@ -87,6 +89,7 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
   const [lines, setLines] = useState<Line[]>(() => entry
     ? entry.lines.map((l) => ({ key: ++lineKey, accountId: l.accountId, debit: amountText(l.debit), credit: amountText(l.credit), memo: l.memo }))
     : [blank(), blank()])
+  const [isAdjusting, setAdjusting] = useState(entry?.isAdjusting ?? search.adjusting === true)
   const closed = useClosedPeriod()
   const templates = useQuery({ ...templatesQuery, enabled: !entry })
   const [templateId, setTemplateId] = useState(0)
@@ -99,7 +102,7 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
   const total = (side: 'debit' | 'credit') => parsed.reduce((sum, l) => sum + (toCents(l[side]) || 0), 0)
   const difference = total('debit') - total('credit')
 
-  const body = (overrideReason: string | null): Schemas['JournalInput'] => ({ date, number, memo, lines: parsed, version: entry?.version ?? 0, overrideReason })
+  const body = (overrideReason: string | null): Schemas['JournalInput'] => ({ date, number, memo, lines: parsed, version: entry?.version ?? 0, overrideReason, isAdjusting })
   const checkAmounts = () => { if (badAmount) throw new Error("One of the amounts isn't a number.  Use digits with up to two decimal places, such as 1250.00.") }
 
   const preview = useMutation({ mutationFn: async () => { checkAmounts(); return unwrap(api.POST('/api/journal/preview', { body: body(null) })) } })
@@ -164,6 +167,7 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
           ))}
           <Button onClick={() => setLines([...lines, blank()])}>Add line</Button>
         </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isAdjusting} onChange={(e) => setAdjusting(e.target.checked)} /> This is a year-end adjustment from my accountant <GlossaryTip term="Adjusting entry" /></label>
         <p className={`text-sm font-medium tabular-nums ${difference || badAmount ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`} aria-live="polite">
           Debits {formatMoney(total('debit') / 100)} · Credits {formatMoney(total('credit') / 100)}
           {badAmount ? " · An amount isn't a number" : difference ? ` · Out of balance by ${formatMoney(Math.abs(difference) / 100)}` : ' · Balanced'}

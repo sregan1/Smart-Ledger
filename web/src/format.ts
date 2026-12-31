@@ -37,6 +37,9 @@ export const parseNumber = (text: string): number => {
   return t.startsWith('-') ? -parseRate(t.slice(1) || 'x') : parseRate(t)
 }
 
+/** Days from one date to another.  Below zero when the second one comes first. */
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
 /** Adds days to a calendar date without any time zone or daylight saving shift. */
 export const addDays = (iso: string, days: number) => {
   const [y, m, d] = iso.split('-').map(Number)

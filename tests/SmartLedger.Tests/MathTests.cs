@@ -68,7 +68,7 @@ public class PostingRulesTests
         var chart = ChartOfAccounts.SCorporationServices;
         Assert.Equal(chart.Count, chart.Select(a => a.Name.ToLowerInvariant()).Distinct().Count());
         Assert.Equal(chart.Count, chart.Select(a => a.Number).Distinct().Count());
-        foreach (var role in Enum.GetValues<SystemRole>().Where(r => r != SystemRole.None)) Assert.Single(chart, a => a.Role == role);
+        foreach (var role in Enum.GetValues<SystemRole>().Where(r => r is not (SystemRole.None or SystemRole.OldBooks))) Assert.Single(chart, a => a.Role == role);
     }
 }
 

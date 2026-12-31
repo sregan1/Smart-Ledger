@@ -8,7 +8,7 @@ import { formatDateTime } from '../format'
 import { pageHelp } from '../help/pages'
 import { backupsQuery, sessionQuery } from '../queries'
 
-const kinds: Record<Schemas['BackupKind'], string> = { Automatic: 'Daily', Manual: 'Made by you', BeforeRestore: 'Before a restore', BeforeUpdate: 'Before an update' }
+const kinds: Record<Schemas['BackupKind'], string> = { Automatic: 'Daily', Manual: 'Made by you', BeforeRestore: 'Before a restore', BeforeUpdate: 'Before an update', BeforeImport: 'Before an import' }
 const size = (bytes: number) => (bytes < 1_048_576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1_048_576).toFixed(1)} MB`)
 
 export function Backups() {

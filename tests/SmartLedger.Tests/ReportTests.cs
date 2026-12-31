@@ -98,7 +98,7 @@ public class ReportTests
         Assert.Equal((1, 1, 602m, 159m), (o.UnpaidCount, o.OverdueCount, o.YearIncome, o.YearSpending));
         Assert.Equal((new DateOnly(2026, 12, 1), 400m, 50m), (o.Months[4].Month, o.Months[4].Income, o.Months[4].Spending));
         Assert.Equal(new(new(2027, 1, 1), 602m, 159m), o.Months[5]);
-        Assert.Equal([TaskKind.Deposits, TaskKind.NotSent, TaskKind.Overdue, TaskKind.Uncategorized, TaskKind.Reconcile], o.Tasks.Select(t => t.Kind));
+        Assert.Equal([TaskKind.Deposits, TaskKind.NotSent, TaskKind.Overdue, TaskKind.Uncategorized, TaskKind.Reconcile, TaskKind.YearEnd], o.Tasks.Select(t => t.Kind));
         Assert.Equal((9m, "Checking"), (o.Tasks[3].Amount, o.Tasks[4].Names.Single()));
         var december = await reports.MonthEndAsync(2026, 12);
         Assert.False(december.Locked);
@@ -245,6 +245,15 @@ public class ReportTests
                 var months = await RunAsync(s.Books, ReportKind.ProfitAndLoss, from, to, cash, ReportCompare.ByMonth);
                 foreach (var row in months.Rows.Where(r => r.Values[0] is not null)) Assert.Equal(row.Values[^1], row.Values.SkipLast(1).Sum());
 
+                // Cash flow has to start and end with what the bank accounts really held.
+                var before = await RunAsync(s.Books, ReportKind.BalanceSheet, null, DateOnly.Parse(from).AddDays(-1).ToString("yyyy-MM-dd"), cash);
+                var flow = await RunAsync(s.Books, ReportKind.CashFlow, from, to, cash);
+                Assert.Equal((Amount(before, "Checking"), Amount(sheet, "Checking"), Amount(profit, "Net income (profit)")), (Amount(flow, "Cash at the start"), Amount(flow, "Cash at the end"), Amount(flow, "Net income (profit)")));
+                Assert.Equal(Amount(flow, "Change in cash"), flow.Rows.Where(r => r.Kind == ReportRowKind.Line && r.Level == 1).Sum(r => r.Values[0]));
+                Assert.Equal(Amount(before, "Accounts Receivable") - Amount(sheet, "Accounts Receivable"), Amount(flow, cash ? "Paid by customers but not used on an invoice" : "Billed to customers but not received"));
+
+                foreach (var kind in new[] { ReportKind.TaxSummary, ReportKind.CashFlow }) Assert.Equal(Amount(profit, "Net income (profit)"), Amount(await RunAsync(s.Books, kind, from, to, cash), "Net income (profit)"));
+
                 // The ledger's closing balances are the balance sheet, and its activity is the profit and loss.
                 var ledger = await RunAsync(s.Books, ReportKind.GeneralLedger, from, to, cash);
                 foreach (var name in new[] { "Checking", "Credit Card", "Accounts Receivable", "Retained Earnings" })
@@ -254,6 +263,45 @@ public class ReportTests
                 if (!cash) Assert.Equal(Amount(sheet, "Accounts Receivable"), (await RunAsync(s.Books, ReportKind.Aging, null, to, false)).Rows.LastOrDefault()?.Values[6] ?? 0);
             }
         await s.CheckAsync();
+    }
+
+    /// <summary>Worked out by hand.</summary>
+    [Fact]
+    public async Task Cash_flow_explains_the_difference_between_profit_and_cash()
+    {
+        await using var s = await Shop.OpenAsync();
+        var b = s.Books;
+        // Old books: 5,000 in the bank, 3,000 of equipment, and 1,000 owed on the card.
+        await b.PostAsync(b.Entry("2026-12-31", ("Checking", 5000m), ("Furniture and Equipment", 3000m), ("Credit Card", -1000m), ("Common Stock", -7000m)) with { Type = TransactionType.OpeningBalance });
+        var a = await s.InvoiceAsync("2027-01-10", 4000m);
+        await s.PayAsync(s.Money("2027-01-20", 2500m, "Undeposited Funds", (a, 2500m)));
+        await SpendAsync(b, "2027-01-05", 300m, "Rent");
+        await SpendAsync(b, "2027-01-06", 200m, "Office Supplies", "Credit Card");
+        await SpendAsync(b, "2027-01-07", 1200m, "Furniture and Equipment");
+        await b.PostAsync(b.Entry("2027-01-08", ("Credit Card", 900m), ("Checking", -900m)));
+        await b.PostAsync(b.Entry("2027-01-09", ("Savings", 100m), ("Checking", -100m))); // only moves cash around
+        await b.PostAsync(b.Entry("2027-01-15", ("Shareholder Distributions", 700m), ("Checking", -700m)));
+        await b.PostAsync(b.Entry("2027-01-16", ("Checking", 2000m), ("Loan from Shareholder", -2000m)));
+        await b.PostAsync(b.Entry("2027-01-31", ("Depreciation", 50m), ("Accumulated Depreciation", -50m)));
+
+        var paid = await RunAsync(b, ReportKind.CashFlow, "2027-01-01", "2027-01-31", true);
+        // 2,500 in, less 300, 200, and 50
+        Assert.Equal((1950m, 50m, 0m, -700m), (Amount(paid, "Net income (profit)"), Amount(paid, "Depreciation, which uses no cash"), Amount(paid, "Paid by customers but not used on an invoice"), Amount(paid, "Charged to Credit Card but not paid")));
+        Assert.Equal((1300m, -1200m, 1300m), (Amount(paid, "Cash from running the business"), Amount(paid, "Cash from equipment"), Amount(paid, "Cash from owners and loans")));
+        Assert.Equal((1400m, 5000m, 6400m), (Amount(paid, "Change in cash"), Amount(paid, "Cash at the start"), Amount(paid, "Cash at the end")));
+        Assert.DoesNotContain(paid.Rows, r => r.Texts[0].Contains("Savings") || r.Texts[0].Contains("Undeposited") || r.Texts[0] == "Starting balances");
+
+        // Counting income when billed changes the profit and the reason, but never the cash.
+        var billed = await RunAsync(b, ReportKind.CashFlow, "2027-01-01", "2027-01-31", false);
+        Assert.Equal((3450m, -1500m, 1300m, 6400m), (Amount(billed, "Net income (profit)"), Amount(billed, "Billed to customers but not received"), Amount(billed, "Cash from running the business"), Amount(billed, "Cash at the end")));
+
+        // The old equipment wasn't bought in this period.
+        var both = await RunAsync(b, ReportKind.CashFlow, "2026-12-01", "2027-01-31", true, ReportCompare.ByMonth);
+        Assert.Equal([5000m, 0m, 5000m], Row(both, "Starting balances"));
+        Assert.Equal([0m, -1200m, -1200m], Row(both, "Furniture and Equipment"));
+        Assert.Equal([0m, 5000m, 0m], Row(both, "Cash at the start"));
+        Assert.Equal([5000m, 6400m, 6400m], Row(both, "Cash at the end"));
+        Assert.Empty((await RunAsync(b, ReportKind.CashFlow, "2020-01-01", "2020-12-31", true)).Rows);
     }
 
     [Fact]

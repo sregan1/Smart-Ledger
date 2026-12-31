@@ -228,7 +228,8 @@ public class BankTests
         AddCategoryRequest To(string account, decimal amount, string? remember = null) => new(null, "", [new(b.Id(account), "", amount)], remember);
         await Assert.ThrowsAnyAsync<LedgerException>(() => DoAsync(b, s => s.AddAsync(lines["ZOOM.US"].Id, To("Computer and Software", 16m), "t")));
         await DoAsync(b, s => s.AddAsync(lines["ZOOM.US"].Id, To("Computer and Software", 15.99m, "zoom.us"), "t"));
-        await DoAsync(b, s => s.AddPaymentAsync(lines["ACME ACH"].Id, new(customer, [new(invoice, 750m)]), "t"));
+        await DoAsync(b, s => s.AddPaymentAsync(lines["ACME ACH"].Id, new(customer, [new(invoice, 750m)], null, PaymentMethod.Wire, "W-7"), "t"));
+        await using (var look = b.Open()) Assert.Equal((PaymentMethod.Wire, "W-7"), await look.Payments.Select(p => ValueTuple.Create(p.Method, p.Transaction.Number)).SingleAsync());
         await DoAsync(b, s => s.AddTransferAsync(lines["TO CARD"].Id, new(b.Id("Credit Card"), ""), "t"));
         await DoAsync(b, s => s.AddAsync(lines["INTEREST"].Id, To("Interest Income", 1.23m), "t"));
         await DoAsync(b, s => s.AddAsync(lines["ZOOM REFUND"].Id, To("Computer and Software", 5m), "t"));
@@ -252,6 +253,133 @@ public class BankTests
             foreach (var line in await LinesAsync(b, status)) await DoAsync(b, s => s.UndoAsync(line.Id, "t", null));
         Assert.Equal(7, (await LinesAsync(b)).Count);
         Assert.Empty(await b.BalancesAsync("2027-12-31", cash: true));
+        await AssertSoundAsync(b);
+    }
+
+    private static AddCategoryRequest Zoom(TestBooks b, decimal amount, bool automatic = true, string words = "zoom", string account = "Computer and Software") => new(null, "", [new(b.Id(account), "", amount)], words, null, automatic);
+    private static async Task<BankLineInfo> LineAsync(TestBooks b, string text, BankLineStatus status = BankLineStatus.ToReview, string account = "Checking") => (await LinesAsync(b, status, account)).Single(l => l.Description == text);
+    private static async Task<int> RuleIdAsync(TestBooks b) { await using var db = b.Open(); return (await db.BankRules.SingleAsync()).Id; }
+
+    [Fact]
+    public async Task An_automatic_rule_adds_lines_that_are_waiting_and_ones_that_come_later()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await ImportAsync(b, Csv("01/05/2027,ZOOM.US 1,-15.99", "02/05/2027,ZOOM.US 2,-16.99", "02/06/2027,LUNCH,-12.00", "02/07/2027,ZOOM REFUND,3.00"));
+        await ImportAsync(b, Csv("02/09/2027,ZOOM ON CARD,-20.00"), "Credit Card");
+        Assert.Equal(2, await DoAsync(b, async (s, _) => await s.AddAsync((await LineAsync(b, "ZOOM.US 1")).Id, Zoom(b, 15.99m), "t"))); // one here, one on the card
+        Assert.Equal(["ZOOM REFUND", "LUNCH"], (await LinesAsync(b)).Select(l => l.Description)); // a rule for money out never takes money in
+        Assert.Empty(await LinesAsync(b, account: "Credit Card"));
+        Assert.Equal(("", "zoom"), ((await LineAsync(b, "ZOOM.US 1", BankLineStatus.Matched)).AddedByRule, (await LineAsync(b, "ZOOM.US 2", BankLineStatus.Matched)).AddedByRule));
+        Assert.Equal((3, 1), await DoAsync(b, async (s, _) => { var r = await s.ImportAsync(b.Id("Checking"), new("m.csv", Csv("03/05/2027,ZOOM.US 3,-17.99", "03/06/2027,GAS,-9.00", "03/07/2027,TOLL,-2.00"), null, true), "t"); return (r.Adding, r.Sorted); }));
+        var after = await b.BalancesAsync("2027-12-31");
+        Assert.Equal((-50.97m, -20m, 70.97m), (after["Checking"], after["Credit Card"], after["Computer and Software"]));
+        await AssertSoundAsync(b);
+    }
+
+    [Fact]
+    public async Task An_automatic_rule_leaves_anything_doubtful_for_a_person()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await using (var db = b.Open())
+        {
+            var acme = db.Customers.Add(new Customer { Name = "Acme" }).Entity;
+            await db.SaveChangesAsync();
+            var ledger = new LedgerService(db);
+            await new SalesService(db, ledger).CreateAsync(TransactionType.Invoice, new(acme.Id, "", new(2027, 1, 2), new(2027, 1, 2), "", "", "", 0, [new(null, "Work", 1, 750m, b.Id("Consulting Income"), false)]), "t");
+            foreach (var amount in new[] { 40m, 60m }) await new PaymentService(db, ledger).CreateAsync(new(acme.Id, new(2027, 3, 1), amount, PaymentMethod.Check, "", b.Id("Undeposited Funds"), "", []), "t");
+            (await db.Company.SingleAsync()).ClosingDate = new(2027, 1, 31);
+            await db.SaveChangesAsync();
+            await new BankService(db, ledger, new(db, ledger), new(db, ledger)).SaveRuleAsync("AUTO", true, null, b.Id("Interest Income"), "t", true);
+            await new BankService(db, ledger, new(db, ledger), new(db, ledger)).SaveRuleAsync("AUTO", false, null, b.Id("Computer and Software"), "t", true);
+        }
+        await SpendAsync(b, "2027-03-03", 77m);
+        Assert.Equal(0, (await ImportAsync(b, Csv("03/09/2027,AUTO TWIN,-31.00"))).Sorted + (await ImportAsync(b, Csv("03/09/2027,OTHER NAME FOR TWIN,-31.00"))).Sorted - 1); // the first came in alone, so it was certain
+        var result = await ImportAsync(b, Csv("03/04/2027,AUTO BOOKED,-77.00", "03/04/2027,AUTO INVOICE,750.00", "03/04/2027,AUTO CHECK,60.00", "03/04/2027,AUTO CHECKS,100.00", "03/04/2027,AUTO ACME PMT,10.00",
+            "01/31/2027,AUTO LOCKED,-5.00", "03/09/2027,AUTO AGAIN,-31.00", "03/04/2027,AUTO GOOD,-8.00", "03/04/2027,AUTO INTEREST,1.23"));
+        Assert.Equal(2, result.Sorted);
+        var waiting = (await LinesAsync(b)).Where(l => l.IsAutomatic).ToDictionary(l => l.Description, l => l.Waiting);
+        Assert.Equal(["AUTO ACME PMT", "AUTO AGAIN", "AUTO BOOKED", "AUTO CHECK", "AUTO CHECKS", "AUTO INVOICE", "AUTO LOCKED"], waiting.Keys.Order());
+        Assert.All(waiting.Values, Assert.NotEmpty);
+        Assert.Contains("already be in your books", waiting["AUTO BOOKED"]);
+        Assert.Contains("invoice", waiting["AUTO INVOICE"]);
+        Assert.Contains("deposit", waiting["AUTO CHECKS"]);
+        Assert.Contains("Acme", waiting["AUTO ACME PMT"]);
+        Assert.Contains("locked", waiting["AUTO LOCKED"]);
+        await AssertSoundAsync(b);
+    }
+
+    [Fact]
+    public async Task Two_files_with_the_same_line_are_never_both_added()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await ImportAsync(b, Csv("03/09/2027,ZOOM.US FROM ONE FILE,-31.00", "03/10/2027,ZOOM.US START,-1.00"));
+        await ImportAsync(b, Csv("03/09/2027,ZOOM.US FROM ANOTHER,-31.00"));
+        Assert.Equal(0, await DoAsync(b, async (s, _) => await s.AddAsync((await LineAsync(b, "ZOOM.US START")).Id, Zoom(b, 1m), "t")));
+        Assert.All(await LinesAsync(b), l => Assert.Contains("duplicate", l.Waiting));
+        // Two in one file are both real.
+        Assert.Equal(2, (await ImportAsync(b, Csv("04/09/2027,ZOOM.US,-31.00", "04/09/2027,ZOOM.US,-31.00"))).Sorted);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // voided from the expense's own page
+    public async Task Undoing_an_automatic_line_sticks(bool fromExpense)
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await ImportAsync(b, Csv("01/05/2027,ZOOM.US 1,-15.99", "02/05/2027,ZOOM.US 2,-16.99"));
+        await DoAsync(b, async (s, _) => await s.AddAsync((await LineAsync(b, "ZOOM.US 1")).Id, Zoom(b, 15.99m), "t"));
+        foreach (var line in await LinesAsync(b, BankLineStatus.Matched)) // the one it learned from, and the one it added
+            if (fromExpense) { await using var db = b.Open(); await new SpendingService(db, new LedgerService(db)).VoidAsync(line.TransactionId!.Value, 1, "t", null); }
+            else await DoAsync(b, s => s.UndoAsync(line.Id, "t", null));
+        Assert.Equal(0, (await ImportAsync(b, Csv("02/06/2027,LUNCH,-12.00"))).Sorted);
+        Assert.Equal(2, (await LinesAsync(b)).Count(l => l is { IsAutomatic: true, AddedByRule: "" } && l.Waiting.Contains("undid")));
+        Assert.Empty(await b.BalancesAsync("2027-12-31"));
+        // It can still be added by hand.
+        Assert.Equal(1, (await DoAsync(b, async (s, _) => await s.AcceptAsync(b.Id("Checking"), [(await LineAsync(b, "ZOOM.US 2")).Id], "t"))).Done);
+        await AssertSoundAsync(b);
+    }
+
+    [Fact]
+    public async Task Automatic_can_be_turned_on_and_off()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await ImportAsync(b, Csv("01/05/2027,ZOOM.US 1,-15.99", "02/05/2027,ZOOM.US 2,-16.99"));
+        Assert.Equal(0, await DoAsync(b, async (s, _) => await s.AddAsync((await LineAsync(b, "ZOOM.US 1")).Id, Zoom(b, 15.99m, automatic: false), "t")));
+        var next = await LineAsync(b, "ZOOM.US 2");
+        Assert.Equal((SuggestionKind.Category, false, ""), (next.Suggestion, next.IsAutomatic, next.Waiting));
+        var rule = await RuleIdAsync(b);
+        Assert.Equal(1, await DoAsync(b, (s, _) => s.SetAutomaticAsync(rule, true, "t")));
+        Assert.Equal(0, await DoAsync(b, (s, _) => s.SetAutomaticAsync(rule, false, "t")));
+        Assert.Equal(0, (await ImportAsync(b, Csv("03/05/2027,ZOOM.US 3,-17.99"))).Sorted);
+        // A longer, more exact rule that only suggests wins over a shorter automatic one.
+        await DoAsync(b, s => s.SetAutomaticAsync(rule, true, "t"));
+        await DoAsync(b, s => s.SaveRuleAsync("ZOOM.US PHONE", false, null, b.Id("Rent"), "t"));
+        Assert.Equal(0, (await ImportAsync(b, Csv("04/05/2027,ZOOM.US PHONE,-5.00"))).Sorted);
+        Assert.Equal(b.Id("Rent"), (await LineAsync(b, "ZOOM.US PHONE")).CategoryId);
+    }
+
+    [Theory]
+    [InlineData("POS PURCHASE", false), InlineData("DEBIT CARD 01/05", false), InlineData("ACH*PAYMENT", false)]
+    [InlineData("POS PURCHASE ZOOM", true), InlineData("7-ELEVEN", true), InlineData("SQ *COFFEE", true)]
+    public async Task An_automatic_rule_must_name_someone(string words, bool allowed)
+    {
+        await using var b = await TestBooks.CreateAsync();
+        Task Save(bool automatic) => DoAsync(b, s => s.SaveRuleAsync(words, false, null, b.Id("Rent"), "t", automatic));
+        await Save(false); // suggesting is harmless
+        var rule = await RuleIdAsync(b);
+        if (allowed) { await Save(true); return; }
+        await Assert.ThrowsAnyAsync<LedgerException>(() => Save(true));
+        await Assert.ThrowsAnyAsync<LedgerException>(() => DoAsync(b, s => s.SetAutomaticAsync(rule, true, "t")));
+    }
+
+    [Fact]
+    public async Task A_line_a_rule_cannot_add_waits_without_stopping_the_others()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await DoAsync(b, s => s.SaveRuleAsync("ZOOM", false, null, b.Id("Computer and Software"), "t", true));
+        await DoAsync(b, s => s.SaveRuleAsync("SAVE", false, null, b.Id("Savings"), "t", true)); // moving money isn't spending, so this can't work
+        Assert.Equal(2, (await ImportAsync(b, Csv("01/05/2027,ZOOM 1,-1.00", "01/06/2027,SAVE,-50.00", "01/07/2027,ZOOM 2,-2.00"))).Sorted);
+        Assert.Equal("SAVE", Assert.Single(await LinesAsync(b)).Description);
         await AssertSoundAsync(b);
     }
 

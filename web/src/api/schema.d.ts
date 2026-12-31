@@ -401,6 +401,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tax-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxLineInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/tax-line": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TaxLineUpdate"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{id}": {
         parameters: {
             query?: never;
@@ -2108,6 +2180,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pdf-previews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice": {
         parameters: {
             query?: never;
@@ -2703,6 +2810,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/templates/accountant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailTemplateInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateUpdate"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices": {
         parameters: {
             query?: never;
@@ -2949,7 +3129,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    show?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -2969,6 +3151,47 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/preview-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PdfPreview"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3318,7 +3541,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    show?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -3338,6 +3563,47 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-memos/preview-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PdfPreview"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4505,12 +4771,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description No Content */
-                204: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["SortResult"];
+                    };
                 };
             };
         };
@@ -4700,6 +4968,47 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/rules/{id}/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AutomaticUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SortResult"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -5090,6 +5399,101 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quickbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HistoryImportInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HistoryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HistoryResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quickbooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    overrideReason?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -6062,7 +6466,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    show?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -6082,6 +6488,45 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estimates/preview-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PdfPreview"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6796,6 +7241,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budgets/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetYear"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BudgetInput"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budgets/{year}/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    source: components["schemas"]["BudgetSource"];
+                    percent: number;
+                };
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BudgetAmounts"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearEnd"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/{year}/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/{year}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/{year}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailDraft"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/year-end/{year}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6817,6 +7566,7 @@ export interface components {
             role: components["schemas"]["SystemRole"];
             description: string;
             isActive: boolean;
+            taxLine: null | components["schemas"]["TaxLine"];
         };
         AccountInput: {
             number: string;
@@ -6825,6 +7575,7 @@ export interface components {
             description: string;
             /** @default true */
             isActive: boolean;
+            taxLine?: null | components["schemas"]["TaxLine"];
         };
         /** @enum {unknown} */
         AccountType: "Bank" | "AccountsReceivable" | "OtherCurrentAsset" | "FixedAsset" | "CreditCard" | "AccountsPayable" | "CurrentLiability" | "LongTermLiability" | "Equity" | "Income" | "CostOfServices" | "Expense" | "OtherIncome" | "OtherExpense";
@@ -6835,12 +7586,16 @@ export interface components {
             lines: components["schemas"]["ExpenseLineInput"][];
             rememberText?: null | string;
             overrideReason?: null | string;
+            /** @default false */
+            automatic: boolean;
         };
         AddPaymentRequest: {
             /** Format: int32 */
             customerId: number;
             applied: components["schemas"]["PaymentShare"][];
             overrideReason?: null | string;
+            method?: null | components["schemas"]["PaymentMethod"];
+            reference?: null | string;
         };
         AddTransferRequest: {
             /** Format: int32 */
@@ -6892,6 +7647,9 @@ export interface components {
             summary: string;
             overrideReason: null | string;
         };
+        AutomaticUpdate: {
+            automatic: boolean;
+        };
         BackupFile: {
             name: string;
             kind: components["schemas"]["BackupKind"];
@@ -6901,7 +7659,7 @@ export interface components {
             sizeBytes: number;
         };
         /** @enum {unknown} */
-        BackupKind: "Automatic" | "Manual" | "BeforeRestore" | "BeforeUpdate";
+        BackupKind: "Automatic" | "Manual" | "BeforeRestore" | "BeforeUpdate" | "BeforeImport";
         BankAccountInfo: {
             /** Format: int32 */
             id: number;
@@ -6953,6 +7711,11 @@ export interface components {
             skipping: number;
             accountEnding: string;
             applied: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            sorted: number;
         };
         BankLineInfo: {
             /** Format: int32 */
@@ -6976,6 +7739,12 @@ export interface components {
             /** Format: int32 */
             categoryId: null | number;
             warning: string;
+            /** @default  */
+            addedByRule: string;
+            /** @default false */
+            isAutomatic: boolean;
+            /** @default  */
+            waiting: string;
         };
         /** @enum {unknown} */
         BankLineStatus: "ToReview" | "Matched" | "Excluded";
@@ -7001,6 +7770,7 @@ export interface components {
             /** Format: int32 */
             accountId: number;
             accountName: string;
+            isAutomatic: boolean;
         };
         BillInfo: {
             /** Format: int32 */
@@ -7046,6 +7816,34 @@ export interface components {
             /** Format: double */
             amount: number;
             names: string[];
+        };
+        BudgetAmounts: {
+            /** Format: int32 */
+            accountId: number;
+            months: number[];
+        };
+        BudgetInput: {
+            rows: components["schemas"]["BudgetAmounts"][];
+        };
+        BudgetRow: {
+            /** Format: int32 */
+            accountId: number;
+            name: string;
+            isIncome: boolean;
+            months: number[];
+            lastYear: number[];
+        };
+        /** @enum {unknown} */
+        BudgetSource: "LastYear" | "LastBudget";
+        BudgetYear: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            exists: boolean;
+            hasLastYear: boolean;
+            hasLastBudget: boolean;
+            rows: components["schemas"]["BudgetRow"][];
         };
         CashPlace: {
             /** Format: int32 */
@@ -7495,6 +8293,108 @@ export interface components {
             /** Format: double */
             percent: null | number;
         };
+        HistoryAccount: {
+            name: string;
+            use: components["schemas"]["HistoryUse"];
+            /** Format: int32 */
+            lines: number;
+            /** Format: double */
+            amount: number;
+            choice: components["schemas"]["HistoryChoice"];
+            needsChoice: boolean;
+        };
+        HistoryChoice: {
+            name: string;
+            use: components["schemas"]["HistoryUse"];
+            /** Format: int32 */
+            accountId?: null | number;
+            newType?: null | components["schemas"]["AccountType"];
+            /** @default false */
+            leave: boolean;
+        };
+        HistoryImportInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date-time */
+            at: string;
+            fileName: string;
+            /** Format: int32 */
+            entries: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        HistoryOwed: {
+            customer: string;
+            /** Format: double */
+            oldBooks: number;
+            /** Format: double */
+            here: number;
+        };
+        HistoryRequest: {
+            fileName: string;
+            csv: string;
+            columns: null | {
+                [key: string]: number;
+            };
+            sections: components["schemas"]["HistorySection"][];
+            choices: components["schemas"]["HistoryChoice"][];
+            /** @default false */
+            apply: boolean;
+            overrideReason?: null | string;
+        };
+        HistoryResult: {
+            headers: string[];
+            columns: {
+                [key: string]: number;
+            };
+            fields: components["schemas"]["OldColumn"][];
+            canRead: boolean;
+            /** Format: date */
+            asOf: string;
+            accounts: components["schemas"]["HistoryAccount"][];
+            ownAccounts: string[];
+            rows: components["schemas"]["HistoryRow"][];
+            /** Format: int32 */
+            importing: number;
+            /** Format: int32 */
+            skipping: number;
+            newCustomers: string[];
+            newVendors: string[];
+            owed: components["schemas"]["HistoryOwed"][];
+            years: components["schemas"]["HistoryYear"][];
+            applied: boolean;
+        };
+        HistoryRow: {
+            /** Format: date */
+            date: string;
+            type: string;
+            number: string;
+            name: string;
+            /** Format: double */
+            amount: number;
+            section: null | components["schemas"]["HistorySection"];
+            willImport: boolean;
+            note: string;
+            needsLook: boolean;
+        };
+        /** @enum {unknown} */
+        HistorySection: "Sales" | "Expenses" | "Other";
+        /** @enum {unknown} */
+        HistoryUse: "Sales" | "Costs";
+        HistoryYear: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: double */
+            income: number;
+            /** Format: double */
+            costs: number;
+            /** Format: double */
+            profit: number;
+        };
         ImportField: {
             key: string;
             label: string;
@@ -7555,6 +8455,7 @@ export interface components {
             number: string;
             memo: string;
             isVoid: boolean;
+            isAdjusting: boolean;
             /** Format: double */
             total: number;
             lines: components["schemas"]["JournalLineInfo"][];
@@ -7571,6 +8472,8 @@ export interface components {
              */
             version: number;
             overrideReason?: null | string;
+            /** @default false */
+            isAdjusting: boolean;
         };
         JournalLineInfo: {
             /** Format: int32 */
@@ -7625,6 +8528,11 @@ export interface components {
         };
         NextNumber: {
             number: string;
+        };
+        OldColumn: {
+            key: string;
+            label: string;
+            required: boolean;
         };
         Overview: {
             /** Format: date */
@@ -7749,6 +8657,9 @@ export interface components {
             waiting: boolean;
             isVoid: boolean;
         };
+        PdfPreview: {
+            url: string;
+        };
         PracticeInfo: {
             /** Format: date */
             statementDate: string;
@@ -7759,6 +8670,7 @@ export interface components {
             isReconciled: boolean;
             isWorkBilled: boolean;
             isEstimateAnswered: boolean;
+            isBudgetFixed: boolean;
         };
         /** @enum {unknown} */
         ProjectBilling: "Hourly" | "Fixed" | "Retainer" | "NotBillable";
@@ -7777,6 +8689,21 @@ export interface components {
             project: components["schemas"]["ProjectInfo"];
             sales: components["schemas"]["ProjectSale"][];
             costs: components["schemas"]["ProjectCost"][];
+            earnings: components["schemas"]["ProjectEarnings"];
+        };
+        ProjectEarnings: {
+            /** Format: double */
+            billed: number;
+            /** Format: double */
+            paid: number;
+            /** Format: double */
+            costs: number;
+            /** Format: double */
+            profit: number;
+            /** Format: double */
+            perHour: null | number;
+            /** Format: double */
+            perHourWhenBilled: null | number;
         };
         ProjectInfo: {
             /** Format: int32 */
@@ -8060,7 +8987,7 @@ export interface components {
         /** @enum {unknown} */
         ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates";
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */
@@ -8072,6 +8999,8 @@ export interface components {
             /** Format: int32 */
             transactionId?: null | number;
             transactionType?: null | components["schemas"]["TransactionType"];
+            /** Format: int32 */
+            projectId?: null | number;
         };
         /** @enum {unknown} */
         ReportRowKind: "Section" | "Line" | "Detail" | "Subtotal" | "Total";
@@ -8254,6 +9183,7 @@ export interface components {
             token: string;
             isPractice: boolean;
             practiceUrl: null | string;
+            version: null | string;
         };
         SetupRequest: {
             userName: string;
@@ -8271,6 +9201,10 @@ export interface components {
             port: number;
             user: string;
             password?: null | string;
+        };
+        SortResult: {
+            /** Format: int32 */
+            others: number;
         };
         StageInput: {
             /** Format: int32 */
@@ -8310,6 +9244,8 @@ export interface components {
             difference: number;
             /** Format: int32 */
             version: number;
+            /** Format: int32 */
+            importedInvoices: number;
         };
         StartingInput: {
             balances: components["schemas"]["StartingBalance"][];
@@ -8398,9 +9334,24 @@ export interface components {
         /** @enum {unknown} */
         SuggestionKind: "None" | "Match" | "Payment" | "Category";
         /** @enum {unknown} */
-        SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
+        SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd";
+        /** @enum {unknown} */
+        TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
+        TaxLineInfo: {
+            line: components["schemas"]["TaxLine"];
+            number: string;
+            name: string;
+            part: components["schemas"]["TaxPart"];
+            plain: string;
+        };
+        TaxLineUpdate: {
+            accountIds: number[];
+            taxLine: null | components["schemas"]["TaxLine"];
+        };
+        /** @enum {unknown} */
+        TaxPart: "Income" | "LessIncome" | "Deduction" | "OwnerIncome" | "OwnerCost" | "Owners";
         TemplateInfo: {
             /** Format: int32 */
             id: number;
@@ -8704,6 +9655,25 @@ export interface components {
             serviceId: null | number;
             /** Format: int32 */
             minutes: number;
+        };
+        YearEnd: {
+            /** Format: int32 */
+            year: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            cashBasis: boolean;
+            over: boolean;
+            locked: boolean;
+            sent: boolean;
+            hasEntries: boolean;
+            tasks: components["schemas"]["BookTask"][];
+            noTaxLine: string[];
+            problems: string[];
+            /** Format: int32 */
+            adjusting: number;
+            accountantEmail: string;
         };
     };
     responses: never;

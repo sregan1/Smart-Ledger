@@ -167,6 +167,15 @@ begin
   end;
 end;
 
+// Inno Setup shows its "Ready to Install" page when it would be the only one, whatever the settings say.
+// The Windows prompt was already approved, so there's nothing left to ask.
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpReady) and not WizardSilent then
+    // $F5 is a button click.  It's sent for later, because the window isn't ready for one yet.
+    PostMessage(WizardForm.NextButton.Handle, $F5, 0, 0);
+end;
+
 // Canceled partway through an update, so put things back.
 procedure DeinitializeSetup;
 begin

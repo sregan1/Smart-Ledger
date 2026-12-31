@@ -377,6 +377,62 @@ public class SalesApiTests
         }
     }
 
+    /// <summary>What a PDF draws on each page, without its dates and ids.</summary>
+    private static List<string> Drawn(byte[] pdf)
+    {
+        using var document = PdfReader.Open(new MemoryStream(pdf), PdfDocumentOpenMode.Modify);
+        return [.. document.Pages.Cast<PdfSharp.Pdf.PdfPage>().Select(p => Convert.ToBase64String(p.Contents.CreateSingleContent().Stream.UnfilteredValue))];
+    }
+
+    [Fact]
+    public async Task A_preview_shows_exactly_what_saving_will_make_and_saves_nothing()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        var income = await owner.AccountAsync("Consulting Income");
+        var customer = (await owner.PostAsync("/api/customers", new { name = "Acme", companyName = "", contactName = "", email = "", phone = "", billingAddress = "", notes = "", termId = 3, isActive = true })).GetProperty("id").GetInt32();
+        object Body(decimal rate, string number = "", int version = 0) => new
+        {
+            customerId = customer, number, date = "2027-01-05", dueDate = "2027-02-04", termName = "Net 30", billTo = "Acme\n1 Main St", message = "Thank you", taxPercent = 6.25m, version,
+            lines = new[] { new { serviceId = (int?)null, description = "Advice", quantity = 1.5m, rate, accountId = income, taxable = true } },
+        };
+        async Task<List<string>> PreviewAsync(string url, object body) => Drawn(await owner.BytesAsync((await owner.PostAsync(url, body)).GetProperty("url").GetString()!));
+
+        foreach (var kind in new[] { "invoices", "credit-memos", "estimates" })
+        {
+            var preview = await PreviewAsync($"/api/{kind}/preview-pdf", Body(133.33m));
+            Assert.Equal(0, (await owner.GetAsync($"/api/{kind}")).GetArrayLength());
+            var saved = await owner.PostAsync($"/api/{kind}", Body(133.33m));
+            var id = (kind == "estimates" ? saved.GetProperty("summary") : saved).GetProperty("id").GetInt32();
+            Assert.Equal(Drawn(await owner.BytesAsync($"/api/{kind}/{id}/pdf")), preview);
+            Assert.NotEqual(preview, await PreviewAsync($"/api/{kind}/preview-pdf", Body(133.34m)));
+        }
+
+        // Changing one that's partly paid still takes the payment off.
+        var invoice = (await owner.GetAsync("/api/invoices"))[0];
+        var (invoiceId, invoiceNumber) = (invoice.GetProperty("id").GetInt32(), invoice.GetProperty("number").GetString()!);
+        await owner.PostAsync("/api/payments", new { customerId = customer, date = "2027-01-06", amount = 100m, method = "Check", reference = "", accountId = await owner.AccountAsync("Checking"), memo = "", applied = new[] { new { invoiceId, amount = 100m } }, version = 0 });
+        Assert.Equal(Drawn(await owner.BytesAsync($"/api/invoices/{invoiceId}/pdf")), await PreviewAsync($"/api/invoices/preview-pdf?id={invoiceId}", Body(133.33m, invoiceNumber)));
+        await owner.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Post, "/api/invoices/preview-pdf", new { customerId = customer, number = "", date = "2027-01-05", dueDate = "2027-02-04", termName = "", billTo = "", message = "", taxPercent = 0, lines = Array.Empty<object>() });
+    }
+
+    [Fact]
+    public async Task Only_smart_ledgers_own_pages_can_hold_a_pdf()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        var customer = (await owner.PostAsync("/api/customers", new { name = "Acme", companyName = "", contactName = "", email = "", phone = "", billingAddress = "", notes = "", termId = 3, isActive = true })).GetProperty("id").GetInt32();
+        var id = (await owner.PostAsync("/api/invoices", new { customerId = customer, number = "", date = "2027-01-05", dueDate = "2027-02-04", termName = "", billTo = "", message = "", taxPercent = 0,
+            lines = new[] { new { serviceId = (int?)null, description = "Advice", quantity = 1, rate = 10, accountId = await owner.AccountAsync("Consulting Income"), taxable = false } } })).GetProperty("id").GetInt32();
+        foreach (var (url, own, shown) in new[] { ($"/api/invoices/{id}/pdf?show=true", true, "inline"), ($"/api/invoices/{id}/pdf", false, "attachment"), ("/api/invoices", false, null) })
+        {
+            using var response = await owner.SendAsync(HttpMethod.Get, url);
+            Assert.Equal(own, response.Headers.GetValues("Content-Security-Policy").Single().Contains("frame-ancestors 'self'"));
+            Assert.Equal(shown, response.Content.Headers.ContentDisposition?.DispositionType);
+        }
+        await owner.ExpectAsync(HttpStatusCode.NotFound, HttpMethod.Get, $"/api/pdf-previews/{Guid.NewGuid()}");
+    }
+
     [Fact]
     public async Task Leaving_something_out_is_refused_instead_of_read_as_zero()
     {

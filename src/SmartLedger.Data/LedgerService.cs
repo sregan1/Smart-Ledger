@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public record EntryDraft(TransactionType Type, DateOnly Date, string Number, string Memo, IReadOnlyList<PostingLine> Lines);
+public record EntryDraft(TransactionType Type, DateOnly Date, string Number, string Memo, IReadOnlyList<PostingLine> Lines, bool IsAdjusting = false);
 
 public record EffectLine(int AccountId, string AccountName, string Explanation, decimal Debit, decimal Credit);
 
@@ -62,6 +62,7 @@ public class LedgerService(LedgerDb db)
 
         Log(user, "Changed", entry, before, usedOverride, detail);
         await db.SaveChangesAsync();
+        await CheckHistoryAsync(entry.Id, entry.Date, user, overrideReason);
         return entry;
     });
 
@@ -77,13 +78,52 @@ public class LedgerService(LedgerDb db)
         db.ReconciledItems.RemoveRange(await db.ReconciledItems.Where(i => i.TransactionId == id).ToListAsync());
         entry.IsVoid = true;
         // What the bank said still happened, so its lines go back to be reviewed.
-        foreach (var line in await db.BankLines.Where(b => b.TransactionId == id).ToListAsync()) (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.ToReview, null, false);
+        foreach (var line in await db.BankLines.Where(b => b.TransactionId == id).ToListAsync()) line.PutBack();
         entry.Version++;
         await SaveAsync();
 
         Log(user, "Voided", entry, before, usedOverride, detail);
         await db.SaveChangesAsync();
+        await CheckHistoryAsync(entry.Id, entry.Date, user, overrideReason);
         return entry;
+    });
+
+    /// <summary>Set while history comes in, so the balancing entry is worked out once at the end.</summary>
+    public bool IsImporting { get; set; }
+
+    /// <summary>Something copied from the old books stays in the old books, however it's corrected.</summary>
+    public async Task CheckHistoryAsync(int id, DateOnly date, string user, string? overrideReason)
+    {
+        if (IsImporting) return;
+        var company = await db.Company.AsNoTracking().Select(c => new { c.BooksBegin, c.HistoryBalanceId }).SingleOrDefaultAsync();
+        if (company is null || id == company.HistoryBalanceId) return;
+        var isImported = await db.ImportedEntries.AnyAsync(i => i.Id == id);
+        if (isImported && date >= company.BooksBegin) throw new LedgerException($"This came from your old books, so its date has to be before {company.BooksBegin:MMMM d, yyyy}.");
+        if (isImported || (company.HistoryBalanceId is not null && date < company.BooksBegin)) await BalanceHistoryAsync(user, overrideReason);
+    }
+
+    /// <summary>
+    /// Starting balances already include what imported history did to the bank, loans, and so on.  One entry on the last day
+    /// of the old books takes that out again, so that history leaves behind only income, costs, and unpaid invoices.
+    /// </summary>
+    public Task BalanceHistoryAsync(string user, string? overrideReason) => InTransactionAsync(async () =>
+    {
+        var company = await db.Company.SingleAsync();
+        var moved = await QuickBooksService.MovedAsync(db);
+        var lines = moved.Where(m => m.Value != 0).OrderBy(m => m.Key).Select(m => new PostingLine(m.Key, -m.Value)).ToList();
+        var retained = await db.Accounts.Where(a => a.Role == SystemRole.RetainedEarnings).Select(a => a.Id).SingleAsync();
+        var left = lines.Sum(l => l.Cents);
+        if (left != 0) lines.Add(new(retained, -left));
+        var old = company.HistoryBalanceId is { } id ? await db.Transactions.AsNoTracking().Include(t => t.Lines).SingleAsync(t => t.Id == id) : null;
+        var draft = new EntryDraft(TransactionType.OpeningBalance, company.BooksBegin.AddDays(-1), "", QuickBooksService.BalancingMemo, lines);
+        if (lines.Count == 0)
+        {
+            if (old is not null) await VoidAsync(old.Id, old.Version, old.Type, user, overrideReason);
+            company.HistoryBalanceId = null;
+        }
+        else if (old is null) company.HistoryBalanceId = (await PostAsync(draft, user, overrideReason)).Id;
+        else if (!old.Lines.OrderBy(l => l.LineNumber).Select(l => (l.AccountId, l.Cents)).SequenceEqual(lines.Select(l => (l.AccountId, l.Cents)))) await UpdateAsync(old.Id, old.Version, draft, user, overrideReason);
+        return await db.SaveChangesAsync();
     });
 
     /// <summary>Runs work in one database transaction, joining one that's already open.</summary>
@@ -111,6 +151,7 @@ public class LedgerService(LedgerDb db)
         if (draft.Date < EarliestDate || draft.Date > DateOnly.FromDateTime(DateTime.Today).AddYears(5))
             throw new LedgerException("Check the date.  It's too far in the past or future.");
         PostingRules.Validate(draft.Lines);
+        if (draft.IsAdjusting && draft.Type != TransactionType.Journal) throw new LedgerException("Only a journal entry can be marked as an adjusting entry.");
 
         var ids = draft.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);
@@ -156,6 +197,7 @@ public class LedgerService(LedgerDb db)
         entry.Date = draft.Date;
         entry.Number = draft.Number.Trim();
         entry.Memo = draft.Memo.Trim();
+        entry.IsAdjusting = draft.IsAdjusting;
         entry.Lines.AddRange(draft.Lines.Select((l, i) => new JournalLine
         {
             LineNumber = i + 1,
@@ -190,7 +232,7 @@ public class LedgerService(LedgerDb db)
 
     private static string Snapshot(LedgerTransaction t, object? details) => JsonSerializer.Serialize(new
     {
-        t.Version, t.Date, t.Number, t.Memo, t.IsVoid,
+        t.Version, t.Date, t.Number, t.Memo, t.IsVoid, t.IsAdjusting,
         Lines = t.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.AccountId, l.Cents, l.Memo }),
         Details = details,
     });

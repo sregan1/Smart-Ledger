@@ -74,6 +74,7 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         db.Payments.Add(payment);
         AddShares(entry.Id, shares);
         await db.SaveChangesAsync();
+        await ledger.CheckHistoryAsync(entry.Id, input.Date, user, input.OverrideReason);
         return entry.Id;
     });
 

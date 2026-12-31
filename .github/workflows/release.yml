@@ -27,7 +27,11 @@ jobs:
         run: installer/build.ps1 -Compiler (installer/get-inno.ps1 "$env:RUNNER_TEMP/inno")
       - name: Install, update, and remove it
         shell: pwsh
-        run: installer/check.ps1 (Get-Item installer/Output/*.exe).FullName
+        run: |
+          gh release download --pattern SmartLedger-Setup.exe --dir "$env:RUNNER_TEMP/previous"
+          installer/check.ps1 (Get-Item installer/Output/*.exe).FullName -Previous "$env:RUNNER_TEMP/previous/SmartLedger-Setup.exe"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: gh release create "$GITHUB_REF_NAME" installer/Output/*.exe --title "Smart Ledger $GITHUB_REF_NAME" --generate-notes
         shell: bash
         env:

@@ -94,6 +94,7 @@ public static partial class EmailApi
         MapTemplate(api, "credit-memo", EmailKind.CreditMemo);
         MapTemplate(api, "estimate", EmailKind.Estimate);
         MapTemplate(api, "statement", EmailKind.Statement);
+        MapTemplate(api, "accountant", EmailKind.Accountant);
     }
 
     private static void MapTemplate(RouteGroupBuilder api, string name, EmailKind kind)
@@ -127,7 +128,7 @@ public static partial class EmailApi
 
     /// <summary>What an email is about, and everything needed to write it.</summary>
     /// <param name="Name">For History, such as "Invoice 1001".</param>
-    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> Pdf, bool IsVoid = false, bool IsSent = true);
+    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> File, bool IsVoid = false, bool IsSent = true);
 
     internal static async Task<Subject> SubjectAsync(LedgerDb db, EmailKind kind, int id)
     {
@@ -173,7 +174,7 @@ public static partial class EmailApi
     /// <param name="record">Already pointing at what the email is about.</param>
     internal static async Task SendAsync(LedgerDb db, EmailSender sender, EmailRecord record, Subject about, EmailRequest input, string user, string historyType, int historyId)
     {
-        var message = await sender.ComposeAsync(new(input.To, input.Cc, input.Subject, input.Body, new(about.FileName, await about.Pdf())));
+        var message = await sender.ComposeAsync(new(input.To, input.Cc, input.Subject, input.Body, new(about.FileName, await about.File())));
         // Written down first, so there is a trace even if the power goes out halfway.
         (record.DocumentVersion, record.At, record.User, record.Status) = (about.Version, DateTime.UtcNow, user, EmailStatus.Sending);
         (record.To, record.Cc) = (string.Join(", ", message.To.Mailboxes.Select(m => m.Address)), string.Join(", ", message.Cc.Mailboxes.Select(m => m.Address)));
@@ -230,7 +231,7 @@ public static partial class EmailApi
         s.SmtpHost, s.SmtpPort, s.SmtpUser, secrets.Reveal(s.ProtectedPassword) is not null, s.MicrosoftTenant, s.MicrosoftClientId, microsoft.RedirectUri);
 
     internal static string Long(DateOnly date) => date.ToString("MMMM d, yyyy");
-    private static string NameOf(EmailKind kind) => kind == EmailKind.CreditMemo ? "credit memo" : kind.ToString().ToLowerInvariant();
+    private static string NameOf(EmailKind kind) => kind switch { EmailKind.CreditMemo => "credit memo", EmailKind.Accountant => "accountant email", _ => kind.ToString().ToLowerInvariant() };
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static async Task LogAsync(LedgerDb db, ClaimsPrincipal user, string action, string summary)

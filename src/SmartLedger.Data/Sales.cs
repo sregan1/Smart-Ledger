@@ -88,6 +88,18 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     public async Task<List<EffectLine>> PreviewAsync(TransactionType type, SalesInput input) =>
         await ledger.PreviewAsync((await PrepareAsync(type, input, [])).Draft);
 
+    /// <summary>The document as it would be saved, for showing what the PDF will look like.  Nothing is saved.</summary>
+    public async Task<SalesDocument> BuildAsync(TransactionType type, SalesInput input)
+    {
+        var (_, totals) = await PrepareAsync(type, input, []);
+        var number = input.Number.Trim();
+        var document = new SalesDocument { Transaction = new() { Type = type, Date = input.Date, Number = number == "" ? await NextNumberAsync(type) : number } };
+        await FillAsync(document, input, totals);
+        var names = await db.Services.AsNoTracking().ToDictionaryAsync(s => s.Id);
+        foreach (var line in document.Lines.Where(l => l.ServiceId is not null)) line.Service = names[line.ServiceId!.Value];
+        return document;
+    }
+
     public Task<int> CreateAsync(TransactionType type, SalesInput input, string user) => ledger.InTransactionAsync(async () =>
     {
         var number = input.Number.Trim();
@@ -178,7 +190,9 @@ public class SalesService(LedgerDb db, LedgerService ledger)
 
         db.Applications.Add(new Application { SourceId = creditId, InvoiceId = invoiceId, Date = date, Cents = cents });
         Log(user, "Applied", credit.Type.ToString(), creditId, $"{Money.Format(cents)} of {what} applied to invoice {invoice.Transaction.Number}", reason);
-        return await db.SaveChangesAsync();
+        await db.SaveChangesAsync();
+        await ledger.CheckHistoryAsync(creditId, credit.Date, user, overrideReason);
+        return 0;
     });
 
     public Task RemoveCreditAsync(int applicationId, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
@@ -189,13 +203,16 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         db.Applications.Remove(application);
         Log(user, "Unapplied", application.Source.Type.ToString(), application.SourceId,
             $"{Money.Format(application.Cents)} of {(application.Source.Type == TransactionType.Payment ? "payment" : "credit memo")} {application.Source.Number} removed from invoice {application.Invoice!.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
-        return await db.SaveChangesAsync();
+        await db.SaveChangesAsync();
+        await ledger.CheckHistoryAsync(application.SourceId, application.Source.Date, user, overrideReason);
+        return 0;
     });
 
     public async Task<string> NextNumberAsync(TransactionType type)
     {
         var numbers = db.Transactions.Where(t => t.Type == type);
-        var last = await numbers.OrderByDescending(t => t.Id).Select(t => t.Number).FirstOrDefaultAsync();
+        // Follow on from the last one made here, or failing that, from the old books.
+        var last = await numbers.OrderBy(t => db.ImportedEntries.Any(i => i.Id == t.Id)).ThenByDescending(t => t.Id).Select(t => t.Number).FirstOrDefaultAsync();
         var next = last is null ? (type == TransactionType.CreditMemo ? "CM-1001" : "1001") : SalesRules.NextNumber(last);
         while (await numbers.AnyAsync(t => t.Number == next)) next = SalesRules.NextNumber(next);
         return next;

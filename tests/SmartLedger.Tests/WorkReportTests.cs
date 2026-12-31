@@ -103,4 +103,101 @@ public class WorkReportTests
         async Task<BookTask> Task() { await using var db = s.Books.Open(); return (await new ReportService(db).OverviewAsync(today)).Tasks.Single(t => t.Kind == TaskKind.Estimates); }
         Assert.Equal((2, 900m), ((await Task()).Count, (await Task()).Amount));
     }
+
+    private static async Task<int> SpendAsync(Shop s, string date, bool refund, params (string Account, decimal Amount, int? Project, int? BillTo)[] lines)
+    {
+        await using var db = s.Books.Open();
+        return await new SpendingService(db, new LedgerService(db)).CreateAsync(new ExpenseInput(DateOnly.Parse(date), null, s.Books.Id("Checking"), refund, "", "",
+            [.. lines.Select(l => new ExpenseLineInput(s.Books.Id(l.Account), "", l.Amount, l.Project, l.BillTo is { } c ? new(null, c, 0) : null))]), "t");
+    }
+    private static SalesLineInput Line(Shop s, decimal amount, int? project, string account = "Consulting Income", bool taxable = false) => new(null, "Work", 1, amount, s.Books.Id(account), taxable, project);
+
+    [Fact]
+    public async Task Project_profit_counts_the_right_work_on_both_bases()
+    {
+        await using var s = await Shop.OpenAsync();
+        var (site, logo) = (await ProjectAsync(s, "Site", ProjectBilling.Hourly, rate: 100), await ProjectAsync(s, "Logo", ProjectBilling.Fixed, fee: 2000));
+        await TimeAsync(s, site, "2027-01-10", 420);
+        await TimeAsync(s, logo, "2027-01-11", 180, billable: false);
+        // The zero line isn't posted, so the lines after it must still find their own project.
+        var invoice = await s.SellAsync(x => x.CreateAsync(TransactionType.Invoice, new(s.Acme, "", new(2027, 1, 20), new(2027, 1, 20), "", "", "", 10, [Line(s, 0, site), Line(s, 1000, logo), Line(s, 700, site, taxable: true), Line(s, 300, null)]), "t"));
+        await s.SellAsync(x => x.CreateAsync(TransactionType.CreditMemo, new(s.Acme, "", new(2027, 1, 25), new(2027, 1, 25), "", "", "", 0, [Line(s, 100, logo)]), "t"));
+        await SpendAsync(s, "2027-01-12", false, ("Office Supplies", 40, null, null), ("Subcontractors", 250, logo, null), ("Travel", 60, null, s.Globex));
+        await SpendAsync(s, "2027-01-13", true, ("Subcontractors", 50, logo, null));
+        await s.PayAsync(s.Money("2027-02-05", 1035m, "Checking", (invoice, 1035m))); // half of 2,070.00
+
+        async Task<Report> January(bool cash, string to = "2027-01-31", bool detail = false) { await using var db = s.Books.Open(); return await new ReportService(db).CreateAsync(ReportKind.ProjectProfit, new(DateOnly.Parse(to), new(2027, 1, 1), cash, Detail: detail)); }
+        var billed = await January(false);
+        Assert.Equal([900m, 200m, 700m, 180m, 233.33m], Values(billed, "Logo"));
+        Assert.Equal([700m, 0m, 700m, 420m, 100m], Values(billed, "Site"));
+        Assert.Equal([300m, 0m, 300m, null, null], Values(billed, "Not on a project"));
+        Assert.Equal([1900m, 200m, 1700m, 600m, 170m], Values(billed, "Total Acme"));
+        Assert.Equal([0m, 60m, -60m, null, null], Values(billed, "Globex"));
+        Assert.Equal([0m, 40m, -40m, null, null], Values(billed, "Not for a customer"));
+        Assert.Equal([1900m, 300m, 1600m, 600m, 160m], Values(billed, "Total, same as Profit & Loss"));
+        Assert.Equal(["Acme", "Logo", "Site", "Not on a project", "Total Acme", "Globex", "Not for a customer", "Total, same as Profit & Loss"], billed.Rows.Select(r => r.Texts[0]));
+        Assert.Equal(logo, billed.Rows.Single(r => r.Texts[0] == "Logo").ProjectId);
+
+        // Nothing was paid in January.  Half was paid in February, and sales tax isn't income.
+        Assert.Equal([0m, 200m, -200m, 180m, -66.67m], Values(await January(true), "Logo"));
+        var paid = await January(true, "2027-02-28");
+        Assert.Equal([500m, 350m, 150m], [Values(paid, "Logo")[0], Values(paid, "Site")[0], Values(paid, "Not on a project")[0]]);
+        Assert.Equal(1000m, Values(paid, "Total, same as Profit & Loss")[0]);
+
+        var detail = await January(false, detail: true);
+        Assert.Equal(1900m, detail.Rows.Where(r => r.Kind == ReportRowKind.Detail).Sum(r => r.Values[0]));
+        Assert.Equal(300m, detail.Rows.Where(r => r.Kind == ReportRowKind.Detail).Sum(r => r.Values[1]));
+        Assert.NotEmpty(ReportFiles.Pdf(detail));
+
+        await using var db = s.Books.Open();
+        var page = await new ProjectService(db, new LedgerService(db)).GetAsync(logo);
+        Assert.Equal(new ProjectEarnings(900m, 500m, 200m, 700m, 233.33m, page.Earnings.PerHourWhenBilled), page.Earnings);
+        Assert.Equal(900m, page.Project.Invoiced);
+        Assert.Equal(decimal.Round((700m + page.Project.FeeLeft!.Value) / 3, 2), page.Earnings.PerHourWhenBilled);
+    }
+
+    /// <summary>A made-up business with everything mixed together.  Whatever happens, the report has to add up to Profit & Loss.</summary>
+    [Theory, InlineData(1), InlineData(2), InlineData(3)]
+    public async Task Project_profit_always_adds_up_to_profit_and_loss(int seed)
+    {
+        await using var s = await Shop.OpenAsync();
+        var random = new Random(seed);
+        var projects = new List<(int Id, int Customer)>();
+        for (var i = 0; i < 4; i++) { var c = i % 2 == 0 ? s.Acme : s.Globex; projects.Add((await ProjectAsync(s, $"P{i}", ProjectBilling.Hourly, c, 100), c)); }
+        string Day() => new DateOnly(2027, 1, 1).AddDays(random.Next(150)).ToString("yyyy-MM-dd");
+        decimal Amount() => random.Next(1, 90000) / 100m;
+        int? Project(int customer) => random.Next(3) == 0 ? null : projects.Where(p => p.Customer == customer).ElementAt(random.Next(2)).Id;
+        for (var i = 0; i < 25; i++)
+        {
+            var customer = random.Next(2) == 0 ? s.Acme : s.Globex;
+            var date = DateOnly.Parse(Day());
+            var type = random.Next(6) == 0 ? TransactionType.CreditMemo : TransactionType.Invoice;
+            var id = await s.SellAsync(x => x.CreateAsync(type, new(customer, "", date, date, "", "", "", random.Next(2) * 7.25m, [.. Enumerable.Range(0, random.Next(1, 5)).Select(n => Line(s, n > 0 && random.Next(5) == 0 ? 0 : Amount(), Project(customer), taxable: random.Next(2) == 0))]), "t"));
+            if (type == TransactionType.CreditMemo) continue;
+            if (random.Next(8) == 0) { await s.SellAsync(async x => { await using var db = s.Books.Open(); return await x.VoidAsync(type, id, (await db.Transactions.FindAsync(id))!.Version, "t", null); }); continue; }
+            await using var look = s.Books.Open();
+            var owed = -(await look.Lines.Where(l => l.TransactionId == id && l.Cents < 0).SumAsync(l => l.Cents)) / 100m;
+            for (var part = random.Next(3); part > 0 && owed > 0.02m; part--) { var pay = part == 1 ? owed : decimal.Round(owed * random.Next(1, 9) / 10, 2); if (pay <= 0) break; await s.PayAsync(s.Money(date.AddDays(random.Next(40)).ToString("yyyy-MM-dd"), pay, "Checking", (id, pay)) with { CustomerId = customer }); owed -= pay; }
+        }
+        for (var i = 0; i < 20; i++) await SpendAsync(s, Day(), random.Next(6) == 0, [.. Enumerable.Range(0, random.Next(1, 4)).Select(_ => (random.Next(4) == 0 ? "Furniture and Equipment" : "Travel", Amount(), random.Next(2) == 0 ? projects[random.Next(4)].Id : (int?)null, (int?)null))]);
+        for (var i = 0; i < 20; i++) await TimeAsync(s, projects[random.Next(4)].Id, Day(), random.Next(1, 500));
+        await s.CheckAsync();
+        await using var books = s.Books.Open();
+        var reports = new ReportService(books);
+        foreach (var cash in new[] { true, false })
+            foreach (var (from, to) in new[] { ("2027-01-01", "2027-12-31"), ("2027-02-01", "2027-02-28"), ("2027-03-15", "2027-04-20") })
+            {
+                var options = new ReportOptions(DateOnly.Parse(to), DateOnly.Parse(from), cash);
+                var (profit, mine) = (await reports.CreateAsync(ReportKind.ProfitAndLoss, options), await reports.CreateAsync(ReportKind.ProjectProfit, options));
+                Assert.Equal(profit.Rows[^1].Values[0], mine.Rows[^1].Values[2]);
+                for (var i = 0; i < 4; i++) Assert.Equal(mine.Rows[^1].Values[i] ?? 0, mine.Rows.Where(r => r.Kind == ReportRowKind.Line).Sum(r => r.Values[i] ?? 0));
+                foreach (var name in new[] { "Acme", "Globex" })
+                {
+                    var income = (await reports.CreateAsync(ReportKind.IncomeByCustomer, options)).Rows.Where(r => r.Texts[0] == name).Sum(r => r.Values[0] ?? 0);
+                    var at = mine.Rows.ToList().FindIndex(r => r.Texts[0] == name);
+                    var total = at < 0 ? 0 : mine.Rows.Skip(at).TakeWhile((r, n) => n == 0 || r.Level == 1).Where(r => r.Kind == ReportRowKind.Line).Sum(r => r.Values[0] ?? 0);
+                    Assert.Equal(income, total);
+                }
+            }
+    }
 }

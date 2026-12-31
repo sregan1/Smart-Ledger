@@ -1,5 +1,6 @@
 # Installs, updates, and removes Smart Ledger for real.  Only for a throwaway machine, such as GitHub's.
-param([Parameter(Mandatory)][string]$Setup)
+#   -Previous  An earlier installer to start from, to check that updating keeps the books.
+param([Parameter(Mandatory)][string]$Setup, [string]$Previous)
 $ErrorActionPreference = 'Stop'
 if (!$env:CI) { throw 'This changes the computer it runs on, so it only runs in CI.' }
 $url = 'http://localhost:5185'
@@ -14,7 +15,8 @@ function Get-Reply($path) { try { (Invoke-WebRequest "$url$path" -UseBasicParsin
 New-Item $data -ItemType Directory | Out-Null
 icacls $data /grant '*S-1-5-32-545:(OI)(CI)F' | Out-Null
 
-Confirm-That 'installs' ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+if (!$Previous) { $Previous = $Setup }
+Confirm-That 'installs' ((Invoke-Silent $Previous "/LOG=$env:TEMP\setup.log") -eq 0)
 Confirm-That 'answers' ((Get-Reply '/api/health') -eq 200)
 Confirm-That 'shows its page' ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<title>Smart Ledger')
 $service = Get-CimInstance Win32_Service -Filter "Name='SmartLedger'"
@@ -38,7 +40,12 @@ function Send-Json($method, $path, $body) {
 Send-Json POST '/api/setup' @{ companyName = 'Check Co'; booksBegin = '2027-01-01'; userName = 'owner'; password = 'correct horse battery' } | Out-Null
 $before = (Get-Item "$data\company.db").CreationTimeUtc
 
-Confirm-That 'updates over itself' ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+$version = (Get-Item $Setup).VersionInfo.ProductVersion.Trim()
+# The second time is a plain reinstall of the same version.
+foreach ($how in 'updates', 'reinstalls') {
+    Confirm-That "$how over what's there" ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+    Confirm-That "$how to version $version" ((Invoke-RestMethod "$url/api/session" -WebSession $session).version -eq $version)
+}
 Confirm-That 'answers after the update' ((Get-Reply '/api/health') -eq 200)
 Confirm-That 'kept the books' ((Get-Item "$data\company.db").CreationTimeUtc -eq $before -and (Invoke-RestMethod "$url/api/company" -WebSession $session).name -eq 'Check Co')
 

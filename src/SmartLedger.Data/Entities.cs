@@ -10,7 +10,20 @@ public class Account
     public AccountType Type { get; set; }
     public SystemRole Role { get; set; }
     public string Description { get; set; } = "";
+    /// <summary>Where it goes on the tax return.  Empty means nobody has said yet.</summary>
+    public TaxLine? TaxLine { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+/// <summary>What you plan to earn or spend in one category in one month.  It never touches the ledger.</summary>
+public class BudgetAmount
+{
+    public int Id { get; set; }
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    /// <summary>The first day of the month.</summary>
+    public DateOnly Month { get; set; }
+    public long Cents { get; set; }
 }
 
 /// <summary>Header of anything that affects the ledger.  Never deleted, only voided.</summary>
@@ -22,6 +35,8 @@ public class LedgerTransaction
     public string Number { get; set; } = "";
     public string Memo { get; set; } = "";
     public bool IsVoid { get; set; }
+    /// <summary>A year-end correction from your accountant, which reports can show on its own.</summary>
+    public bool IsAdjusting { get; set; }
     /// <summary>Goes up with every change, so two people can't overwrite each other.</summary>
     public int Version { get; set; } = 1;
     public DateTime CreatedAt { get; set; }
@@ -110,6 +125,12 @@ public class CompanySettings
     public int FiscalYearStartMonth { get; set; } = 1;
     public bool CashBasis { get; set; } = true;
     public DateOnly? ClosingDate { get; set; }
+    /// <summary>Where the year's reports go.</summary>
+    public string AccountantEmail { get; set; } = "";
+    /// <summary>The last fiscal year end whose reports went to the accountant.</summary>
+    public DateOnly? YearSentThrough { get; set; }
+    /// <summary>The entry that keeps imported history out of the starting balances.</summary>
+    public int? HistoryBalanceId { get; set; }
     public string SalesTaxName { get; set; } = "Sales tax";
     /// <summary>Usual rate for new invoices, as a percent scaled by 10,000.  Zero when you don't charge it.</summary>
     public long SalesTaxPercentE4 { get; set; }

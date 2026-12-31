@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances }
+public enum TaskKind { RecurringStuck, RecurringNew, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -52,6 +52,9 @@ public partial class ReportService
     {
         var tasks = (await TasksAsync(yearStart, today, today.AddDays(-35), today, new DateOnly(today.Year, today.Month, 1).AddDays(-1))).Where(t => t.Count > 0).ToList();
         await AddEstimatesAsync(tasks, today);
+        var over = await OverBudgetAsync(today);
+        if (over.Count > 0) tasks.Add(new(TaskKind.OverBudget, over.Count, over.Sum(o => o.Spent - o.Budget), [.. over.Select(o => o.Name)]));
+        if (await YearToSendAsync(today) is { } year) tasks.Add(new(TaskKind.YearEnd, 1, 0, [$"{year}"]));
         var due = await new ReminderService(db).DueAsync(today);
         if (due.Count == 0) return tasks;
         // When every late invoice has a reminder waiting, saying both would repeat itself.
@@ -75,7 +78,11 @@ public partial class ReportService
         var from = new DateOnly(year, month, 1);
         var to = from.AddMonths(1).AddDays(-1);
         // A card's statement can end mid-month, so any statement ending in the month counts.
-        return new(from, to, await db.Company.AnyAsync(c => c.ClosingDate >= to), await TasksAsync(from, to, from, to, to));
+        var tasks = await TasksAsync(from, to, from, to, to);
+        var company = await db.Company.AsNoTracking().Select(c => new { c.ClosingDate, c.YearSentThrough, c.FiscalYearStartMonth }).SingleAsync();
+        // The last month of the year has one more job.
+        if (to.AddDays(1).Month == company.FiscalYearStartMonth) tasks.Add(new(TaskKind.YearEnd, company.YearSentThrough >= to ? 0 : 1, 0, [$"{to.AddDays(1).Year - 1}"]));
+        return new(from, to, company.ClosingDate >= to, tasks);
     }
 
     /// <param name="from">The start of the period being checked.</param>

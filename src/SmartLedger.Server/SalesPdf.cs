@@ -47,12 +47,16 @@ public static class SalesPdf
         var invoice = sale.Transaction.Type == TransactionType.Invoice;
         var title = invoice ? "Invoice" : "Credit memo";
         List<(string, string)> facts = [("Number", sale.Transaction.Number), ("Date", Date(sale.Transaction.Date))];
-        if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate))]);
-        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : "", invoice ? "Bill to" : "Credit to", sale.BillTo);
+        var owed = sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied;
+        if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
+        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 ? "PAID" : "", invoice ? "Bill to" : "Credit to", sale.BillTo);
         Items(section, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
-        List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents), new("Total", sale.TotalCents, applied == 0 && !invoice)];
+        List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents)];
+        // The total and what's owed are the same until something is paid, so only one of them is shown.
+        var same = applied == 0 && !sale.Transaction.IsVoid;
+        if (!same || !invoice) figures.Add(new("Total", sale.TotalCents, same));
         if (applied != 0) figures.Add(new(invoice ? "Payments and credits" : "Used", -applied));
-        if (invoice || applied != 0) figures.Add(new(invoice ? "Balance due" : "Credit left", sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied, true));
+        if (invoice || !same) figures.Add(new(invoice ? "Amount due" : "Credit left", owed, true));
         Totals(section, figures);
         Message(section, sale.Message);
         if (time.Count > 0) TimePage(section, $"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}", time);
@@ -158,16 +162,21 @@ public static class SalesPdf
         heading.Format.SpaceAfter = 6;
         foreach (var (label, value) in facts.Where(f => f.Value != ""))
         {
+            // Tab stops line the labels and the values up in two columns.
             var p = row.Cells[1].AddParagraph();
-            p.Format.Alignment = ParagraphAlignment.Right;
-            p.AddFormattedText(label + "  ").Color = Muted;
-            p.AddText(value);
+            p.Format.AddTabStop(Unit.FromInch(1.75), TabAlignment.Right);
+            p.Format.AddTabStop(Unit.FromInch(3.05), TabAlignment.Right);
+            p.AddTab();
+            p.AddFormattedText(label).Color = Muted;
+            p.AddTab();
+            var strong = label is "Amount due" or "Balance due";
+            p.AddFormattedText(value, strong ? TextFormat.Bold : TextFormat.NotBold).Size = strong ? 11 : 9.5;
         }
         if (stampText != "")
         {
             var stamp = row.Cells[1].AddParagraph(stampText);
             stamp.Format.Alignment = ParagraphAlignment.Right;
-            stamp.Format.Font = new Font { Size = 18, Bold = true, Color = Colors.Firebrick };
+            stamp.Format.Font = new Font { Size = 18, Bold = true, Color = stampText == "PAID" ? Colors.SeaGreen : Colors.Firebrick };
         }
 
         var billTo = section.AddParagraph(toLabel);

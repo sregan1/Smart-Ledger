@@ -48,12 +48,12 @@ export function Vendors() {
   )
 }
 
-export function VendorForm({ vendor, onClose, onSaved }: { vendor: Vendor | null; onClose: () => void; onSaved?: (vendor: Vendor) => void }) {
+export function VendorForm({ vendor, startName = '', onClose, onSaved }: { vendor: Vendor | null; startName?: string; onClose: () => void; onSaved?: (vendor: Vendor) => void }) {
   const client = useQueryClient()
   const accounts = useQuery(accountsQuery)
   const [form, setForm] = useState<Schemas['VendorInput']>(vendor
     ? { name: vendor.name, email: vendor.email, phone: vendor.phone, address: vendor.address, notes: vendor.notes, accountId: vendor.accountId, is1099: vendor.is1099, isActive: vendor.isActive }
-    : { name: '', email: '', phone: '', address: '', notes: '', accountId: null, is1099: false, isActive: true })
+    : { name: startName, email: '', phone: '', address: '', notes: '', accountId: null, is1099: false, isActive: true })
   const save = useMutation({
     mutationFn: () => unwrap(vendor ? api.PUT('/api/vendors/{id}', { params: { path: { id: vendor.id } }, body: form }) : api.POST('/api/vendors', { body: form })),
     onSuccess: async (saved) => { await client.invalidateQueries(); onSaved?.(saved); onClose() },

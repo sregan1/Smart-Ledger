@@ -155,14 +155,18 @@ public class UpgradeTests
         // The old file needs the built-in accounts, or it wouldn't pass the health check.
         await using (var db = new LedgerDb(new DbContextOptionsBuilder<LedgerDb>().UseSqlite($"Data Source={old};Pooling=False").Options))
         {
-            db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role }));
-            await db.SaveChangesAsync();
+            // Written the old way, because accounts have gained a column since then.
+            foreach (var t in ChartOfAccounts.SCorporationServices)
+                await db.Database.ExecuteSqlAsync($"INSERT INTO Accounts (Number, Name, Type, Role, Description, IsActive) VALUES ({t.Number}, {t.Name}, {t.Type.ToString()}, {t.Role.ToString()}, '', 1)");
         }
         await using var b = await TestBooks.CreateAsync();
         await b.Backups.RestoreAsync(old, "tester");
         await using var restored = b.Open();
         Assert.Equal("Old", (await restored.Company.SingleAsync()).Name);
         Assert.Equal(5, await restored.Terms.CountAsync());
+        // The update gives every standard account the same tax line that new books start with.
+        var lines = await restored.Accounts.ToDictionaryAsync(a => a.Name, a => a.TaxLine);
+        Assert.All(ChartOfAccounts.SCorporationServices, t => Assert.Equal(t.Tax, lines[t.Name]));
         Directory.Delete(folder, recursive: true);
     }
 }

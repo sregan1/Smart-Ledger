@@ -36,6 +36,11 @@ public class PracticeTests
             var unbilled = await reports.CreateAsync(ReportKind.UnbilledWork, new(new(2027, 4, 10)));
             Assert.Equal([6 * 60, 900m, 300m, 0m, 1200m, 3750m], unbilled.Rows[^1].Values);
             Assert.Equal([4200m, 0m], (await reports.CreateAsync(ReportKind.Estimates, new(new(2027, 4, 10), new(2027, 4, 1)))).Rows[^1].Values);
+            // The last month: 6,000 and 1,200 came in.  Software was 120 against a plan of 100, phone 89 of 90, and lunch 46.50 of 50.
+            var budget = await reports.CreateAsync(ReportKind.Budget, new(new(2027, 3, 31), new(2027, 3, 1), true));
+            Assert.Equal([120m, 100m, -20m, 120m], budget.Rows.Single(r => r.Texts[0] == "Computer and Software").Values);
+            Assert.Equal([7200m, 8000m, 6011.50m, 5996m, 1188.50m, 2004m], new[] { "Total income", "Total spending", "Net income (profit)" }.SelectMany(n => budget.Rows.Single(r => r.Texts[0] == n).Values.Take(2)));
+            Assert.DoesNotContain((await reports.OverviewAsync(new(2027, 4, 10))).Tasks, t => t.Kind == TaskKind.OverBudget);
             Assert.Equal((false, false), ((await PracticeCompany.InfoAsync(look)).IsWorkBilled, (await PracticeCompany.InfoAsync(look)).IsEstimateAnswered));
             Assert.Equal((2, 1200m), (await reports.OverviewAsync(new(2027, 4, 10))).Tasks.Where(t => t.Kind == TaskKind.Unbilled).Select(t => (t.Count, t.Amount)).Single());
         }

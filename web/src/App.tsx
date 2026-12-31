@@ -3,6 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, RouterProvider, useParams } from '@tanstack/react-router'
 import { Shell } from './components/shell'
 import { ErrorNote, Loading } from './components/ui'
+import { BankGuide } from './guided/bank'
+import { BillGuide } from './guided/bill'
+import { CardGuide } from './guided/card'
+import { CloseGuide } from './guided/close'
+import { Guides } from './guided/list'
+import { PaidGuide } from './guided/paid'
+import { YearGuide } from './guided/year'
 import { Accounts } from './pages/accounts'
 import { SignIn, Setup } from './pages/auth'
 import { Backups } from './pages/backups'
@@ -27,6 +34,9 @@ import { Services } from './pages/services'
 import { Glossary, History } from './pages/reference'
 import { Home } from './pages/home'
 import { MonthEnd } from './pages/month-end'
+import { Budgets } from './pages/budgets'
+import { QuickBooks } from './pages/quickbooks'
+import { TaxLines } from './pages/tax-lines'
 import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
 import { Start } from './pages/start'
@@ -42,7 +52,7 @@ const page = <P extends string>(path: P, component: () => React.ReactNode) => cr
 /** A page whose "new" form can be opened from the menu, or that can start on one customer. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number } => ({ ...(s.new ? { new: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean } => ({ ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -54,6 +64,13 @@ const byId = <P extends string>(path: P, render: (id: number) => React.ReactNode
 const router = createRouter({
   routeTree: root.addChildren([
     page('/', Home),
+    page('/guide', Guides),
+    page('/guide/bill', BillGuide),
+    page('/guide/paid', PaidGuide),
+    page('/guide/bank', BankGuide),
+    page('/guide/card', CardGuide),
+    page('/guide/close', CloseGuide),
+    page('/guide/year', YearGuide),
     page('/invoices', () => <SalesList key="Invoice" kind="Invoice" />),
     page('/invoices/new', () => <SaleEditor key="Invoice" kind="Invoice" />),
     byId('/invoices/$id', (id) => <SaleView kind="Invoice" id={id} />),
@@ -94,6 +111,8 @@ const router = createRouter({
     formPage('/transfers', Transfers),
     formPage('/vendors', Vendors),
     page('/accounts', Accounts),
+    page('/tax-lines', TaxLines),
+    page('/budgets', Budgets),
     formPage('/customers', Customers),
     formPage('/services', Services),
     formPage('/journal', Journal),
@@ -108,6 +127,7 @@ const router = createRouter({
     page('/history', History),
     page('/glossary', Glossary),
     page('/start', Start),
+    page('/quickbooks', QuickBooks),
     page('/settings', Settings),
     page('/settings/email', EmailSettings),
     page('/email-connected', EmailConnected),

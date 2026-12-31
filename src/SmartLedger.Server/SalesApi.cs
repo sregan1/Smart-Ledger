@@ -77,10 +77,19 @@ public static class SalesApi
             await LoadAsync(db, type, await sales.UpdateAsync(type, id, input, Name(user))));
         group.MapPost("/{id:int}/void", async (int id, VoidRequest input, SalesService sales, LedgerDb db, ClaimsPrincipal user) =>
             await LoadAsync(db, type, await sales.VoidAsync(type, id, input.Version, Name(user), input.OverrideReason)));
-        group.MapGet("/{id:int}/pdf", async (int id, LedgerDb db) =>
+        group.MapGet("/{id:int}/pdf", async (int id, LedgerDb db, HttpContext http, bool show = false) =>
         {
             var sale = await DocumentAsync(db, type, id);
-            return Results.File(await PdfAsync(db, sale), "application/pdf", FileName(sale));
+            var pdf = await PdfAsync(db, sale);
+            return show ? PdfPreviews.Show(http, pdf, FileName(sale)) : Results.File(pdf, "application/pdf", FileName(sale));
+        });
+        // Exactly what saving would make.  Give the id when changing a saved one, so payments are taken off.
+        group.MapPost("/preview-pdf", async (SalesInput input, int? id, SalesService sales, LedgerDb db, PdfPreviews previews) =>
+        {
+            var sale = await sales.BuildAsync(type, input);
+            var ids = input.Lines.SelectMany(l => l.TimeIds ?? []).ToList();
+            var time = input.ShowTime ? await TimeOf(db).Where(t => ids.Contains(t.Id)).ToListAsync() : [];
+            return previews.Hold(SalesPdf.Invoice(await db.Company.AsNoTracking().SingleAsync(), sale, id is null ? 0 : await AppliedAsync(db, id.Value), time));
         });
         EmailApi.MapDocumentEmail(group, type == TransactionType.Invoice ? EmailKind.Invoice : EmailKind.CreditMemo);
     }
@@ -89,8 +98,10 @@ public static class SalesApi
         await Documents(db, type).SingleOrDefaultAsync(s => s.Id == id) ?? throw new RecordNotFoundException(type == TransactionType.Invoice ? "invoice" : "credit memo");
 
     internal static async Task<byte[]> PdfAsync(LedgerDb db, SalesDocument sale) => SalesPdf.Invoice(await db.Company.AsNoTracking().SingleAsync(), sale,
-        await db.Applications.Where(a => a.InvoiceId == sale.Id || a.SourceId == sale.Id).SumAsync(a => a.Cents),
-        sale.ShowTime ? await db.Time.AsNoTracking().Include(t => t.Project).Include(t => t.Service).Where(t => t.InvoiceId == sale.Id).OrderBy(t => t.Date).ThenBy(t => t.Id).ToListAsync() : []);
+        await AppliedAsync(db, sale.Id), sale.ShowTime ? await TimeOf(db).Where(t => t.InvoiceId == sale.Id).ToListAsync() : []);
+
+    private static Task<long> AppliedAsync(LedgerDb db, int id) => db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).SumAsync(a => a.Cents);
+    private static IQueryable<TimeEntry> TimeOf(LedgerDb db) => db.Time.AsNoTracking().Include(t => t.Project).Include(t => t.Service).OrderBy(t => t.Date).ThenBy(t => t.Id);
 
     internal static string FileName(SalesDocument sale) => FileName($"{(sale.Transaction.Type == TransactionType.Invoice ? "Invoice" : "Credit memo")} {sale.Transaction.Number}");
     internal static string FileName(string name) => string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_')) + ".pdf";

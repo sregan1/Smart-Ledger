@@ -5,7 +5,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <param name="StatementBalance">What the made-up bank statement says, for practicing a reconciliation.</param>
-public record PracticeInfo(DateOnly StatementDate, decimal StatementBalance, int LinesToSort, bool IsReconciled, bool IsWorkBilled, bool IsEstimateAnswered);
+public record PracticeInfo(DateOnly StatementDate, decimal StatementBalance, int LinesToSort, bool IsReconciled, bool IsWorkBilled, bool IsEstimateAnswered, bool IsBudgetFixed);
 
 /// <summary>
 /// A made-up company to explore.  The dates follow today's, but the amounts never change, so the
@@ -40,7 +40,8 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
     {
         var date = EndOf((await db.Company.Select(c => c.BooksBegin).SingleAsync()).AddMonths(2));
         return new(date, StatementBalance, await db.BankLines.CountAsync(l => l.Status == BankLineStatus.ToReview), await db.Reconciliations.AnyAsync(r => r.CompletedAt != null && r.StatementDate == date),
-            !await db.Time.AnyAsync(t => t.InvoiceId == null && t.Project.Name == ZoningProject), !await db.Estimates.AnyAsync(e => e.Answer == EstimateAnswer.Waiting));
+            !await db.Time.AnyAsync(t => t.InvoiceId == null && t.Project.Name == ZoningProject), !await db.Estimates.AnyAsync(e => e.Answer == EstimateAnswer.Waiting),
+            !await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software" && x.Cents < 12000 && x.Month <= date) && await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software"));
     }
 
     private static async Task FillAsync(string file, DateOnly today)
@@ -58,7 +59,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
 
         var first = FirstMonth(today);
         db.Company.Add(new CompanySettings { Name = "Harbor Lane Consulting (practice)", Address = "12 Harbor Lane\nPortland, ME 04101", Email = "hello@harborlane.example", Phone = "207-555-0100", BooksBegin = first, InvoiceMessage = "Thank you for your business." });
-        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description }));
+        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax }));
         await db.SaveChangesAsync();
         await new TemplateService(db).AddPayrollAsync(User);
         var a = await db.Accounts.ToDictionaryAsync(x => x.Name, x => x.Id);
@@ -170,6 +171,11 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var estimate = await estimates.SaveAsync(null, new(riverside, "", started, started.AddDays(30), "", "", "Thank you for considering us.", 0, [new(project, "Volunteer program setup", 24, 125m, income, false), new(workshop, "Volunteer training workshop", 1, 1200m, income, false)]), User);
         await estimates.MarkSentAsync(estimate, true, User);
         await new RecurringService(db, ledger, sales).SaveAsync(null, new(Every.Month, null, true, new(maple, "Maple Street monthly support", started.AddMonths(1).AddDays(11), started.AddMonths(1).AddDays(11), "Due on receipt", "", "Thank you for your business.", 0, [new(null, "Monthly support, {Month}", 1, 1200m, income, false, support)])), User);
+
+        // The same plan for each month.  Software goes over it.
+        foreach (var (category, amount) in new[] { ("Consulting Income", 8000m), ("Subcontractors", 600m), ("Officer Compensation", 4000m), ("Payroll Taxes", 306m), ("Computer and Software", 100m), ("Meals", 50m), ("Rent", 850m), ("Telephone and Internet", 90m) })
+            db.Budgets.AddRange(Enumerable.Range(0, 4).Select(i => new BudgetAmount { AccountId = a[category], Month = first.AddMonths(i), Cents = Money.ToCents(amount) }));
+        await db.SaveChangesAsync();
 
         // Three lines that aren't in the books yet, for the user to sort out.
         var last = EndOf(first.AddMonths(2));

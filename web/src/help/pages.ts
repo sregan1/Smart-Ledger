@@ -7,11 +7,23 @@ export const pageHelp = {
     'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, reconciling, and reports all work now.',
     'Run it beside your current accounting software for a few months, and compare the two, before you rely on it alone.',
   ] },
+  guides: { title: 'How these work', points: [
+    'Each one asks a question at a time, and shows what it will do before anything is saved.',
+    'They do the same thing as the regular forms, so you can switch between them whenever you like.',
+    'You can leave partway through and come back.  Your answers are kept until you finish, sign out, or close the tab.',
+  ] },
   start: { title: 'How starting balances work', points: [
     'Without these, your new books would think you began with nothing.',
     'Wait until your old books are final for the year.  If something changes later, come back and correct it here.',
     'Use the cash-basis balance sheet.  Unpaid invoices are entered one by one instead, so Smart Ledger knows who owes what.',
     'When you finish, the Balance Sheet here should match the old one, line for line.',
+  ] },
+  quickbooks: { title: 'How imported history works', points: [
+    'It brings in what you earned and spent before these books began, so reports can compare years, budgets can start from last year, and each customer shows their past invoices.',
+    'Your starting balances already include what those transactions did to the bank, cards, and loans.  One balancing entry keeps them from counting twice, so your balances stay the same.',
+    'QuickBooks reports don\'t say which invoice a payment went to.  It\'s matched by the same amount first, then an invoice number in the memo, then the oldest invoice.  What each customer owes comes out right either way.',
+    'Importing a newer export of the same report adds only what\'s new.',
+    'Keep using QuickBooks\' own reports for the taxes of those older years.',
   ] },
   monthEnd: { title: 'Why do this every month?', points: [
     'Mistakes are easy to fix while you still remember what happened, and hard a year later.',
@@ -45,7 +57,8 @@ export const pageHelp = {
   ] },
   invoices: { title: 'How invoices work', points: [
     'An invoice counts as soon as you save it: what the customer owes you goes up, and so does your income.  On cash-basis reports, the income waits until you\'re paid.',
-    '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent".',
+    '"Preview PDF" shows exactly what the customer will get.  It works before you save, too.',
+    '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent" under "More".',
     'Editing changes the original; the earlier version is kept in History.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
   ] },
@@ -100,7 +113,8 @@ export const pageHelp = {
     'Importing doesn\'t change your books.  Each line waits here until you say what it was.',
     'If you already entered it, match it.  That keeps it from being counted twice.  If not, add it from here.',
     'It\'s safe to import dates that overlap.  Lines you already have are skipped.',
-    'Rules remember what you chose, so next month most lines are one click.  You still approve each one.',
+    'When you sort a line, choose what happens to others like it.  "Suggest" makes next month\'s one click.  "Automatically" adds them for you, including any that are waiting.',
+    'An automatic rule never touches a line that may already be in your books, may be a duplicate, may be a customer paying you, or is in a locked month.  Those still wait.  Lines it added are marked Automatic, and Undo takes one back.',
     'Leave out only lines that aren\'t the business\'s, or that are truly duplicates.',
   ] },
   reconcile: { title: 'How reconciling works', points: [
@@ -176,6 +190,40 @@ export const pageHelp = {
     'Who owes you, sorted by how late each invoice is.  Lateness counts from the due date, not the invoice date.',
     'Unused credit is money or a credit memo you haven\'t applied to an invoice yet.  It lowers what the customer owes overall.',
     'The older a debt gets, the harder it is to collect, so start at the right.',
+  ] },
+  CashFlow: { title: 'Why these numbers?', points: [
+    'It starts with your profit, then lists everything that changed your cash without being income or an expense.',
+    'A number below zero used cash.  "Charged to Credit Card but not paid" is above zero when you charged more than you paid off, because that money hasn\'t left the bank yet.',
+    'Cash means your bank accounts, plus checks you haven\'t deposited.  "Cash at the end" matches the Balance Sheet for that day.',
+    'Choose a number to see the entries behind it.  There, the account\'s own increases and decreases are shown, so the sign can be the other way around.',
+  ] },
+  Budget: { title: 'Why these numbers?', points: [
+    'Budgets are set by the month, so this always covers whole months.  Partway through a month, it still counts the whole month\'s budget.',
+    '"Left" is the budget less what happened.  For spending, below zero means you\'re over.  For income, it\'s how much more you planned to earn.',
+    'Spending in a category without a budget is listed too, so nothing is hidden.',
+  ] },
+  TaxSummary: { title: 'What this is, and isn\'t', points: [
+    'It puts each of your categories on the line of Form 1120-S where it usually goes.  It isn\'t a tax return or tax advice, so your accountant has the last word.',
+    'Line numbers come from the 2026 form.  The IRS sometimes moves them, so check when you file for a later year.',
+    'Usually only half of business meals can be deducted, so meals are split.  Depreciation on the return can also differ from your books.',
+    'The last section adds back up to your profit.  Anything not on a line yet is listed, never left out.',
+    'An S corporation is expected to pay owners who work in it a reasonable wage before distributions.  Both are shown here so you can compare them.',
+  ] },
+  budgets: { title: 'How budgets work', points: [
+    'A budget is a plan for one year.  It never changes your books.',
+    'Type a year\'s total, and it\'s spread evenly over 12 months.  Open a category to set each month, such as insurance that\'s paid once.',
+    'Home tells you when a category has gone over, counting from the start of the year through the end of this month.',
+  ] },
+  taxLines: { title: 'What tax lines are for', points: [
+    'Each category goes on one line of the S corporation tax return.  That\'s how the Tax Summary report is arranged.',
+    'The standard categories are already filled in.  Ask your accountant about any you\'re unsure of.',
+    'Changing a line only moves it on the Tax Summary.  Your books and other reports stay the same.',
+  ] },
+  ProjectProfit: { title: 'Why these numbers?', points: [
+    'Costs are expenses marked for a project, or marked to be billed to a customer.  Your own pay and general costs are under "Not for a customer".',
+    'Profit per hour is what\'s left after costs, for each hour worked.  It lets you compare a fixed fee with hourly work.',
+    'Look at a whole project with "Everything so far".  In a single month, the work and the money often don\'t line up, especially when income counts only once it\'s paid.',
+    'The total is always the same as Profit & Loss for the same dates.',
   ] },
   TimeByProject: { title: 'Why these numbers?', points: [
     'Worked is the time you recorded.  Billable leaves out time you marked as not billable, and includes any rounding up.',

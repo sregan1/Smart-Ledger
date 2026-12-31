@@ -41,7 +41,7 @@ public enum EmailStatus { Sending, Sent, Failed, Unclear }
 public class EmailRecord
 {
     public int Id { get; set; }
-    /// <summary>The invoice or credit memo it was about.  Exactly one of this, the estimate, and the customer is set.</summary>
+    /// <summary>The invoice or credit memo it was about.  Exactly one of this, the estimate, the customer, and the year is set.</summary>
     public int? TransactionId { get; set; }
     public LedgerTransaction? Transaction { get; set; }
     public int? EstimateId { get; set; }
@@ -49,6 +49,8 @@ public class EmailRecord
     /// <summary>For a statement, which covers everything for the customer.</summary>
     public int? CustomerId { get; set; }
     public Customer? Customer { get; set; }
+    /// <summary>For a year's reports sent to the accountant.</summary>
+    public DateOnly? YearEnd { get; set; }
     /// <summary>Set when this was a late-payment reminder: which one, in days late.</summary>
     public int? ReminderDays { get; set; }
     /// <summary>Which version of the document was attached.</summary>

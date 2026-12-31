@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { api, unwrap } from '../api/client'
 import { EmailDialog, EmailHistory } from '../components/email'
+import { MoreMenu } from '../components/more'
+import { PdfDialog } from '../components/pdf'
 import { ReminderDialog } from '../components/reminder'
 import { useClosedPeriod } from '../components/override'
 import { RefundDialog } from '../components/refund'
 import { StatusBadge } from '../components/status'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { VoidDialog } from '../components/void'
-import { formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
+import { daysBetween, formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
 import { describePayment, paymentsQuery } from '../payments'
 import { saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
 
@@ -17,6 +19,7 @@ const quantity = (n: number) => n.toLocaleString('en-US', { maximumFractionDigit
 /** Something that can be put toward an invoice, or an invoice a credit can be used on. */
 interface Usable { id: number; name: string; date: string; balance: number; isPayment: boolean }
 
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 const latest = (...dates: string[]) => dates.reduce((a, b) => (a > b ? a : b))
 
 export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
@@ -29,6 +32,8 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const [refunding, setRefunding] = useState(false)
   const [emailing, setEmailing] = useState(false)
   const [reminding, setReminding] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const navigate = useNavigate()
   const [sentTo, setSentTo] = useState('')
   const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
   const sent = useMutation({
@@ -50,6 +55,11 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const s = sale.data
   const isVoid = s.status === 'Void'
   const extras = s.sentAt || isVoid ? [] : unbilled.data?.find((w) => w.customerId === s.customerId)?.extras.filter((x) => x.isOver && s.lines.some((l) => l.projectId === x.projectId)) ?? []
+  const owed = invoice && !isVoid && s.balance > 0
+  const late = daysBetween(s.dueDate, today())
+  // The one thing to do next: send it, then wait to be paid.
+  const emailFirst = !isVoid && (invoice ? !s.sentAt && owed : s.balance > 0)
+  const email = () => { setSentTo(''); setEmailing(true) }
   const refunded = s.applied.some((a) => a.otherType === 'Refund')
 
   return (
@@ -59,16 +69,18 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
         <h1 className="text-2xl font-semibold">{k.title} {s.number}</h1>
         <StatusBadge status={s.status} />
         <div className="ml-auto flex flex-wrap gap-2">
-          {!isVoid && <>
-            {invoice && <Button disabled={sent.isPending} onClick={() => sent.mutate(!s.sentAt)}>{s.sentAt ? 'Mark as not sent' : 'Mark as sent'}</Button>}
-            <Button disabled={refunded} title={refunded ? 'Void its refund first' : undefined} onClick={() => setVoiding(true)}>Void</Button>
-            <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>
-          </>}
-          <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
-          {!invoice && !isVoid && s.balance > 0 && <Button onClick={() => setRefunding(true)}>Refund</Button>}
-          {invoice && s.balance > 0 && <Link to="/invoices/$id/pay" params={{ id: String(id) }}><Button>Receive payment</Button></Link>}
-          {invoice && !isVoid && s.balance > 0 && s.sentAt && s.dueDate < today() && <Button onClick={() => { setSentTo(''); setReminding(true) }}>Send reminder</Button>}
-          {!isVoid && <Button variant="primary" onClick={() => { setSentTo(''); setEmailing(true) }}>Email</Button>}
+          <MoreMenu items={[
+            !isVoid && !emailFirst && { label: s.sentAt ? 'Email it again' : 'Email it', run: email },
+            { label: 'Download PDF', download: `${k.api}/${id}/pdf` },
+            invoice && !isVoid && { label: s.sentAt ? 'Mark as not sent' : 'Mark as sent', disabled: sent.isPending, run: () => sent.mutate(!s.sentAt) },
+            !invoice && !isVoid && s.balance > 0 && { label: 'Refund', run: () => setRefunding(true) },
+            !isVoid && { label: 'Void', disabled: refunded, why: refunded ? 'Void its refund first' : undefined, run: () => setVoiding(true) },
+          ]} />
+          <Button onClick={() => setPreviewing(true)}>Preview PDF</Button>
+          {!isVoid && <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>}
+          {owed && s.sentAt && late > 0 && <Button onClick={() => { setSentTo(''); setReminding(true) }}>Send reminder</Button>}
+          {owed && <Button variant={emailFirst ? 'secondary' : 'primary'} onClick={() => void navigate({ to: '/invoices/$id/pay', params: { id: String(id) } })}>Receive payment</Button>}
+          {emailFirst && <Button variant="primary" onClick={email}>Email</Button>}
         </div>
       </header>
       <ErrorNote error={sent.error} />
@@ -81,6 +93,16 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           {invoice ? `${s.customerName} has unused credit you can put toward this invoice.` : `${s.customerName} has an unpaid invoice you can use this credit on.`}{' '}
           <button type="button" className="font-semibold underline" onClick={() => setApplying(true)}>Apply credit</button>
         </SuccessNote>
+      )}
+
+      {!isVoid && (
+        <section className="card flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-label="Where it stands">
+          <p className="text-2xl font-semibold tabular-nums">{s.balance > 0 ? formatMoney(s.balance) : invoice ? 'Paid in full' : 'All used'}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {s.balance > 0 ? <>{invoice ? `still owed by ${s.customerName}` : `credit left for ${s.customerName}`}{s.balance !== s.total && `, of ${formatMoney(s.total)}`}</> : formatMoney(s.total)}
+          </p>
+          {owed && <p className={`ml-auto text-sm font-medium ${late > 0 ? 'text-red-700 dark:text-red-300' : ''}`}>{late > 0 ? `${days(late)} late.  It was due ${formatDate(s.dueDate)}.` : late === 0 ? 'Due today' : `Due ${formatDate(s.dueDate)}, in ${days(-late)}`}</p>}
+        </section>
       )}
 
       <article className={`card space-y-5 ${isVoid ? 'opacity-60' : ''}`}>
@@ -135,6 +157,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
 
       <EmailHistory kind={kind} id={id} />
 
+      {previewing && <PdfDialog title={`${k.title} ${s.number}`} url={`${k.api}/${id}/pdf?show=true`} download={`${k.api}/${id}/pdf`} onClose={() => setPreviewing(false)} />}
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
       {reminding && <ReminderDialog id={id} number={s.number} onClose={() => setReminding(false)} onSent={(to) => { setReminding(false); setSentTo(to) }} />}
       {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>

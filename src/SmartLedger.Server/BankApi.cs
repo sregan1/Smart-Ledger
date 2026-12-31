@@ -11,7 +11,10 @@ public record BankAccountInfo(int Id, string Name, bool IsCard, decimal BookBala
 public record UndoRequest(string? OverrideReason = null);
 public record AcceptRequest(IReadOnlyList<int> LineIds);
 public record AcceptResult(int Done, IReadOnlyList<string> Problems);
-public record BankRuleInfo(int Id, string Text, bool MoneyIn, int? VendorId, string? VendorName, int AccountId, string AccountName);
+public record BankRuleInfo(int Id, string Text, bool MoneyIn, int? VendorId, string? VendorName, int AccountId, string AccountName, bool IsAutomatic);
+public record AutomaticUpdate(bool Automatic);
+/// <param name="Others">Other lines an automatic rule added at the same time.</param>
+public record SortResult(int Others);
 
 public static class BankApi
 {
@@ -43,14 +46,15 @@ public static class BankApi
             return new AcceptResult(done, problems);
         });
         bank.MapPost("/lines/{id:int}/match", async (int id, MatchRequest input, BankService service, ClaimsPrincipal user) => { await service.MatchAsync(id, input.TransactionId, Name(user)); return TypedResults.NoContent(); });
-        bank.MapPost("/lines/{id:int}/add", async (int id, AddCategoryRequest input, BankService service, ClaimsPrincipal user) => { await service.AddAsync(id, input, Name(user)); return TypedResults.NoContent(); });
+        bank.MapPost("/lines/{id:int}/add", async (int id, AddCategoryRequest input, BankService service, ClaimsPrincipal user) => new SortResult(await service.AddAsync(id, input, Name(user))));
         bank.MapPost("/lines/{id:int}/payment", async (int id, AddPaymentRequest input, BankService service, ClaimsPrincipal user) => { await service.AddPaymentAsync(id, input, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/transfer", async (int id, AddTransferRequest input, BankService service, ClaimsPrincipal user) => { await service.AddTransferAsync(id, input, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/exclude", async (int id, BankService service, ClaimsPrincipal user) => { await service.ExcludeAsync(id, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/undo", async (int id, UndoRequest input, BankService service, ClaimsPrincipal user) => { await service.UndoAsync(id, Name(user), input.OverrideReason); return TypedResults.NoContent(); });
 
         bank.MapGet("/rules", async (LedgerDb db) => await db.BankRules.OrderBy(r => r.Text)
-            .Select(r => new BankRuleInfo(r.Id, r.Text, r.MoneyIn, r.VendorId, r.Vendor == null ? null : r.Vendor.Name, r.AccountId, r.Account.Name)).ToListAsync());
+            .Select(r => new BankRuleInfo(r.Id, r.Text, r.MoneyIn, r.VendorId, r.Vendor == null ? null : r.Vendor.Name, r.AccountId, r.Account.Name, r.IsAutomatic)).ToListAsync());
+        bank.MapPut("/rules/{id:int}/automatic", async (int id, AutomaticUpdate input, BankService service, ClaimsPrincipal user) => new SortResult(await service.SetAutomaticAsync(id, input.Automatic, Name(user))));
         bank.MapDelete("/rules/{id:int}", async (int id, BankService service, ClaimsPrincipal user) => { await service.DeleteRuleAsync(id, Name(user)); return TypedResults.NoContent(); });
     }
 

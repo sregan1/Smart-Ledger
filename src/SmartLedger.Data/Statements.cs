@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -21,7 +21,7 @@ public record ReportColumn(string Label, ReportValueKind Kind = ReportValueKind.
 public enum ReportRowKind { Section, Line, Detail, Subtotal, Total }
 /// <param name="Texts">One for each text column.</param>
 /// <param name="Values">One for each value column.  Empty means nothing to show, which isn't the same as zero.</param>
-public record ReportRow(ReportRowKind Kind, int Level, IReadOnlyList<string> Texts, IReadOnlyList<decimal?> Values, int? AccountId = null, int? TransactionId = null, TransactionType? TransactionType = null);
+public record ReportRow(ReportRowKind Kind, int Level, IReadOnlyList<string> Texts, IReadOnlyList<decimal?> Values, int? AccountId = null, int? TransactionId = null, TransactionType? TransactionType = null, int? ProjectId = null);
 
 /// <summary>One shape for every report, so the screen, PDF, and spreadsheet always show the same figures.</summary>
 public record Report(ReportKind Kind, string Title, string Company, string Period, string Basis, bool CashBasis, IReadOnlyList<string> TextColumns, IReadOnlyList<ReportColumn> Columns, IReadOnlyList<ReportRow> Rows, string FileName);
@@ -39,6 +39,7 @@ public partial class ReportService
         if (options.To.Year is < 1980 or > 2200 || options.From?.Year is < 1980 or > 2200) throw new LedgerException("Check the report's dates.");
         var from = options.From ?? FiscalYearStart(options.To, company.FiscalYearStartMonth);
         if (from > options.To) throw new LedgerException("The first date is after the last.  Switch them around.");
+        if (kind == ReportKind.Budget) { (from, var last) = WholeMonths(from, options.To); options = options with { To = last }; }
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
         var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates;
         var cash = !work && kind != ReportKind.Aging && (options.CashBasis ?? company.CashBasis);
@@ -48,7 +49,7 @@ public partial class ReportService
         {
             ReportKind.ProfitAndLoss => await ProfitAndLossAsync(setup, from, options),
             ReportKind.BalanceSheet => await BalanceSheetAsync(setup, options),
-            ReportKind.TrialBalance => await TrialBalanceReportAsync(setup, options.To),
+            ReportKind.TrialBalance => await TrialBalanceReportAsync(setup, options.To, options.Detail),
             ReportKind.GeneralLedger => await GeneralLedgerAsync(setup, from, options.To, options.AccountId),
             ReportKind.Aging => await AgingAsync(options.To, options.Detail),
             ReportKind.IncomeByCustomer => await ByNameAsync(setup, from, options, AccountClass.Income),
@@ -56,11 +57,15 @@ public partial class ReportService
             ReportKind.TimeByProject => await TimeByProjectAsync(from, options.To, options.Detail),
             ReportKind.UnbilledWork => await UnbilledWorkAsync(options.To, options.Detail),
             ReportKind.Estimates => await EstimatesAsync(from, options.To, DateOnly.FromDateTime(DateTime.Today)),
+            ReportKind.ProjectProfit => await ProjectProfitAsync(setup, from, options.To, options.Detail),
+            ReportKind.CashFlow => await CashFlowAsync(setup, from, options),
+            ReportKind.Budget => await BudgetAsync(setup, from, options.To),
+            ReportKind.TaxSummary => await TaxSummaryAsync(setup, from, options),
             _ => throw new LedgerException("Choose a report."),
         };
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnbilledWork;
-        return new(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : cash ? "Cash basis" : "Accrual basis", cash,
-            texts, columns, rows, $"{title.Replace("&", "and")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}");
+        return new(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
+            texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}");
     }
 
     private record Built(string Title, IReadOnlyList<string> Texts, IReadOnlyList<ReportColumn> Columns, List<ReportRow> Rows);
@@ -147,12 +152,34 @@ public partial class ReportService
         return new("Balance Sheet", [""], table.Columns, assets.Concat(owed).Concat(equity).All(v => v == 0) && table.Rows.Count == 4 ? [] : table.Rows);
     }
 
-    private async Task<Built> TrialBalanceReportAsync(Setup setup, DateOnly asOf)
+    private async Task<Built> TrialBalanceReportAsync(Setup setup, DateOnly asOf, bool adjusted)
     {
         var tb = await TrialBalanceAsync(asOf, setup.Cash);
+        if (adjusted) return await AdjustedTrialBalanceAsync(setup, tb);
         var rows = tb.Rows.Select(r => new ReportRow(ReportRowKind.Line, 0, [$"{r.Number} {r.Name}".Trim()], [r.Debit == 0 ? null : r.Debit, r.Credit == 0 ? null : r.Credit], r.AccountId)).ToList();
         if (rows.Count > 0) rows.Add(new(ReportRowKind.Total, 0, ["Total"], [tb.TotalDebit, tb.TotalCredit]));
         return new("Trial Balance", ["Account"], [new("Debit", From: tb.YearStart, To: asOf), new("Credit", From: tb.YearStart, To: asOf)], rows);
+    }
+
+    /// <summary>The balances before your accountant's year-end corrections, the corrections, and the balances after.</summary>
+    private async Task<Built> AdjustedTrialBalanceAsync(Setup setup, TrialBalance tb)
+    {
+        var after = tb.Rows.ToDictionary(r => r.AccountId, r => Money.ToCents(r.Debit) - Money.ToCents(r.Credit));
+        var changes = await SumAsync(db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.IsAdjusting && l.Transaction.Date >= tb.YearStart && l.Transaction.Date <= tb.AsOf));
+        static decimal?[] Sides(long cents) => [cents > 0 ? Money.FromCents(cents) : null, cents < 0 ? Money.FromCents(-cents) : null];
+        var rows = new List<ReportRow>();
+        var totals = new decimal[6];
+        foreach (var a in setup.Accounts.OrderBy(a => a.Type))
+        {
+            var (end, change) = (after.GetValueOrDefault(a.Id), changes.GetValueOrDefault(a.Id));
+            if (end == 0 && change == 0) continue;
+            decimal?[] values = [.. Sides(end - change), .. Sides(change), .. Sides(end)];
+            for (var i = 0; i < totals.Length; i++) totals[i] += values[i] ?? 0;
+            rows.Add(new(ReportRowKind.Line, 0, [$"{a.Number} {a.Name}".Trim()], values, a.Id));
+        }
+        if (rows.Count > 0) rows.Add(new(ReportRowKind.Total, 0, ["Total"], [.. totals.Select(t => (decimal?)t)]));
+        ReportColumn After(string label) => new(label, From: tb.YearStart, To: tb.AsOf);
+        return new("Trial Balance with Adjustments", ["Account"], [new("Debit before"), new("Credit before"), new("Adjusting debit"), new("Adjusting credit"), After("Debit after"), After("Credit after")], rows);
     }
 
     /// <summary>Every entry behind every balance.  Amounts are in the account's own direction, so a purchase raises an expense and a payment lowers the bank.</summary>

@@ -3,8 +3,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
+import { EmailDialog } from '../components/email'
 import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
+import { PdfDialog } from '../components/pdf'
 import { ProjectSelect } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
@@ -13,15 +15,13 @@ import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
 import { formatTime } from '../time'
 import { accountsQuery, companyQuery, customersQuery, servicesQuery, termsQuery } from '../queries'
-import { docCalls, docKinds, saleCalls, everyText, type DocKind, type Editable, type Repeat, type SalesInput } from '../sales'
+import { billToFor, docCalls, docKinds, saleCalls, everyText, previewPdf, usualIncome, type SaleStart, type DocKind, type Editable, type MailKind, type Repeat, type SalesInput } from '../sales'
+import { CustomerForm } from './customers'
 
 type Customer = Schemas['CustomerInfo']
 
-/** Lines worked out somewhere else, to be checked here before saving. */
-export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string }
-
 /** Loads everything the form starts from, so it never opens half filled in. */
-export function SaleEditor({ kind, id, start, onBack }: { kind: DocKind; id?: number; start?: SaleStart; onBack?: () => void }) {
+export function SaleEditor({ kind, id, start, onBack, onSaved }: { kind: DocKind; id?: number; start?: SaleStart; onBack?: () => void; onSaved?: () => void }) {
   const customers = useQuery(customersQuery)
   const company = useQuery(companyQuery)
   const accounts = useQuery(accountsQuery)
@@ -32,7 +32,7 @@ export function SaleEditor({ kind, id, start, onBack }: { kind: DocKind; id?: nu
   const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? projects.error ?? sale.error
   if (error) return <ErrorNote error={error} />
   if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || !projects.data || (id !== undefined && !sale.data)) return <Loading />
-  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} start={start} onBack={onBack} />
+  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} start={start} onBack={onBack} onSaved={onSaved} />
 }
 
 interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; isFee: boolean; timeIds: number[]; costIds: number[]; estimateLine: number | null }
@@ -45,16 +45,9 @@ const toLine = (l: Schemas['SalesLineInput']): Line => ({
 
 const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-/** Name and address for the invoice, without repeating the name if the address already starts with it. */
-function billToFor(c: Customer) {
-  const name = c.companyName || c.name
-  const first = c.billingAddress.split('\n')[0].trim().toLowerCase()
-  return (first === name.toLowerCase() || first === c.name.toLowerCase() ? [c.billingAddress] : [name, c.billingAddress]).filter(Boolean).join('\n')
-}
-
-function Form({ kind, sale, customers, company, accounts, services, terms, projects, start, onBack }: {
+function Form({ kind, sale, customers, company, accounts, services, terms, projects, start, onBack, onSaved }: {
   kind: DocKind; sale?: Editable; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
-  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]; start?: SaleStart; onBack?: () => void
+  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]; start?: SaleStart; onBack?: () => void; onSaved?: () => void
 }) {
   const k = docKinds[kind]
   const recurring = kind === 'Recurring'
@@ -68,13 +61,13 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const unbilled = useQuery({ queryKey: ['unbilled'], queryFn: () => unwrap(api.GET('/api/unbilled')), enabled: kind === 'Invoice' && !start })
 
   const income = accounts.filter((a) => a.type === 'Income' || a.type === 'OtherIncome')
-  const usualAccount = (income.find((a) => a.isActive && a.name === 'Consulting Income') ?? income.find((a) => a.isActive))?.id ?? 0
+  const usualAccount = usualIncome(accounts)
   const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, ...noWork })
 
   const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
     ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
-    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: today(), dueDate: addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(start?.taxPercent ?? company.salesTaxPercent) })
+    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: start?.date ?? today(), dueDate: start?.dueDate ?? addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: start?.termName ?? starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(start?.taxPercent ?? company.salesTaxPercent) })
   const [lines, setLines] = useState<Line[]>(() => sale ?? start
     ? (sale ?? start)!.lines.map(toLine)
     : [blank()])
@@ -85,6 +78,10 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const [version] = useState(sale?.version ?? 0)
   const [showTax, setShowTax] = useState(form.tax !== '0' || lines.some((l) => l.taxable))
   const dirty = useRef(!!start)
+  const [adding, setAdding] = useState(false)
+  const [addressOpen, setAddressOpen] = useState(false)
+  const [openLines, setOpenLines] = useState<number[]>([])
+  const [emailing, setEmailing] = useState<number | null>(null)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm(`Leave without saving this ${k.name}?`), enableBeforeUnload: () => dirty.current })
 
   // Lines nobody has filled in are ignored.
@@ -114,16 +111,19 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
     if (!readable) throw new Error('A quantity, rate, or tax rate is blank or isn\'t a number.  Use digits, such as 1.5 or 185.00.')
   }
   const preview = useMutation({ mutationFn: async () => { check(); return saleCalls[kind as 'Invoice' | 'CreditMemo'].preview(body(null)) } })
+  const pdf = useMutation({ mutationFn: async () => { check(); return previewPdf[kind as MailKind](body(null), sale?.id) } })
+  const show = (id: number) => void navigate({ to: k.view, params: { id: String(id) } })
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (thenEmail: boolean) => {
       check()
       let saved: Editable | undefined
       await closed.run(
         async (reason) => { saved = sale ? await docCalls[kind].update(sale.id, body(reason), repeat) : await docCalls[kind].create(body(reason), repeat) },
         () => {
           dirty.current = false
+          onSaved?.()
           void client.invalidateQueries()
-          void navigate({ to: k.view, params: { id: String(saved!.id) } })
+          if (thenEmail) setEmailing(saved!.id); else show(saved!.id)
         },
       )
     },
@@ -134,18 +134,17 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
     onSuccess: (more, x) => { const extra = more.map(toLine); touched(); setLines([...lines, ...extra]); if (extra[0]) setAdded({ ...added, [`${x.projectId} ${x.month}`]: extra[0].key }) },
   })
   // Any change makes an earlier preview or error out of date.
-  const touched = () => { dirty.current = true; preview.reset(); save.reset() }
+  const touched = () => { dirty.current = true; preview.reset(); pdf.reset(); save.reset() }
   const change = (patch: Partial<typeof form>) => { touched(); setForm({ ...form, ...patch }) }
   const changeLine = (key: number, patch: Partial<Line>) => { touched(); setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l))) }
   const dueFrom = (date: string, termName: string) => { const t = terms.find((x) => x.name === termName); return t && date ? addDays(date, t.dueDays) : form.dueDate }
 
-  const pickCustomer = (id: number) => {
-    const c = customers.find((x) => x.id === id)
+  const pickCustomer = (c: Customer | undefined) => {
     setEstimateId(null)
     if (!c) { change({ customerId: 0 }); setLines(lines.map((l) => ({ ...l, ...noWork }))); return }
     const termName = c.termName ?? ''
     setLines(lines.map((l) => ({ ...l, ...noWork })))
-    change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName && !estimate ? dueFrom(form.date, termName) : form.dueDate })
+    change({ customerId: c.id, billTo: billToFor(c), termName, dueDate: termName && !estimate ? dueFrom(form.date, termName) : form.dueDate })
   }
   const pickService = (key: number, id: number) => {
     const s = services.find((x) => x.id === id)
@@ -161,6 +160,14 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   // Hours past a retainer's limit, once the month is over, belong on its next invoice.
   const extras = sale && mine ? mine.extras.filter((x) => x.isOver && !lines.some((l) => l.key === added[`${x.projectId} ${x.month}`])) : []
   const hasProjects = projects.some((p) => p.customerId === form.customerId)
+  const toLabel = estimate ? 'Prepared for' : invoice ? 'Bill to' : 'Credit to'
+  const quiet = 'text-slate-600 dark:text-slate-400'
+  /** A line's less used choices, in a few words. */
+  const optionsOf = (l: Line) => [
+    `Counts as ${accounts.find((a) => a.id === l.accountId)?.name ?? 'nothing yet'}`,
+    hasProjects && !estimate && (l.projectId ? `for ${projects.find((p) => p.id === l.projectId)?.name}` : 'for no project'),
+    showTax && (l.taxable ? 'with sales tax' : 'without sales tax'),
+  ].filter(Boolean).join(', ') + '.'
   const locked = (sale?.applied.length ?? 0) > 0
   const customerChoices = customers.filter((c) => c.isActive || c.id === sale?.customerId)
 
@@ -168,18 +175,20 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
     <>
       <PageHeader title={sale ? `Edit ${k.name} ${sale.number}` : `New ${k.name}`} help={recurring ? pageHelp.recurring : estimate ? pageHelp.estimates : invoice ? pageHelp.invoices : pageHelp.creditMemos}
         plain={recurring ? 'What to bill, who to, and how often.' : estimate ? 'What you\'re offering, and for how much.' : invoice ? 'Who to bill, and for what.' : 'Who gets the credit, and why.'} />
-      {customers.length === 0 && <p className="card text-sm">You need a customer first.  <Link className="font-medium underline" to="/customers" search={{ new: true }}>Add a customer</Link></p>}
       {waiting && waiting.total > 0 && <SuccessNote>{waiting.customerName} has {formatMoney(waiting.total)} of work waiting to be billed.{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: waiting.customerId }}>Bill it instead</Link></SuccessNote>}
       {extras.map((x) => <SuccessNote key={`${x.projectId} ${x.month}`}>{x.projectName} went {formatTime(x.extraMinutes)} past its included hours in {monthName(x.month)}, worth {formatMoney(x.amount)}.{' '}<button type="button" className="font-semibold underline" disabled={addExtra.isPending} onClick={() => addExtra.mutate(x)}>Add it to this invoice</button></SuccessNote>)}
       <ErrorNote error={addExtra.error} />
-      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(false) }}>
         <section className="card grid gap-4 sm:grid-cols-2" aria-label="Details">
           <Field label="Customer" hint={locked ? "Can't change while payments or credits are applied." : undefined}>
             {(id) => (
-              <select id={id} className="input" required disabled={locked} value={form.customerId || ''} onChange={(e) => pickCustomer(Number(e.target.value))}>
-                <option value="">Choose a customer</option>
-                {customerChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <div className="flex gap-2">
+                <select id={id} className="input min-w-0" required disabled={locked} value={form.customerId || ''} onChange={(e) => pickCustomer(customers.find((c) => c.id === Number(e.target.value)))}>
+                  <option value="">{customers.length === 0 ? 'Add your first customer' : 'Choose a customer'}</option>
+                  {customerChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                {!locked && <Button aria-label="Add a customer" onClick={() => setAdding(true)}>Add</Button>}
+              </div>
             )}
           </Field>
           <Field label={recurring ? 'Name' : 'Number'} hint={recurring ? 'Only you see this, such as "Globex support."' : sale ? undefined : 'Leave blank to use the next number.'}>
@@ -202,9 +211,11 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
           </div>}
           {estimate && <Field label="Good through" hint="The last day you'll honor this price.">{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value })} />}</Field>}
           <div className="sm:col-span-2">
-            <Field label={estimate ? 'Prepared for' : invoice ? 'Bill to' : 'Credit to'} hint="Filled in from the customer.  Changes here affect only this document.">
-              {(id) => <textarea id={id} className="input" rows={4} value={form.billTo} onChange={(e) => change({ billTo: e.target.value })} />}
-            </Field>
+            {addressOpen
+              ? <Field label={toLabel} hint="Filled in from the customer.  Changes here affect only this document.">
+                  {(id) => <textarea id={id} className="input" rows={4} autoFocus value={form.billTo} onChange={(e) => change({ billTo: e.target.value })} />}
+                </Field>
+              : <p className="text-sm"><span className={quiet}>{toLabel}:</span> {form.billTo.trim().split(/\n+/).join(', ') || 'no address yet'}{' '}<button type="button" className="font-medium underline underline-offset-2" aria-label="Change address" onClick={() => setAddressOpen(true)}>Change</button></p>}
           </div>
         </section>
 
@@ -229,18 +240,18 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
                 <div className="text-right text-xs font-medium">Amount<div className={`mt-1 py-2 text-sm tabular-nums ${totals.isPlaceholderData ? 'opacity-50' : ''}`}>{amountOf(l.key) || '—'}</div></div>
                 <Button variant="ghost" className="justify-self-end" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => { touched(); setLines(lines.filter((x) => x.key !== l.key)) }}><Trash2 size={15} /></Button>
               </div>
-              <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
-                <label className="text-xs font-medium">Description<textarea className="input mt-1" rows={2} value={l.description} onChange={(e) => changeLine(l.key, { description: e.target.value })} /></label>
-                <div className="space-y-2">
+              <label className="block text-xs font-medium">Description<textarea className="input mt-1" rows={2} value={l.description} onChange={(e) => changeLine(l.key, { description: e.target.value })} /></label>
+              {!openLines.includes(l.key)
+                ? <p className="text-xs text-slate-600 dark:text-slate-400">{optionsOf(l)}{' '}<button type="button" className="font-medium underline underline-offset-2" aria-label={`Change options for line ${i + 1}`} onClick={() => setOpenLines([...openLines, l.key])}>Change</button></p>
+                : <div className="grid gap-2 sm:grid-cols-3 sm:items-end">
                   <label className="block text-xs font-medium">Counts as
                     <select className="input mt-1" value={l.accountId} onChange={(e) => changeLine(l.key, { accountId: Number(e.target.value) })}>
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
                   {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId, isFee: isFixed(projectId) })} /></label>}
-                  {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
-                </div>
-              </div>
+                  {showTax && <label className="flex items-center gap-2 py-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
+                </div>}
               {l.estimateLine !== null && <p className="text-xs text-slate-600 dark:text-slate-400">Part of the estimate.  To charge for something extra, add a separate line.</p>}
               {isFixed(l.projectId) && !hasWork(l) && <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400"><input type="checkbox" checked={l.isFee} onChange={(e) => changeLine(l.key, { isFee: e.target.checked })} /> Part of this project's fixed fee<Tip>Untick this for extra work outside the agreed price.</Tip></label>}
               {hasWork(l) && <p className="text-xs text-slate-600 dark:text-slate-400">{`Bills for ${[l.timeIds.length && `${l.timeIds.length} time ${l.timeIds.length === 1 ? 'entry' : 'entries'}`, l.costIds.length && `${l.costIds.length} ${l.costIds.length === 1 ? 'cost' : 'costs'}`].filter(Boolean).join(' and ')}.`}  Remove this line to put it back under Unbilled work.</p>}
@@ -274,16 +285,21 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
         {preview.data && <EffectPreview lines={preview.data} note={invoice
           ? "On cash-basis reports, this income doesn't count until you're paid."
           : "On cash-basis reports, a credit changes your income only once it's applied to an invoice."} />}
-        <ErrorNote error={preview.error ?? save.error} />
+        <ErrorNote error={preview.error ?? pdf.error ?? save.error} />
         <div className="flex flex-wrap justify-end gap-2">
           {estimate || recurring ? <p className="mr-auto self-center text-sm text-slate-600 dark:text-slate-400">{recurring ? 'Each invoice waits for you to check.  None is ever emailed by itself.' : 'Saving an estimate never changes your books.'}</p>
             : <Button className="mr-auto" onClick={() => preview.mutate()} disabled={preview.isPending}>What will this do?</Button>}
           {onBack && <Button onClick={() => { if (window.confirm('Go back and lose any changes made here?')) { dirty.current = false; onBack() } }}>Back</Button>}
           {!onBack && <Button onClick={() => void navigate(sale ? { to: k.view, params: { id: String(sale.id) } } : { to: k.list })}>Cancel</Button>}
+          {!recurring && <Button onClick={() => pdf.mutate()} disabled={pdf.isPending}>Preview PDF</Button>}
+          {!recurring && <Button onClick={(e) => { if (e.currentTarget.form!.reportValidity()) save.mutate(true) }} disabled={save.isPending}>Save and email</Button>}
           <Button type="submit" variant="primary" disabled={save.isPending}>Save {k.name}</Button>
         </div>
       </form>
       {closed.dialog}
+      {adding && <CustomerForm customer={null} onClose={() => setAdding(false)} onSaved={pickCustomer} />}
+      {pdf.data && <PdfDialog title={`Preview of the ${k.name}`} url={pdf.data.url} note="Nothing is saved yet." onClose={() => pdf.reset()}><Button variant="primary" onClick={() => pdf.reset()}>Keep editing</Button></PdfDialog>}
+      {emailing !== null && <EmailDialog kind={kind as MailKind} id={emailing} onClose={() => show(emailing)} onSent={() => show(emailing)} />}
     </>
   )
 }

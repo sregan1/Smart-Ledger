@@ -29,7 +29,9 @@ public sealed class TestBooks : IAsyncDisposable
         // Moved into place whole, because other test runs may be looking for it.
         var temporary = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.tmp");
         await File.WriteAllBytesAsync(temporary, bytes);
-        File.Move(temporary, saved, overwrite: true);
+        try { File.Move(temporary, saved, overwrite: true); }
+        // Another run got there first and is reading it.  Its copy is just as good.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException && File.Exists(saved)) { File.Delete(temporary); }
         return bytes;
     });
     public static async Task CopyBlankAsync(string file) => await File.WriteAllBytesAsync(file, await Blank.Value);
@@ -53,7 +55,7 @@ public sealed class TestBooks : IAsyncDisposable
         await books.Backups.PrepareBooksAsync();
         await using var db = books.Open();
         db.Company.Add(new CompanySettings { Name = "Test", BooksBegin = new(2026, 1, 1), FiscalYearStartMonth = fiscalYearStartMonth });
-        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role }));
+        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, TaxLine = t.Tax }));
         await db.SaveChangesAsync();
         books.accounts = await db.Accounts.ToDictionaryAsync(a => a.Name, a => a.Id);
         return books;

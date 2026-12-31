@@ -10,7 +10,7 @@ This version covers your invoices, payments, deposits, credit memos, expenses, t
 
 That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it from the Start menu, or go to http://localhost:5185.  It works only from this computer.
 
-**To update**, download and open the newer installer.  Your books are backed up first if the new version changes how they're stored.
+**To update or reinstall**, go to **Settings**, then **Version and updates**, and choose **Get the latest installer**.  Open the file and approve the Windows prompt.  You don't need to remove the old version first.  Only the program is replaced: your books, attached files, settings, and backups stay where they are.  Your books are backed up first if the new version changes how they're stored.
 
 **To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
 
@@ -52,11 +52,48 @@ Moving from QuickBooks?  Once your old year is final, open **Settings**, then **
 
 Until then, you can already record new transactions.  Reconcile only after the starting balances are in.
 
+## Bring in QuickBooks history
+
+Optional.  Older invoices and expenses let you look back, compare years, start a budget from last year, and collect what's still unpaid.  Open **Settings**, then **Bring in QuickBooks history**.
+
+1. In QuickBooks Desktop, choose **Reports**, **Accountant & Taxes**, then **Journal**.  Set **Dates** to **All**, then choose **Excel**, **Create New Worksheet**, and save it as a CSV file.
+2. Tick what you want: **Invoices and customer payments**, **Expenses**, or **Other income and costs**, such as payroll and journal entries.
+3. Choose the file, and check where each QuickBooks account goes.  Leave out loans, owner draws, and equipment.
+4. Look over the preview.  It gives a reason for everything left out, and compares what each customer owed with QuickBooks.
+5. Choose **Import**, then compare each year's profit with the QuickBooks **Profit & Loss** on the **Cash** basis.
+
+Good to know:
+
+- **Bank and card ledgers never come in,** and neither do deposits, transfers, or card payments.  Your starting balances already cover them, and importing doesn't change those balances.
+- **Do this instead of typing in unpaid invoices** under Starting balances.  One you've already typed in isn't doubled.
+- **Payments:** QuickBooks doesn't say which invoice each one paid, so Smart Ledger works it out, and marks any that could go more than one way.  Each customer's total is right either way.
+- **Bills** count on the day you paid them.  Ones you hadn't paid are left out, so record them when you pay.
+- **Import again** any time before you stop using QuickBooks.  Only what's new comes in.
+- **Take it out** at the bottom of the page removes a whole import.  A backup is made first.
+- Your books must begin on the first day of a fiscal year.  For taxes on the older years, use QuickBooks' own reports.
+
+*Example:* you paid $900 rent from your bank in March, before these books began.  The $900 shows in last year's rent.  Your bank balance here stays the same, because your starting balance already had that $900 taken out.
+
 ## Home and the month-end checklist
 
 **Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.
 
 Once a month, open **Month-end checklist** and work from the top: bill finished work, review bank lines, record deposits, reconcile, fix anything uncategorized, and read your Profit & Loss.  Then **Lock** the month so it can't change by accident.
+
+## Walk me through it
+
+For common jobs, choose one of the buttons under **Walk me through it** on Home, or **New**, then **Walk me through it…**.  Each asks one question at a time, and shows what it will do before anything is saved.
+
+| Guide | What it does |
+|---|---|
+| **Bill a customer** | Finds work waiting to be billed, a fixed fee, or an accepted estimate, or lets you type it in.  Shows the finished invoice, then saves and emails it |
+| **I got paid** | Records a check, bank transfer, or other payment, and says which invoices it pays.  If the payment is already in a bank file you imported, it links the two |
+| **Sort my bank activity** | Brings in your bank's file, then shows one line at a time |
+| **Pay my credit card** | Records the payment as a transfer, so your purchases aren't counted twice |
+| **Close the month** | Lists what's left to do, compares the month with the one before, and locks it |
+| **Send my accountant the year** | Checks the year, puts the reports in one file to email or save, and locks it |
+
+You can leave partway through.  A bar at the top of the page takes you back, and your answers are kept until you finish, sign out, or close the tab.  The guides do the same thing as the regular forms, so use whichever you like.
 
 ## Customers and services
 
@@ -141,16 +178,18 @@ Once work is on an invoice, it's locked.  Remove the line, or void the invoice, 
 ## Invoices
 
 1. Choose **New**, then **Invoice**.
-2. Pick the customer.  Their address, terms, and due date fill in.
-3. Add a line for each thing you're billing.  Choosing a service fills in its rate.  For a discount, use a quantity of -1.
-4. Choose **What will this do?** to see the effect, then **Save invoice**.
-5. Choose **Email**, check the message, and **Send**.  Or choose **Download PDF**, send it yourself, and choose **Mark as sent**.
+2. Pick the customer, or choose **Add** for a new one.  Their address, terms, and due date fill in.
+3. Add a line for each thing you're billing.  Choosing a service fills in its rate.  For a discount, use a quantity of -1.  **Change** under a line opens its income category, project, and sales tax.
+4. Choose **Preview PDF** to see exactly what the customer will get, or **What will this do?** to see the effect on your books.  Neither one saves anything.
+5. Choose **Save and email**, check the message, and **Send**.  Or choose **Save invoice** and send it later.
+
+The invoice page starts with what's owed and when it's due.  The green button is the usual next step: **Email**, then **Receive payment**.  **More** has the rest: download the PDF, mark it as sent if you mailed it yourself, or void it.
 
 An invoice counts as soon as it's saved.  On cash-basis reports, its income waits until you're paid.
 
 Set your usual message and sales tax rate in **Settings**.
 
-To fix an invoice, choose **Edit**.  To cancel it, choose **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
+To fix an invoice, choose **Edit**.  To cancel it, choose **More**, then **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
 
 ## Recurring invoices
 
@@ -224,7 +263,7 @@ You can change the standard wording for invoices and credit memos on the same pa
 
 ### Giving money back
 
-1. Open the payment that was too much, or the credit memo, and choose **Refund**.
+1. Open the payment that was too much, or the credit memo, and choose **Refund**.  On a credit memo, it's under **More**.
 2. Enter the amount, how you paid it back, and the account it came from.
 3. Choose **What will this do?** to check it, then **Save refund**.
 
@@ -294,7 +333,26 @@ Instead of typing everything, bring in what your bank already knows.
 | A card payment, savings, or an owner's draw | **Between my own accounts** |
 | A duplicate | **Leave it out** |
 
-Tick **Suggest this next time** to make a rule.  Next month, that line needs only one click, and **Accept all** handles every suggestion at once.
+Paying someone new?  Choose **Add** beside **Paid to**.  They're chosen for you once you save.
+
+### Let it sort lines for you
+
+When you sort a line, choose what happens to others like it:
+
+- **Just this line.**
+- **Suggest this next time.**  Next month, that line needs only one click, and **Accept all** handles every suggestion at once.
+- **Add lines like this automatically.**  Lines like it that are waiting now, and in later imports, are added for you.  You're shown which ones before you save.
+
+Check the words it looks for.  They should name who was paid, such as "ZOOM.US."  Words that could be on any line, such as "POS PURCHASE," are refused.
+
+An automatic rule leaves a line for you when it:
+
+- may already be in your books, or may be a duplicate
+- may be a customer paying you, or checks you're waiting to deposit
+- is in a locked month
+- is one you undid before
+
+Lines it added are marked **Automatic** under **Done**.  **Undo** takes one back, and the rule won't add it again.  To turn a rule off, choose **Rules** at the top.
 
 Importing the same dates twice is safe; lines you already have are skipped.  If you switch between CSV and another format for the same dates, watch for the duplicate warning.  **Undo**, under **Done**, puts a line back to review.
 
@@ -351,12 +409,16 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 |---|---|
 | **Profit & Loss** | Did I make money? |
 | **Balance Sheet** | What do I have, and what do I owe? |
+| **Cash Flow** | I made a profit, so why isn't it in the bank? |
+| **Budget vs. Actual** | Am I spending what I planned? |
 | **Unpaid Invoices by Age** | Who owes me, and how late are they? |
 | **Income by Customer** | Where does my income come from? |
 | **Expenses by Vendor** | Who do I spend the most with? |
+| **Profit by Project** | Which customers and projects are worth it? |
 | **Time by Project** | Where did my hours go? |
 | **Unbilled Work** | What have I done and not billed? |
 | **Estimates** | What have I offered, and what came of it? |
+| **Tax Summary** | Where does each amount go on the tax return? |
 | **Trial Balance** | What's the balance of every account?  Accountants ask for this. |
 | **General Ledger** | What's every entry behind every balance? |
 
@@ -365,7 +427,54 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 - Choose any underlined number to see what it's made of, then open an entry to fix it.
 - Save any report as **PDF** or **Excel**.
 
-For your accountant at year end, send the Profit & Loss, Balance Sheet, and General Ledger for the year as Excel files.
+### Which work is worth it?
+
+**Profit by Project** lists income, costs, and profit for each customer and project, and what you made for each hour worked.  Use it to compare a fixed-fee job with an hourly one.
+
+- Choose **Everything so far** to judge a whole project.  A single month can mislead, because you may do the work in one month and get paid in another.
+- Costs count for a project when you choose that project on the expense.  Costs you marked to be billed to a customer count for that customer.
+- Your own pay and general costs, such as rent and software, are listed under **Not for a customer**.  The total is always the same as Profit & Loss.
+- Each project's own page also shows what it has earned so far, and what you'll make an hour once the rest is billed.
+
+### Why isn't my profit in the bank?
+
+**Cash Flow** starts with your profit and lists everything else that changed your cash: customers who haven't paid, card purchases you haven't paid off, equipment, loans, and money you took out.  The last line matches your bank accounts plus checks you haven't deposited.
+
+*Example:* your profit is $5,000.  You paid $2,000 more on the card than you charged, and took out $1,500.  Your cash went up by $1,500.
+
+## Budget
+
+Open **Budget** under **Your books**.
+
+1. Choose the year, then start from last year, last year plus a percent, or a blank budget.
+2. Type a total for the year, and it's spread evenly over 12 months.  Open a category to set each month, such as insurance you pay once.
+3. **Save budget**.
+
+**Budget vs. Actual** shows what's left in each category.  **Home** tells you when one goes over.  A budget never changes your books.
+
+## Taxes and your accountant
+
+**Tax Summary** arranges the year by line of Form 1120-S, the S corporation tax return.  It isn't a tax return or tax advice.
+
+- The standard categories already have a line.  To change one, open **Chart of accounts**, then **Tax lines**.
+- Officer wages, distributions, equipment, and loans from owners have their own section, because accountants always ask.
+- Meals are split in half, because usually only half can be deducted.
+- Anything not on a line yet is listed at the bottom.
+
+### Send your accountant the year
+
+Choose **New**, then **Walk me through it…**, then **Send my accountant the year**.  Home reminds you when a year ends.
+
+1. Choose the year, and finish anything on the checklist.
+2. Look over your Profit & Loss beside the year before.
+3. **Email it**, or **Save the file** and send it yourself.  It's one ZIP file with a PDF and an Excel copy of each report: Profit & Loss, Balance Sheet, Trial Balance, General Ledger, Tax Summary, and Unpaid Invoices by Age.
+4. Lock the year.
+
+The file holds your full financial records.  If your accountant has a secure upload page, use that instead of email.
+
+### When your accountant sends back changes
+
+Enter each change as a journal entry, and tick **This is a year-end adjustment from my accountant**.  If the year is locked, give a reason.  To see them apart from everything else, open **Trial Balance** and tick **Show adjusting entries separately**.  You can then send the year again.
 
 ## Backups
 

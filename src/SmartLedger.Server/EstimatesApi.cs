@@ -34,11 +34,13 @@ public static class EstimatesApi
         group.MapPut("/{id:int}/answer", async (int id, EstimateAnswerInput input, EstimateService service, LedgerDb db, ClaimsPrincipal user) => { await service.AnswerAsync(id, input.Version, input.Answer, input.Date, user.UserName()); return await LoadAsync(db, id); });
         group.MapPost("/{id:int}/project", async (int id, EstimateProject input, EstimateService service, ClaimsPrincipal user, ProjectService projects) => await projects.GetAsync(await service.MakeProjectAsync(id, input.Version, input.Project, Today, user.UserName())));
         group.MapPost("/{id:int}/draft", (int id, EstimateStage stage, EstimateService service) => service.DraftAsync(id, stage));
-        group.MapGet("/{id:int}/pdf", async (int id, LedgerDb db) =>
+        group.MapGet("/{id:int}/pdf", async (int id, LedgerDb db, HttpContext http, bool show = false) =>
         {
             var estimate = await DocumentAsync(db, id);
-            return Results.File(await PdfAsync(db, estimate), "application/pdf", SalesApi.FileName($"Estimate {estimate.Number}"));
+            var (pdf, name) = (await PdfAsync(db, estimate), SalesApi.FileName($"Estimate {estimate.Number}"));
+            return show ? PdfPreviews.Show(http, pdf, name) : Results.File(pdf, "application/pdf", name);
         });
+        group.MapPost("/preview-pdf", async (SalesInput input, EstimateService service, LedgerDb db, PdfPreviews previews) => previews.Hold(await PdfAsync(db, await service.BuildAsync(input))));
         EmailApi.MapDocumentEmail(group, EmailKind.Estimate);
     }
 

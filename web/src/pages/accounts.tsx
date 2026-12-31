@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
@@ -8,6 +9,7 @@ import { Button, Dialog, ErrorNote, Field, Loading } from '../components/ui'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { accountsQuery } from '../queries'
+import { taxLinesQuery, TaxLineSelect } from '../tax'
 
 type Account = Schemas['AccountInfo']
 
@@ -36,7 +38,7 @@ export function Accounts() {
   return (
     <>
       <PageHeader title="Chart of accounts" term="Chart of accounts" plain="The buckets your money is tracked in." help={pageHelp.accounts}
-        actions={<Button variant="primary" onClick={() => setEditing('new')}>New account</Button>} />
+        actions={<><Link to="/tax-lines"><Button>Tax lines</Button></Link><Button variant="primary" onClick={() => setEditing('new')}>New account</Button></>} />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> Show inactive accounts</label>
       <ErrorNote error={accounts.error} />
       {accounts.isPending ? <Loading /> : <DataTable data={rows} columns={columns} label="Accounts" />}
@@ -48,8 +50,9 @@ export function Accounts() {
 function AccountForm({ account, onClose }: { account: Account | null; onClose: () => void }) {
   const client = useQueryClient()
   const [form, setForm] = useState<Schemas['AccountInput']>(account
-    ? { number: account.number, name: account.name, type: account.type, description: account.description, isActive: account.isActive }
+    ? { number: account.number, name: account.name, type: account.type, description: account.description, isActive: account.isActive, taxLine: account.taxLine }
     : { number: '', name: '', type: 'Expense', description: '', isActive: true })
+  const lines = useQuery(taxLinesQuery)
   const fixed = account !== null && account.role !== 'None'
 
   const save = useMutation({
@@ -65,13 +68,14 @@ function AccountForm({ account, onClose }: { account: Account | null; onClose: (
         <Field label="Name">{(id) => <input id={id} className="input" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field>
         <Field label="Type" hint={fixed ? "Smart Ledger relies on this account, so its type can't change." : 'Decides which report the account appears on.'}>
           {(id) => (
-            <select id={id} className="input" disabled={fixed} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as Schemas['AccountType'] })}>
+            <select id={id} className="input" disabled={fixed} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as Schemas['AccountType'], taxLine: null })}>
               {Object.entries(accountTypes).filter(([key]) => key !== 'AccountsReceivable' || form.type === key).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           )}
         </Field>
         <Field label="Number (optional)">{(id) => <input id={id} className="input" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} />}</Field>
         <Field label="What goes in it">{(id) => <input id={id} className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />}</Field>
+        {lines.data && <TaxLineSelect type={form.type} value={form.taxLine ?? null} lines={lines.data} onChange={(taxLine) => setForm({ ...form, taxLine })} />}
         {account && !fixed && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Active

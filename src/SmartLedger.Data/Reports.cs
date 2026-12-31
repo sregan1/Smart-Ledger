@@ -24,7 +24,7 @@ public partial class ReportService(LedgerDb db)
         var all = await SumAsync(lines);
         var earlier = await SumAsync(lines.Where(l => l.Transaction.Date < yearStart));
         if (cash)
-            foreach (var (date, accountId, cents, _, _) in await CashLinesAsync(asOf))
+            foreach (var (date, accountId, cents, _, _, _, _) in await CashLinesAsync(asOf))
             {
                 all[accountId] = all.GetValueOrDefault(accountId) + cents;
                 if (date < yearStart) earlier[accountId] = earlier.GetValueOrDefault(accountId) + cents;
@@ -55,7 +55,8 @@ public partial class ReportService(LedgerDb db)
     }
 
     /// <param name="SourceId">The payment, credit memo, or refund that caused it.</param>
-    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId);
+    /// <param name="DocumentId">The invoice or credit memo being counted.  <paramref name="LineNumber"/> is its line in the ledger.</param>
+    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId, int DocumentId = 0, int LineNumber = 0);
 
     /// <summary>
     /// What the cash basis recognizes when payments and credits are applied to invoices.  It reads the
@@ -67,7 +68,7 @@ public partial class ReportService(LedgerDb db)
             .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.RefundId, a.Date, a.Cents }).ToListAsync();
         var posted = (await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid
                 && (l.Transaction.Type == TransactionType.Invoice || l.Transaction.Type == TransactionType.CreditMemo))
-            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents }).ToListAsync()).ToLookup(l => l.TransactionId);
+            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents, l.LineNumber }).ToListAsync()).ToLookup(l => l.TransactionId);
         var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
         var used = new Dictionary<int, long>();
         var result = new List<CashLine>();
@@ -81,7 +82,7 @@ public partial class ReportService(LedgerDb db)
             used[documentId] = before + cents;
             if (date > asOf) return;
             var shares = CashBasis.Allocate([.. lines.Select(l => direction * l.Cents)], before, cents);
-            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add(new(date, lines[i].AccountId, direction * shares[i], sourceId, invoiceId));
+            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add(new(date, lines[i].AccountId, direction * shares[i], sourceId, invoiceId, documentId, lines[i].LineNumber));
         }
 
         foreach (var a in applications)
@@ -119,7 +120,8 @@ public partial class ReportService(LedgerDb db)
             $"These entries don't balance: {string.Join(", ", unbalanced)}.");
 
         var roles = await db.Accounts.Where(a => a.Role != SystemRole.None).Select(a => a.Role).ToListAsync();
-        var missing = Enum.GetValues<SystemRole>().Where(r => r != SystemRole.None).Except(roles).ToList();
+        // The one for imported history is added by the first import.
+        var missing = Enum.GetValues<SystemRole>().Where(r => r is not (SystemRole.None or SystemRole.OldBooks)).Except(roles).ToList();
         Add("Required accounts exist", missing.Count == 0, "All built-in accounts are present.", $"Missing: {string.Join(", ", missing)}.");
 
         if (missing.Count == 0 && await db.Company.AnyAsync())
@@ -134,8 +136,29 @@ public partial class ReportService(LedgerDb db)
                 var tb = await TrialBalanceAsync(last, cash);
                 Add(name, tb.TotalDebit == tb.TotalCredit, $"Both sides total {tb.TotalDebit:C}.", $"Debits are {tb.TotalDebit:C} but credits are {tb.TotalCredit:C}.");
             }
+            if (checks.All(c => c.Passed)) await VerifyReportsAsync(last, Add);
         }
         return new(checks.All(c => c.Passed), checks);
+    }
+
+    /// <summary>Reports built in different ways have to reach the same totals.</summary>
+    private async Task VerifyReportsAsync(DateOnly last, Action<string, bool, string, string> add)
+    {
+        var from = FiscalYearStart(last, await db.Company.Select(c => c.FiscalYearStartMonth).SingleAsync());
+        var wrong = new List<string>();
+        foreach (var cash in new[] { false, true })
+        {
+            async Task<Report> Run(ReportKind kind, DateOnly to) => await CreateAsync(kind, new(to, kind == ReportKind.BalanceSheet ? null : from, cash));
+            static decimal Of(Report r, string label, int column = 0) => r.Rows.LastOrDefault(x => x.Texts[0] == label)?.Values[column] ?? 0;
+            var basis = cash ? "cash" : "accrual";
+            var profit = Of(await Run(ReportKind.ProfitAndLoss, last), "Net income (profit)");
+            if (Of(await Run(ReportKind.ProjectProfit, last), "Total, same as Profit & Loss", 2) != profit) wrong.Add($"Profit by Project ({basis})");
+            if (Of(await Run(ReportKind.TaxSummary, last), "Net income (profit)") != profit) wrong.Add($"Tax Summary ({basis})");
+            var flow = await Run(ReportKind.CashFlow, last);
+            var held = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date <= last && (l.Account.Type == AccountType.Bank || l.Account.Role == SystemRole.UndepositedFunds)).SumAsync(l => l.Cents);
+            if (Of(flow, "Net income (profit)") != profit || Of(flow, "Cash at the end") != Money.FromCents(held)) wrong.Add($"Cash Flow ({basis})");
+        }
+        add("The reports agree with each other", wrong.Count == 0, "Profit by Project, Cash Flow, and Tax Summary all match Profit & Loss and your cash.", $"These don't match: {string.Join(", ", wrong)}.");
     }
 
     private async Task VerifySalesAsync(Action<string, bool, string, string> add)
@@ -190,7 +213,11 @@ public partial class ReportService(LedgerDb db)
         }
         add("Finished reconciliations still hold", badStatements.Count == 0, "Nothing ticked off on a statement has changed.", $"{badStatements.Count} reconciliations no longer agree with the books.");
         var badItems = await db.StartingItems.CountAsync(i => i.Transaction.Lines.Where(l => l.AccountId == i.AccountId).Sum(l => l.Cents) != i.Cents);
-        var mains = await db.Transactions.CountAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id));
+        var mains = await db.Transactions.CountAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id) && !db.Company.Any(c => c.HistoryBalanceId == t.Id));
+        var history = await QuickBooksService.MovedAsync(db);
+        foreach (var l in await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.Account.Role != SystemRole.RetainedEarnings && db.Company.Any(c => c.HistoryBalanceId == l.TransactionId)).Select(l => new { l.AccountId, l.Cents }).ToListAsync()) history[l.AccountId] = history.GetValueOrDefault(l.AccountId) + l.Cents;
+        var moved = history.Count(h => h.Value != 0);
+        add("Imported history leaves your balances alone", moved == 0, "It adds only income, costs, and unpaid invoices.", $"It changes {moved} balances that your starting balances already cover.");
         add("Starting balances were entered once", badItems == 0 && mains <= 1, "They agree with their entries.", mains > 1 ? $"There are {mains} sets of starting balances." : $"{badItems} items don't agree with their entries.");
         var live = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid).SelectMany(s => s.Lines, (s, l) => new { s.Id, s.CustomerId, l.LineNumber, l.ProjectId, l.IsFee }).ToListAsync();
         var liveLines = live.ToDictionary(l => (l.Id, l.LineNumber));

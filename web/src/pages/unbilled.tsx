@@ -7,7 +7,8 @@ import { Button, EmptyState, ErrorNote, Loading } from '../components/ui'
 import { formatDate, formatMoney, formatRate, parseAmount } from '../format'
 import { pageHelp } from '../help/pages'
 import { formatTime } from '../time'
-import { SaleEditor, type SaleStart } from './sales-editor'
+import type { SaleStart } from '../sales'
+import { SaleEditor } from './sales-editor'
 
 type Work = Schemas['UnbilledWork']
 const unbilledQuery = { queryKey: ['unbilled'], queryFn: () => unwrap(api.GET('/api/unbilled')) }

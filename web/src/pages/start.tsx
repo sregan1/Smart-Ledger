@@ -158,6 +158,7 @@ function Invoices({ info }: { info: Info }) {
     <section className="card space-y-3 text-sm">
       <h2 className="font-semibold">4. Invoices customers hadn't paid</h2>
       <p>Add each invoice from {formatDate(info.asOf)} or earlier that was still unpaid.  In QuickBooks, see Reports, Customers & Receivables, then Open Invoices.  If part was paid, enter only what's left.  When it's paid, the income will count in your new books on the cash basis.</p>
+      <p>To bring in every older invoice at once, with its payments, <Link to="/quickbooks" className="underline">import your QuickBooks history</Link> instead of typing them here.{info.importedInvoices > 0 && `  You've imported ${info.importedInvoices.toLocaleString()}, so don't add those again.`}</p>
       {info.invoices.length > 0 && <>
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">{info.invoices.map((i) => <li key={i.id} className="flex flex-wrap gap-3 py-1.5"><Link to="/invoices/$id" params={{ id: String(i.id) }} className="underline underline-offset-2">{i.number}</Link><span>{i.customerName}</span><span className="text-slate-600 dark:text-slate-400">{formatDate(i.date)}</span><span className="ml-auto tabular-nums">{formatMoney(i.amount)}</span></li>)}</ul>
         <p className="flex justify-between font-semibold"><span>Total</span><span className="tabular-nums">{formatMoney(info.invoices.reduce((n, i) => n + toCents(i.amount), 0) / 100)}</span></p>

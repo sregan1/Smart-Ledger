@@ -22,14 +22,15 @@ export function BankImport({ account, onClose, onDone }: { account: BankAccount;
   })
   const r = run.data
   const remap = (patch: Partial<Columns>) => run.mutate({ ...file, columns: { ...r!.columns!, ...patch }, apply: false })
+  const left = r ? r.adding - r.sorted : 0
   const out = r?.lines.filter((l) => l.amount < 0).length ?? 0
 
   return (
     <Dialog title={`Import into ${account.name}`} wide onClose={onClose}>
       <div className="space-y-4 text-sm">
         {r?.applied ? <>
-          <SuccessNote>{r.adding === 1 ? 'One line is' : `${r.adding} lines are`} ready to review.{r.skipping > 0 && `  Skipped ${r.skipping} you didn't need.`}</SuccessNote>
-          <div className="flex justify-end"><Button variant="primary" onClick={onClose}>Review them</Button></div>
+          <SuccessNote>{left === 0 ? 'Nothing is left to review.' : `${left === 1 ? 'One line is' : `${left} lines are`} ready to review.`}{r.sorted > 0 && `  Your automatic rules added ${r.sorted === 1 ? 'one' : r.sorted}.`}{r.skipping > 0 && `  Skipped ${r.skipping} you didn't need.`}</SuccessNote>
+          <div className="flex justify-end"><Button variant="primary" onClick={onClose}>{left === 0 ? 'Done' : 'Review them'}</Button></div>
         </> : <>
           <p>On your bank's website, look for <b>Download</b> or <b>Export</b>, and choose QFX (Quicken), QBO (QuickBooks), OFX, or CSV.  Make sure it's for <b>{account.name}</b>.</p>
           <input type="file" accept=".csv,.ofx,.qfx,.qbo,.txt" aria-label="Choose a bank file" onChange={async (e) => {

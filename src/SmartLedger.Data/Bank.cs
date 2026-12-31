@@ -40,6 +40,13 @@ public class BankLine
     public LedgerTransaction? Transaction { get; set; }
     /// <summary>The transaction was made from this line, so undoing voids it.</summary>
     public bool WasAdded { get; set; }
+    /// <summary>The words of the automatic rule that added it.  Empty when a person did.</summary>
+    public string AddedByRule { get; set; } = "";
+    /// <summary>A person put it back, so automatic rules leave it alone.</summary>
+    public bool WaitForMe { get; set; }
+
+    /// <summary>Back to be reviewed.</summary>
+    public void PutBack() => (Status, TransactionId, WasAdded, AddedByRule, WaitForMe) = (BankLineStatus.ToReview, null, false, "", true);
 }
 
 /// <summary>What to suggest when a description contains some text.</summary>
@@ -52,6 +59,8 @@ public class BankRule
     public Vendor? Vendor { get; set; }
     public int AccountId { get; set; }
     public Account Account { get; set; } = null!;
+    /// <summary>Adds lines by itself instead of only suggesting.</summary>
+    public bool IsAutomatic { get; set; }
 }
 
 /// <summary>Remembers a bank's CSV layout, so columns are chosen only once.</summary>
@@ -65,25 +74,36 @@ public class BankLayout
 
 public record BankImportRequest(string FileName, string Text, CsvColumns? Columns, bool Apply);
 public record BankPreviewLine(int Row, DateOnly Date, string Description, decimal Amount, bool IsNew, string Note);
-public record BankImportResult(bool IsCsv, IReadOnlyList<string> Headers, CsvColumns? Columns, IReadOnlyList<BankPreviewLine> Lines, IReadOnlyList<BankFileProblem> Problems, int Adding, int Skipping, string AccountEnding, bool Applied);
+public record BankImportResult(bool IsCsv, IReadOnlyList<string> Headers, CsvColumns? Columns, IReadOnlyList<BankPreviewLine> Lines, IReadOnlyList<BankFileProblem> Problems, int Adding, int Skipping, string AccountEnding, bool Applied, int Sorted = 0);
 
 public enum SuggestionKind { None, Match, Payment, Category }
 public record BankCandidate(int TransactionId, TransactionType Type, DateOnly Date, string Number, string Description, decimal Amount);
 public record InvoiceCandidate(int InvoiceId, string Number, int CustomerId, string CustomerName, decimal Balance);
+/// <param name="AddedByRule">The words of the automatic rule that added it, if one did.</param>
+/// <param name="Waiting">Why an automatic rule left it alone.  Empty when no automatic rule applies, or nothing stands in its way.</param>
 public record BankLineInfo(int Id, DateOnly Date, string Description, string CheckNumber, decimal Amount, BankLineStatus Status, int? TransactionId, TransactionType? TransactionType, bool WasAdded,
-    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning);
+    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "");
 
 public record MatchRequest(int TransactionId);
-public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null);
-public record AddPaymentRequest(int CustomerId, IReadOnlyList<PaymentShare> Applied, string? OverrideReason = null);
+public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null, bool Automatic = false);
+public record AddPaymentRequest(int CustomerId, IReadOnlyList<PaymentShare> Applied, string? OverrideReason = null, PaymentMethod? Method = null, string? Reference = null);
 public record AddTransferRequest(int OtherAccountId, string Memo, string? OverrideReason = null);
 
-/// <summary>Bank files, matching, and rules.  Suggestions are only suggestions: nothing posts until it's accepted.</summary>
+/// <summary>
+/// Bank files, matching, and rules.  A suggestion never posts until it's accepted.  Only a rule you made automatic adds
+/// lines by itself, and only when nothing about the line is in doubt.
+/// </summary>
 public class BankService(LedgerDb db, LedgerService ledger, SpendingService spending, PaymentService payments)
 {
     private const int CheckWindow = 120, UsualWindow = 10;
 
-    public Task<BankImportResult> ImportAsync(int accountId, BankImportRequest input, string user) => ledger.InTransactionAsync<BankImportResult>(async () =>
+    public async Task<BankImportResult> ImportAsync(int accountId, BankImportRequest input, string user)
+    {
+        var result = await ReadAsync(accountId, input, user);
+        return result.Applied ? result with { Sorted = await SortAsync(user, accountId) } : result;
+    }
+
+    private Task<BankImportResult> ReadAsync(int accountId, BankImportRequest input, string user) => ledger.InTransactionAsync<BankImportResult>(async () =>
     {
         var account = await AccountAsync(accountId);
         var isCsv = !BankFiles.IsOfx(input.Text);
@@ -143,18 +163,20 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         return new(isCsv, table?.Headers ?? [], columns, preview, file.Problems, fresh.Count, preview.Count - fresh.Count, file.AccountEnding, applied);
     });
 
-    public async Task<List<BankLineInfo>> LinesAsync(int accountId, BankLineStatus status)
+    public async Task<List<BankLineInfo>> LinesAsync(int accountId, BankLineStatus status, int most = 1000)
     {
-        var lines = await db.BankLines.AsNoTracking().Include(l => l.Transaction).Where(l => l.AccountId == accountId && l.Status == status).OrderByDescending(l => l.Date).ThenByDescending(l => l.Id).Take(1000).ToListAsync();
+        var lines = await db.BankLines.AsNoTracking().Include(l => l.Transaction).Where(l => l.AccountId == accountId && l.Status == status).OrderByDescending(l => l.Date).ThenByDescending(l => l.Id).Take(most).ToListAsync();
         if (status != BankLineStatus.ToReview || lines.Count == 0)
-            return [.. lines.Select(l => new BankLineInfo(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, l.TransactionId, l.Transaction?.Type, l.WasAdded, SuggestionKind.None, [], [], null, null, ""))];
+            return [.. lines.Select(l => new BankLineInfo(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, l.TransactionId, l.Transaction?.Type, l.WasAdded, SuggestionKind.None, [], [], null, null, "", l.AddedByRule))];
 
         var open = await UnmatchedAsync(accountId, lines.Min(l => l.Date).AddDays(-CheckWindow), lines.Max(l => l.Date).AddDays(UsualWindow));
         var invoices = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid)
             .Select(s => new { s.Id, s.Transaction.Number, s.Transaction.Date, s.CustomerId, s.Customer.Name, Owed = s.TotalCents - db.Applications.Where(a => a.InvoiceId == s.Id).Sum(a => a.Cents) }).Where(s => s.Owed > 0).ToListAsync();
-        var rules = (await db.BankRules.AsNoTracking().ToListAsync()).OrderByDescending(r => r.Text.Length).ToList();
+        var rules = await RulesAsync();
         var handled = (await db.BankLines.Where(l => l.AccountId == accountId && l.Status != BankLineStatus.ToReview).Select(l => new { l.Date, l.Cents, l.ImportId }).ToListAsync()).ToLookup(l => (l.Date, l.Cents), l => l.ImportId);
         var isBank = (await AccountAsync(accountId)).Type == AccountType.Bank;
+        // Looked up only when a rule could act by itself.
+        var doubts = rules.Any(r => r.IsAutomatic) ? await DoubtsAsync(accountId, isBank) : null;
         // Each entry in the books is suggested as the best answer only once, so two equal lines don't both claim it.
         var claimed = new HashSet<int>();
         var result = new List<BankLineInfo>();
@@ -162,16 +184,70 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         {
             var matches = open.Where(o => o.Cents == l.Cents && Near(o, l)).OrderBy(o => claimed.Contains(o.Id)).ThenByDescending(o => l.CheckNumber != "" && o.Number == l.CheckNumber).ThenBy(o => Math.Abs(o.Date.DayNumber - l.Date.DayNumber)).ThenBy(o => o.Id).Take(5).ToList();
             var bills = l.Cents > 0 && isBank ? invoices.Where(i => i.Owed == l.Cents && i.Date <= l.Date).Take(5).ToList() : [];
-            var rule = rules.FirstOrDefault(r => r.MoneyIn == l.Cents > 0 && l.Description.Contains(r.Text, StringComparison.OrdinalIgnoreCase));
+            var rule = RuleFor(rules, l);
             var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : rule is not null ? SuggestionKind.Category : SuggestionKind.None;
+            var warning = handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : "";
+            var automatic = rule is { IsAutomatic: true };
             result.Add(new(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, null, null, false, kind,
                 [.. matches.Select(m => new BankCandidate(m.Id, m.Type, m.Date, m.Number, m.Description, Money.FromCents(m.Cents)))],
-                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], rule?.VendorId, rule?.AccountId,
-                handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : ""));
+                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], rule?.VendorId, rule?.AccountId, warning,
+                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0) : ""));
         }
         result.Reverse();
         return result;
     }
+
+    /// <summary>What could make a line something other than what its rule says.</summary>
+    private sealed record Doubts(DateOnly? ClosedThrough, HashSet<(DateOnly, long, int)> Elsewhere, HashSet<long> Checks, IReadOnlyList<string> Customers)
+    {
+        /// <summary>The reason to leave a line for a person, or nothing when it's safe to add.</summary>
+        public string Why(BankLine l, bool isInBooks, bool paysInvoice) =>
+            l.WaitForMe ? "You undid this one before."
+            : isInBooks ? "It may already be in your books."
+            : paysInvoice ? "It may be a customer paying an invoice."
+            : l.Cents > 0 && Checks.Contains(l.Cents) ? "It may be checks you're waiting to deposit."
+            : l.Cents > 0 && Customers.FirstOrDefault(c => l.Description.Contains(c, StringComparison.OrdinalIgnoreCase)) is { } name ? $"It may be from {name}, a customer."
+            : Elsewhere.Any(o => o.Item1 == l.Date && o.Item2 == l.Cents && o.Item3 != l.ImportId) ? "Another file has a line with this date and amount, so it may be a duplicate."
+            : l.Date <= ClosedThrough ? "Its month is locked."
+            : "";
+    }
+
+    private async Task<Doubts> DoubtsAsync(int accountId, bool isBank)
+    {
+        var closed = await db.Company.Select(c => c.ClosingDate).SingleAsync();
+        var lines = await db.BankLines.Where(l => l.AccountId == accountId).Select(l => new { l.Date, l.Cents, l.ImportId }).ToListAsync();
+        if (!isBank) return new(closed, [.. lines.Select(l => (l.Date, l.Cents, l.ImportId))], [], []);
+        var checks = await db.Payments.Where(p => !p.Transaction.IsVoid && p.DepositId == null && p.Account.Role == SystemRole.UndepositedFunds).Select(p => p.Cents).ToListAsync();
+        var customers = await db.Customers.Select(c => new { c.Name, c.CompanyName }).ToListAsync();
+        // One check, or all of them deposited together.
+        return new(closed, [.. lines.Select(l => (l.Date, l.Cents, l.ImportId))], [.. checks, checks.Sum()], [.. customers.SelectMany(c => new[] { c.Name, c.CompanyName }).Select(n => n.Trim()).Where(n => n.Length >= 3).Distinct()]);
+    }
+
+    /// <summary>
+    /// Adds every waiting line that an automatic rule is sure about.  Safe to run as often as you like.  Anything that
+    /// can't be added stays where it was, to be looked at.
+    /// </summary>
+    /// <returns>How many were added.</returns>
+    private async Task<int> SortAsync(string user, int? accountId = null)
+    {
+        if (!await db.BankRules.AnyAsync(r => r.IsAutomatic)) return 0;
+        db.ChangeTracker.Clear();
+        var sorted = 0;
+        foreach (var account in await db.BankLines.Where(l => l.Status == BankLineStatus.ToReview && (accountId == null || l.AccountId == accountId)).Select(l => l.AccountId).Distinct().ToListAsync())
+            foreach (var line in (await LinesAsync(account, BankLineStatus.ToReview, int.MaxValue)).Where(l => l is { IsAutomatic: true, Waiting: "", Warning: "" }).Reverse())
+            {
+                try
+                {
+                    await AddAsync(line.Id, Suggested(line), user, true);
+                    sorted++;
+                }
+                catch (LedgerException) { /* it stays under To review, where choosing it by hand explains the problem */ }
+                db.ChangeTracker.Clear();
+            }
+        return sorted;
+    }
+
+    private static AddCategoryRequest Suggested(BankLineInfo line) => new(line.VendorId, "", [new(line.CategoryId!.Value, "", Math.Abs(line.Amount))]);
 
     private record Open(int Id, TransactionType Type, DateOnly Date, string Number, string Description, long Cents);
 
@@ -201,7 +277,14 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     });
 
     /// <summary>Records the line as spending, a refund, or other income.</summary>
-    public Task AddAsync(int lineId, AddCategoryRequest input, string user) => ledger.InTransactionAsync(async () =>
+    /// <returns>How many other lines were added too, when it makes an automatic rule.</returns>
+    public async Task<int> AddAsync(int lineId, AddCategoryRequest input, string user)
+    {
+        await AddAsync(lineId, input, user, false);
+        return input.Automatic && !string.IsNullOrWhiteSpace(input.RememberText) ? await SortAsync(user) : 0;
+    }
+
+    private Task AddAsync(int lineId, AddCategoryRequest input, string user, bool automatic) => ledger.InTransactionAsync(async () =>
     {
         var line = await ReviewableAsync(lineId);
         var total = input.Lines.Sum(l => Money.ToCents(l.Amount));
@@ -218,8 +301,9 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         if (!string.IsNullOrWhiteSpace(input.RememberText))
         {
             if (input.Lines.Count != 1) throw new LedgerException("A rule can only remember one category.");
-            await SaveRuleAsync(input.RememberText, line.Cents > 0, input.VendorId, input.Lines[0].AccountId, user);
+            await SaveRuleAsync(input.RememberText, line.Cents > 0, input.VendorId, input.Lines[0].AccountId, user, input.Automatic);
         }
+        if (automatic) line.AddedByRule = (await RuleForAsync(line))?.Text ?? "";
         return await FinishAsync(line, id, true, user);
     });
 
@@ -227,7 +311,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     {
         var line = await ReviewableAsync(lineId);
         if (line.Cents < 0) throw new LedgerException("Money went out on this line, so it can't be a customer's payment.");
-        var id = await payments.CreateAsync(new(input.CustomerId, line.Date, Money.FromCents(line.Cents), PaymentMethod.Ach, "", line.AccountId, line.Description, input.Applied, 0, input.OverrideReason), user);
+        var id = await payments.CreateAsync(new(input.CustomerId, line.Date, Money.FromCents(line.Cents), input.Method ?? PaymentMethod.Ach, input.Reference ?? "", line.AccountId, line.Description, input.Applied, 0, input.OverrideReason), user);
         return await FinishAsync(line, id, true, user);
     });
 
@@ -254,7 +338,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var (entry, added) = (line.Transaction, line.WasAdded);
         if (entry is not null && await db.ReconciledItems.AnyAsync(i => i.TransactionId == entry.Id && i.AccountId == line.AccountId && i.Reconciliation.CompletedAt != null))
             throw new LedgerException("This is part of a finished reconciliation.  Reopen that first if it's really wrong.");
-        (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.ToReview, null, false);
+        line.PutBack();
         Log(user, "Undone", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)} put back to review");
         await db.SaveChangesAsync();
         if (entry is { IsVoid: false } && added)
@@ -278,7 +362,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             {
                 // Payments aren't accepted in bulk: which customer paid is worth a look.
                 if (line.Suggestion == SuggestionKind.Match) await MatchAsync(line.Id, line.Matches[0].TransactionId, user);
-                else if (line.Suggestion == SuggestionKind.Category) await AddAsync(line.Id, new(line.VendorId, "", [new(line.CategoryId!.Value, "", Math.Abs(line.Amount))]), user);
+                else if (line.Suggestion == SuggestionKind.Category) await AddAsync(line.Id, Suggested(line), user, false);
                 else continue;
                 done++;
             }
@@ -291,16 +375,38 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         return (done, problems);
     }
 
-    public async Task SaveRuleAsync(string text, bool moneyIn, int? vendorId, int accountId, string user)
+    public async Task SaveRuleAsync(string text, bool moneyIn, int? vendorId, int accountId, string user, bool automatic = false)
     {
         text = text.Trim();
         if (text.Length is < 3 or > 100) throw new LedgerException("Use at least three letters for a rule, so it doesn't catch too much.");
+        if (automatic) CheckSpecific(text);
         if (!await db.Accounts.AnyAsync(a => a.Id == accountId)) throw new LedgerException("Choose a category for the rule.");
         var rule = (await db.BankRules.Where(r => r.MoneyIn == moneyIn).ToListAsync()).FirstOrDefault(r => r.Text.Equals(text, StringComparison.OrdinalIgnoreCase));
         if (rule is null) db.BankRules.Add(rule = new BankRule { Text = text, MoneyIn = moneyIn });
-        (rule.VendorId, rule.AccountId) = (vendorId, accountId);
-        Log(user, "Saved rule", $"When a bank line contains \"{text}\"");
+        (rule.VendorId, rule.AccountId, rule.IsAutomatic) = (vendorId, accountId, automatic);
+        Log(user, "Saved rule", $"When a bank line contains \"{text}\"{(automatic ? ", add it automatically" : "")}");
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Turns adding by itself on or off.  Turning it on also adds what's already waiting.</summary>
+    /// <returns>How many lines were added.</returns>
+    public async Task<int> SetAutomaticAsync(int id, bool automatic, string user)
+    {
+        var rule = await db.BankRules.FindAsync(id) ?? throw new RecordNotFoundException("rule");
+        if (automatic) CheckSpecific(rule.Text);
+        rule.IsAutomatic = automatic;
+        Log(user, "Changed rule", $"When a bank line contains \"{rule.Text}\", {(automatic ? "add it automatically" : "only suggest")}");
+        await db.SaveChangesAsync();
+        return automatic ? await SortAsync(user) : 0;
+    }
+
+    /// <summary>Words banks put on all kinds of lines, so they don't say who was paid.</summary>
+    private static readonly HashSet<string> General = new(["ach", "atm", "authorized", "bank", "card", "check", "checkcard", "co", "credit", "debit", "des", "deposit", "electronic", "external", "from", "id", "inc", "llc", "mobile", "of", "on", "online", "payment", "pmt", "point", "pos", "pre", "preauthorized", "purchase", "recurring", "sale", "sq", "the", "to", "transaction", "transfer", "tst", "visa", "web", "withdrawal"], StringComparer.OrdinalIgnoreCase);
+
+    private static void CheckSpecific(string text)
+    {
+        if (text.Split([' ', '*', '-', '/', '#', '.', ','], StringSplitOptions.RemoveEmptyEntries).All(w => General.Contains(w) || !w.Any(char.IsLetter)))
+            throw new LedgerException($"\"{text}\" could be on almost any line, so it can't add them automatically.  Use words that name who was paid.");
     }
 
     public async Task DeleteRuleAsync(int id, string user)
@@ -311,10 +417,15 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         await db.SaveChangesAsync();
     }
 
+    /// <summary>The longest words come first, because they say the most.</summary>
+    private async Task<List<BankRule>> RulesAsync() => [.. (await db.BankRules.AsNoTracking().ToListAsync()).OrderByDescending(r => r.Text.Length).ThenBy(r => r.Id)];
+    private static BankRule? RuleFor(List<BankRule> rules, BankLine l) => rules.FirstOrDefault(r => r.MoneyIn == l.Cents > 0 && l.Description.Contains(r.Text, StringComparison.OrdinalIgnoreCase));
+    private async Task<BankRule?> RuleForAsync(BankLine line) => RuleFor(await RulesAsync(), line);
+
     private async Task<int> FinishAsync(BankLine line, int transactionId, bool added, string user)
     {
         (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.Matched, transactionId, added);
-        Log(user, added ? "Added" : "Matched", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)}");
+        Log(user, line.AddedByRule != "" ? "Added automatically" : added ? "Added" : "Matched", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)}");
         return await db.SaveChangesAsync();
     }
 

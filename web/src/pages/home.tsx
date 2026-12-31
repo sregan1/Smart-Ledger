@@ -5,7 +5,9 @@ import { api, unwrap } from '../api/client'
 import { MonthsChart } from '../components/chart'
 import { GlossaryTip, PageHeader } from '../components/help'
 import { ErrorNote, Loading } from '../components/ui'
+import { linkButton } from '../components/styles'
 import { formatDate, formatMoney, today } from '../format'
+import { guides } from '../guided/saved'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { backupsQuery, companyQuery, customersQuery, servicesQuery, sessionQuery } from '../queries'
@@ -20,6 +22,7 @@ export function Home() {
   return (
     <>
       <PageHeader title="Home" plain="Where things stand, and what to do next." help={pageHelp.home} />
+      <nav aria-label="Walk me through it" className="flex flex-wrap items-center gap-2"><span className="mr-1 text-sm font-medium">Walk me through it:</span>{guides.map((g) => <Link key={g.to} to={g.to} className={linkButton}>{g.name}</Link>)}</nav>
       {session.data?.isPractice && <Exercises />}
       <ErrorNote error={overview.error} />
       {overview.isPending && <Loading />}
@@ -113,12 +116,13 @@ function Exercises() {
         { done: !!invoices.data?.some((i) => i.customerName === 'Cedar & Stone Architects' && i.date > p.statementDate && i.status !== 'NotSent'), label: 'Finish an invoice', to: '/invoices', why: 'Open the newest one for Cedar & Stone Architects, look at its PDF, and mark it as sent.' },
         { done: p.isWorkBilled, label: 'Bill your hours', to: '/unbilled', why: 'You worked 6 hours for Cedar & Stone Architects last month, at $150.00 an hour.  Turn them into a $900.00 invoice.' },
         { done: p.isEstimateAnswered, label: 'Answer an estimate', to: '/estimates', why: 'Riverside Arts Alliance said yes to the volunteer program.  Mark it as accepted, then set up its project.' },
+        { done: p.isBudgetFixed, label: 'Fix the budget', to: '/budgets', why: 'Software costs $120.00 a month, but only $100.00 was planned.  Open Computer and Software, and change each month that has a budget.' },
       ]} />
     </section>
   )
 }
 
-function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates'; why: string }[] }) {
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets'; why: string }[] }) {
   return (
     <ul className="space-y-3">
       {steps.map((s) => (

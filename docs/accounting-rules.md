@@ -17,7 +17,7 @@
 15. **Undeposited Funds** changes only through payments and deposits, so it always matches the checks on hand.  A deposited payment's amount, date, and account are locked while it's in the deposit.
 16. **Expenses** credit the bank account or card and debit the categories.  Card purchases count on the purchase date, on both bases.
 17. **Transfers** only touch balance sheet accounts, so they never change profit.  Paying a credit card is a transfer.
-18. **Bank lines** never affect the ledger by themselves.  Each is matched to one entry with exactly the same amount on that account, or makes one.
+18. **Bank lines** affect the ledger only when you add them, or when a rule you made automatic does (rule 39).  Each is matched to one entry with exactly the same amount on that account, or makes one.
 19. **Duplicate bank lines** are recognized by the bank's ID and amount.  Without an ID, copies with the same date, amount, and description are counted, so two real purchases both come in but a repeat import doesn't.
 20. **Matched entries** can't change amount or account until the match is undone.  Voiding one puts its bank line back to review.
 21. **Reconciliations** run in date order, each beginning where the last ended, and finish only at a difference of zero.  Finished items can't be voided or change amount or account.  Only the latest can be reopened.
@@ -38,6 +38,24 @@
 36. **Stages add up to the estimate, to the cent.**  Each stage is split across the lines in proportion to what's left on each, and the last stage takes exactly what remains.  Sales tax is rounded on each invoice, so the last invoice's tax may differ by a cent or two to match the estimate.
 37. **Recurring invoices** are ordinary invoices with the scheduled date.  They count on the accrual basis right away, and on the cash basis when paid.  Each scheduled date makes at most one, even if that one is voided later.  Nothing is posted to a locked period.
 38. **Statements** come from the same open items as the aging report, so the two always agree.  An activity statement starts from everything before its first date, and ends at the same balance.
+39. **Automatic bank rules** add a line only when nothing about it is in doubt.  A line waits for a person when an entry or unpaid invoice has the same amount, when money in names a customer or equals undeposited checks, when another file has a line with the same date and amount, when its month is locked, or when it was undone before.
+40. **Profit by Project** uses the same ledger lines as Profit & Loss, and only adds which project each one was for.  On the cash basis, a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis, so each project gets its own part.  An expense belongs to its project; without one, it belongs to the customer it will be billed to.  Everything else is listed as not for a customer.
+41. **Cash Flow** is the opposite of everything that happened outside the cash accounts, so it always equals the change in bank accounts and undeposited checks.  Cards, unpaid bills, and tax you hold are part of running the business.  An account with "Accumulated" in its name is treated as a write-off, not a purchase.  Starting balances are shown on their own line, because they didn't happen in the period.
+42. **Budgets** are kept by month and category, apart from the ledger.  Budget vs. Actual always covers whole months, and lists spending that has no budget.  A category is over when its spending from the start of the fiscal year is more than its budget through the end of the current month.
+43. **The Tax Summary** puts each income and expense account on one line of Form 1120-S, checked against the 2026 form.  Meals are split in half between other deductions and nondeductible expenses, with an odd cent going to the deduction.  Accounts without a line are listed.  The last section must equal the profit on Profit & Loss.
+44. **Adjusting entries** are ordinary journal entries with a mark.  They count everywhere, and the Trial Balance can show them apart from the rest.
+45. **Verify Books** also compares Profit by Project, Cash Flow, and Tax Summary with Profit & Loss and your cash for the latest year, on both bases.
+
+## Imported history
+
+46. **History covers only the time before the books begin**, and only when they begin on the first day of a fiscal year.  Otherwise the starting balances already hold part of the year's income and costs.
+47. **Imported invoices, payments, and expenses are ordinary entries.**  A stand-in bank account, "Paid in the old books," takes the place of the old bank accounts and cards.
+48. **One balancing entry,** dated the last day of the old books, reverses what history did to every balance except receivables, with the other side in Retained Earnings.  From the first day of the new books, cash-basis balances are the same with or without the import.  Verify Books checks this.
+49. **Sales tax on the unpaid part of an invoice isn't reversed.**  On the cash basis, it's owed once the customer pays.
+50. **Payments are matched to invoices** by equal amount, then an invoice number in the memo, then the oldest first.  Payments the file can't match become credit.
+51. **Bills become expenses on the day they were paid.**  Partial payments split each line in proportion, and add up to the whole bill to the cent.
+52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.
+53. **Removing an import deletes its entries**, the one exception to voiding.  It's refused if anything entered later depends on them.
 
 ## Practice company
 
@@ -62,5 +80,7 @@ Its projects cover each kind of billing.  None of this is in the totals above un
 | Maple Street Bakery, retainer with 8 hours a month | 25:00, with 2 extra hours to bill: 300.00 |
 | Cedar & Stone Architects, hourly | 6:00 to bill: 900.00 |
 | Open estimate for Riverside Arts Alliance | 4,200.00 |
+
+Its budget is the same each month: 8,000.00 of income and 5,996.00 of spending.  In the last month, spending is 6,011.50 before the bank lines are sorted, with software 20.00 over.
 
 Sorting the three waiting bank lines (6,000.00 received, 12.00 fee, 23.40 lunch) brings Checking to 21,690.10, which matches the made-up statement, and cash-basis profit to 6,430.10.

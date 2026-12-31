@@ -5,7 +5,7 @@ namespace SmartLedger.Core;
 public record EmailText(string Subject, string Body);
 
 /// <summary>What an email is about.  Each kind has its own wording.</summary>
-public enum EmailKind { Invoice, CreditMemo, Estimate, Statement, Reminder }
+public enum EmailKind { Invoice, CreditMemo, Estimate, Statement, Reminder, Accountant }
 
 /// <summary>Email wording with blanks such as {Number} that are filled in for each document.</summary>
 public static partial class EmailTemplates
@@ -17,6 +17,7 @@ public static partial class EmailTemplates
         EmailKind.Estimate => [.. Names, "Number", "Date", "ExpirationDate", "Total"],
         EmailKind.Statement => [.. Names, "Date", "Balance"],
         EmailKind.Reminder => [.. Names, "Number", "Date", "DueDate", "DaysLate", "Total", "Balance"],
+        EmailKind.Accountant => ["CompanyName", "YearEnd"],
         _ => [.. Names, "Number", "Date", "DueDate", "Total", "Balance"],
     };
 
@@ -30,6 +31,8 @@ public static partial class EmailTemplates
             "Hello {ContactName},\n\nEstimate {Number} for {Total} is attached.  It's good through {ExpirationDate}.\n\nTo go ahead, just reply to this email.  I'm happy to answer any questions.\n\nThank you,\n\n{CompanyName}"),
         EmailKind.Statement => new("Statement from {CompanyName}",
             "Hello {ContactName},\n\nYour statement as of {Date} is attached.  The balance is {Balance}.\n\nIf you've already sent payment, thank you, and please ignore this.\n\n{CompanyName}"),
+        EmailKind.Accountant => new("{CompanyName}: reports for the year ended {YearEnd}",
+            "Hello,\n\nOur reports for the year ended {YearEnd} are attached, each as a PDF and an Excel file.\n\nIf anything needs an adjusting entry, please send me the date, accounts, and amounts, and I'll enter it.  Let me know what else you need.\n\nThank you,\n\n{CompanyName}"),
         EmailKind.Reminder => Reminders[0].Text,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

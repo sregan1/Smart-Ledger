@@ -5,8 +5,9 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { bankAccountsQuery, bankLinesQuery, bankRulesQuery, typeText, type BankAccount, type BankLine, type LineStatus } from '../bank'
 import { BankImport } from '../components/bank-import'
 import { LineChoices } from '../components/bank-line'
-import { PageHeader } from '../components/help'
+import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
+import { Pill } from '../components/status'
 import { Button, EmptyState, ErrorNote, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatDateTime, formatMoney } from '../format'
 import { pageHelp } from '../help/pages'
@@ -66,6 +67,7 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
   const lines = useQuery(bankLinesQuery(account.id, status))
   const accounts = useQuery(accountsQuery)
   const [open, setOpen] = useState<number>()
+  const [note, setNote] = useState<React.ReactNode>(null)
   const closed = useClosedPeriod()
   const refresh = () => client.invalidateQueries()
   const ready = (lines.data ?? []).filter((l) => (l.suggestion === 'Match' || l.suggestion === 'Category') && !l.warning)
@@ -73,7 +75,7 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
     mutationFn: (lineIds: number[]) => unwrap(api.POST('/api/bank/accounts/{id}/accept', { params: { path: { id: account.id } }, body: { lineIds } })), onSettled: refresh,
   })
   const undo = useMutation({
-    mutationFn: (l: BankLine) => closed.run((overrideReason) => unwrap(api.POST('/api/bank/lines/{id}/undo', { params: { path: { id: l.id } }, body: { overrideReason } })), () => void refresh()),
+    mutationFn: (l: BankLine) => { setNote(null); return closed.run((overrideReason) => unwrap(api.POST('/api/bank/lines/{id}/undo', { params: { path: { id: l.id } }, body: { overrideReason } })), () => { void refresh(); if (l.addedByRule) setNote(<>That line is back under To review, and will wait for you.  The rule for "{l.addedByRule}" is still on.  <Link className="font-semibold underline" to="/bank/rules">Change it</Link></>) }) },
   })
   if (lines.isPending || accounts.isPending) return <Loading />
   if (lines.isError) return <ErrorNote error={lines.error} />
@@ -81,6 +83,7 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
   return (
     <div className="space-y-3">
       <ErrorNote error={accept.error ?? undo.error} />
+      {note && <SuccessNote>{note}</SuccessNote>}
       {accept.data && accept.data.done > 0 && <SuccessNote>{accept.data.done === 1 ? 'One line is' : `${accept.data.done} lines are`} done.</SuccessNote>}
       {accept.data && accept.data.problems.length > 0 && <ErrorNote error={accept.data.problems.join('  ')} />}
       {status === 'ToReview' && ready.length > 1 && (
@@ -96,19 +99,19 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="w-24 whitespace-nowrap text-slate-600 dark:text-slate-400">{formatDate(l.date)}</span>
                 <div className="min-w-40 flex-1">
-                  <p className="font-medium wrap-anywhere">{l.description}{l.checkNumber && ` · Check ${l.checkNumber}`}</p>
+                  <p className="font-medium wrap-anywhere">{l.description}{l.checkNumber && ` · Check ${l.checkNumber}`}{l.addedByRule && <span className="ml-2"><Pill tone="info">Automatic</Pill></span>}</p>
                   <p className="text-slate-600 dark:text-slate-400">{explain(l, nameOf)}</p>
                 </div>
                 <span className={`ml-auto font-medium whitespace-nowrap tabular-nums ${l.amount > 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>{l.amount > 0 && '+'}{formatMoney(l.amount)}</span>
                 <span className="flex w-full justify-end gap-1 sm:w-52">
-                  {status !== 'ToReview' ? <Button variant="ghost" disabled={undo.isPending} onClick={() => { if (!l.wasAdded || window.confirm(`This will void the ${typeText[l.transactionType!].toLowerCase()} made from this line, and put the line back to review.`)) undo.mutate(l) }}>Undo</Button> : <>
-                    {(l.suggestion === 'Match' || l.suggestion === 'Category') && open !== l.id && <Button variant="primary" disabled={accept.isPending} onClick={() => accept.mutate([l.id])}>{l.suggestion === 'Match' ? 'Match' : 'Add'}</Button>}
+                  {status !== 'ToReview' ? <Button variant="ghost" disabled={undo.isPending} onClick={() => { if (!l.wasAdded || l.addedByRule || window.confirm(`This will void the ${typeText[l.transactionType!].toLowerCase()} made from this line, and put the line back to review.`)) undo.mutate(l) }}>Undo</Button> : <>
+                    {(l.suggestion === 'Match' || l.suggestion === 'Category') && open !== l.id && <Button variant="primary" disabled={accept.isPending} onClick={() => { setNote(null); accept.mutate([l.id]) }}>{l.suggestion === 'Match' ? 'Match' : 'Add'}</Button>}
                     <Button variant={l.suggestion === 'None' || l.suggestion === 'Payment' ? 'secondary' : 'ghost'} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? undefined : l.id)}>{open === l.id ? 'Close' : l.suggestion === 'None' ? 'Choose' : l.suggestion === 'Payment' ? 'Record payment' : 'Other'}</Button>
                   </>}
                 </span>
               </div>
               {l.warning && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{l.warning}</p>}
-              {open === l.id && <LineChoices line={l} account={account} accounts={accounts.data ?? []} onDone={() => { setOpen(undefined); accept.reset(); void refresh() }} />}
+              {open === l.id && <LineChoices line={l} account={account} accounts={accounts.data ?? []} waiting={lines.data} onDone={(others) => { setOpen(undefined); accept.reset(); setNote(others ? `Done.  Your new rule added ${others === 1 ? 'one more line' : `${others} more lines`} like it.  Find ${others === 1 ? 'it' : 'them'} under Done, marked Automatic.` : null); void refresh() }} />}
             </li>
           ))}
         </ul>
@@ -122,29 +125,33 @@ const describe = (m: Schemas['BankCandidate']) => `${typeText[m.type]}${m.number
 
 function explain(l: BankLine, nameOf: (id: number | null) => string) {
   if (l.status === 'Excluded') return 'Left out of your books'
+  if (l.addedByRule) return `Added as ${typeText[l.transactionType!].toLowerCase()} by your rule for "${l.addedByRule}"`
   if (l.status === 'Matched') return `${l.wasAdded ? 'Added as' : 'Matched to'} ${typeText[l.transactionType!].toLowerCase()}`
   if (l.suggestion === 'Match') return `Already in your books: ${describe(l.matches[0])}`
   if (l.suggestion === 'Payment') return `Same amount as invoice ${l.invoices[0].number}, ${l.invoices[0].customerName}`
-  if (l.suggestion === 'Category') return `Suggested by a rule: ${nameOf(l.categoryId)}`
+  if (l.suggestion === 'Category') return `Suggested by a rule: ${nameOf(l.categoryId)}${l.waiting ? `.  Not added automatically: ${l.waiting}` : l.isAutomatic && !l.warning ? '.  Your rule couldn\'t add this.  Choose Add to see why.' : ''}`
   return 'Not in your books yet'
 }
 
 export function BankRules() {
   const client = useQueryClient()
   const rules = useQuery(bankRulesQuery)
+  const automatic = useMutation({ mutationFn: (r: Schemas['BankRuleInfo']) => unwrap(api.PUT('/api/bank/rules/{id}/automatic', { params: { path: { id: r.id } }, body: { automatic: !r.isAutomatic } })), onSuccess: () => client.invalidateQueries() })
   const remove = useMutation({ mutationFn: (id: number) => unwrap(api.DELETE('/api/bank/rules/{id}', { params: { path: { id } } })), onSuccess: () => client.invalidateQueries() })
   return (
     <>
       <Link to="/bank" className="text-sm underline underline-offset-2">Bank activity</Link>
-      <PageHeader title="Bank rules" term="Bank rule" plain="What to suggest when a line from your bank contains certain words." help={pageHelp.bank} />
-      <ErrorNote error={rules.error ?? remove.error} />
+      <PageHeader title="Bank rules" term="Bank rule" plain="What to do when a line from your bank contains certain words." help={pageHelp.bank} />
+      <ErrorNote error={rules.error ?? remove.error ?? automatic.error} />
+      {!!automatic.data?.others && <SuccessNote>That added {automatic.data.others === 1 ? 'one line that was' : `${automatic.data.others} lines that were`} waiting.  Find them in Bank activity, under Done.</SuccessNote>}
       {rules.isPending ? <Loading /> : rules.data?.length === 0
-        ? <EmptyState title="No rules yet">When you add a bank line, tick "Suggest this next time" to make a rule.  To change a rule, do the same again with the same words.</EmptyState>
+        ? <EmptyState title="No rules yet">When you add a bank line, choose "Suggest this next time" or "Add lines like this automatically" to make a rule.  To change a rule, do the same again with the same words.</EmptyState>
         : <ul className="card divide-y divide-slate-100 p-0 text-sm dark:divide-slate-800">{rules.data?.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
             <span>{r.moneyIn ? 'Money in' : 'Money out'} containing <b>{r.text}</b></span>
             <span className="text-slate-600 dark:text-slate-400">{r.accountName}{r.vendorName && `, ${r.vendorName}`}</span>
-            <Button variant="ghost" className="ml-auto" aria-label={`Remove the rule for ${r.text}`} disabled={remove.isPending} onClick={() => remove.mutate(r.id)}>Remove</Button>
+            <label className="ml-auto flex items-center gap-2"><input type="checkbox" aria-label={`Add lines with ${r.text} automatically`} checked={r.isAutomatic} disabled={automatic.isPending} onChange={() => automatic.mutate(r)} /> Automatic<Tip>Adds matching lines by itself, without waiting for you.  Anything doubtful still waits.</Tip></label>
+            <Button variant="ghost" aria-label={`Remove the rule for ${r.text}`} disabled={remove.isPending} onClick={() => remove.mutate(r.id)}>Remove</Button>
           </li>
         ))}</ul>}
     </>

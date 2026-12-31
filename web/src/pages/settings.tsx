@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
+import { linkButton } from '../components/styles'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
@@ -10,7 +11,8 @@ import { usePreference } from '../preferences'
 import { companyQuery, emailQuery, sessionQuery, termsQuery } from '../queries'
 
 export function Settings() {
-  const isPractice = useQuery(sessionQuery).data?.isPractice
+  const session = useQuery(sessionQuery).data
+  const isPractice = session?.isPractice
   const company = useQuery(companyQuery)
   const [tips, setTips] = usePreference('tips', 'on')
   return (
@@ -26,6 +28,7 @@ export function Settings() {
       </> : <Loading />}
       <Terms />
       {!isPractice && <Password />}
+      {!isPractice && <Updates version={session?.version ?? ''} />}
       <section className="card">
         <h2 className="mb-2 font-semibold">Help</h2>
         <label className="flex items-center gap-2 text-sm">
@@ -33,6 +36,17 @@ export function Settings() {
         </label>
       </section>
     </>
+  )
+}
+
+function Updates({ version }: { version: string }) {
+  return (
+    <section className="card space-y-3 text-sm">
+      <h2 className="font-semibold">Version and updates</h2>
+      <p>You have version <b>{version}</b>.  To update or reinstall, get the installer, open it, and approve the Windows prompt.  It replaces the program and nothing else, then opens Smart Ledger again.</p>
+      <p>Your books, attached files, settings, and backups stay where they are.  If a new version changes how your books are stored, they're backed up first.</p>
+      <a className={linkButton} href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Get the latest installer</a>
+    </section>
   )
 }
 
@@ -58,7 +72,7 @@ function CompanyForm({ company }: { company: Schemas['CompanyInfo'] }) {
         <label className="mr-5 inline-flex gap-2"><input type="radio" name="basis" checked={form.cashBasis} onChange={() => setForm({ ...form, cashBasis: true })} /> Cash: when you're paid</label>
         <label className="inline-flex gap-2"><input type="radio" name="basis" checked={!form.cashBasis} onChange={() => setForm({ ...form, cashBasis: false })} /> Accrual: when you bill</label>
       </fieldset>
-      <p className="text-sm text-slate-500 dark:text-slate-400">Books begin {formatDate(company.booksBegin)}.  <Link to="/start" className="underline">Starting balances</Link></p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">Books begin {formatDate(company.booksBegin)}.  <Link to="/start" className="underline">Starting balances</Link>  <Link to="/quickbooks" className="ml-2 underline">Bring in QuickBooks history</Link></p>
       <ErrorNote error={save.error} />
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save company</Button>

@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { api, unwrap, type Schemas } from '../api/client'
 import { SendDialog } from '../components/email'
 import { PageHeader } from '../components/help'
+import { linkButton } from '../components/styles'
 import { Button, Dialog, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatDateTime, formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
@@ -13,7 +14,6 @@ type What = { kind: Schemas['StatementKind']; from?: string; to: string }
 
 const firstOfLastMonth = () => { const d = new Date(); d.setMonth(d.getMonth() - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01` }
 const pdfLink = (ids: number[], w: What) => `/api/statements/pdf?${new URLSearchParams({ customers: ids.join(','), ...w })}`
-const linkButton = 'inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
 const muted = 'text-slate-600 dark:text-slate-400'
 const draftOf = (id: number, query: What) => unwrap(api.GET('/api/statements/{customerId}/email', { params: { path: { customerId: id }, query } }))
 const sendTo = (id: number, query: What, body: Schemas['EmailRequest']) => unwrap(api.POST('/api/statements/{customerId}/email', { params: { path: { customerId: id }, query }, body }))

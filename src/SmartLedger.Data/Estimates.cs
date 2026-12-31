@@ -75,6 +75,30 @@ public class EstimateService(LedgerDb db, LedgerService ledger)
         if (number == "") number = id is null ? await NextNumberAsync() : throw new LedgerException("Enter a number.");
         if (number.Length > 40) throw new LedgerException("That number is too long.  Use 40 characters or fewer.");
         if (await db.Estimates.AnyAsync(e => e.Id != estimate.Id && e.Number == number)) throw new LedgerException($"Number {number} is already used by another estimate.");
+        db.RemoveRange(estimate.Lines);
+        await FillAsync(estimate, input with { Number = number });
+        // The customer hasn't agreed to the new version yet.
+        (estimate.Answer, estimate.AnsweredOn) = (EstimateAnswer.Waiting, null);
+        if (id is null) db.Estimates.Add(estimate); else estimate.Version++;
+        await db.SaveChangesAsync();
+        db.Note(user, id is null ? "Created" : "Changed", "Estimate", estimate.Id, $"Estimate {number}, {Money.Format(estimate.TotalCents)}");
+        await db.SaveChangesAsync();
+        return estimate.Id;
+    });
+
+    /// <summary>The estimate as it would be saved, for showing what the PDF will look like.  Nothing is saved.</summary>
+    public async Task<Estimate> BuildAsync(SalesInput input)
+    {
+        var estimate = new Estimate();
+        await FillAsync(estimate, input with { Number = input.Number.Trim() is { Length: > 0 } number ? number : await NextNumberAsync() });
+        var names = await db.Services.AsNoTracking().ToDictionaryAsync(s => s.Id);
+        foreach (var line in estimate.Lines.Where(l => l.ServiceId is not null)) line.Service = names[line.ServiceId!.Value];
+        return estimate;
+    }
+
+    /// <summary>Checks the form and copies it onto the estimate.</summary>
+    private async Task FillAsync(Estimate estimate, SalesInput input)
+    {
         if (!await db.Customers.AnyAsync(c => c.Id == input.CustomerId)) throw new LedgerException("Choose a customer.");
         if (input.Lines.Count == 0) throw new LedgerException("Add at least one line to the estimate.");
         if (input.DueDate < input.Date) throw new LedgerException("The expiration date can't be before the estimate's date.");
@@ -82,22 +106,14 @@ public class EstimateService(LedgerDb db, LedgerService ledger)
         var totals = SalesRules.Calculate([.. input.Lines.Select(l => new SalesAmount(l.Quantity, l.Rate, l.Taxable))], input.TaxPercent);
         if (totals.TotalCents <= 0) throw new LedgerException("An estimate must total more than zero.");
 
-        (estimate.Number, estimate.CustomerId, estimate.Date, estimate.ExpiresOn, estimate.BillTo, estimate.Message) = (number, input.CustomerId, input.Date, input.DueDate, input.BillTo.Trim(), input.Message.Trim());
+        (estimate.Number, estimate.CustomerId, estimate.Date, estimate.ExpiresOn, estimate.BillTo, estimate.Message) = (input.Number, input.CustomerId, input.Date, input.DueDate, input.BillTo.Trim(), input.Message.Trim());
         estimate.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
         (estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents) = (Money.ToE4(input.TaxPercent), totals.TaxCents, totals.TotalCents);
-        // The customer hasn't agreed to the new version yet.
-        (estimate.Answer, estimate.AnsweredOn) = (EstimateAnswer.Waiting, null);
-        db.RemoveRange(estimate.Lines);
         estimate.Lines = [.. input.Lines.Select((l, i) => new EstimateLine
         {
             LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate), Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable,
         })];
-        if (id is null) db.Estimates.Add(estimate); else estimate.Version++;
-        await db.SaveChangesAsync();
-        db.Note(user, id is null ? "Created" : "Changed", "Estimate", estimate.Id, $"Estimate {number}, {Money.Format(estimate.TotalCents)}");
-        await db.SaveChangesAsync();
-        return estimate.Id;
-    });
+    }
 
     public Task DeleteAsync(int id, int version, string user) => ledger.InTransactionAsync(async () =>
     {

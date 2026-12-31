@@ -27,6 +27,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
 public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<BudgetAmount> Budgets => Set<BudgetAmount>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<PaymentTerm> Terms => Set<PaymentTerm>();
     public DbSet<Service> Services => Set<Service>();
@@ -44,6 +45,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<BankLayout> BankLayouts => Set<BankLayout>();
     public DbSet<EntryTemplate> EntryTemplates => Set<EntryTemplate>();
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
+    public DbSet<HistoryImport> HistoryImports => Set<HistoryImport>();
+    public DbSet<ImportedEntry> ImportedEntries => Set<ImportedEntry>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
     public DbSet<CustomerRefund> Refunds => Set<CustomerRefund>();
@@ -80,9 +83,16 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.Property(a => a.Name).UseCollation("NOCASE");
             e.Property(a => a.Type).HasConversion<string>();
             e.Property(a => a.Role).HasConversion<string>();
+            e.Property(a => a.TaxLine).HasConversion<string>();
             e.HasIndex(a => a.Name).IsUnique();
             e.HasIndex(a => a.Number).IsUnique().HasFilter("Number <> ''");
             e.HasIndex(a => a.Role).IsUnique().HasFilter("Role <> 'None'");
+        });
+        model.Entity<BudgetAmount>(e =>
+        {
+            e.HasIndex(b => new { b.AccountId, b.Month }).IsUnique();
+            e.HasOne(b => b.Account).WithMany().HasForeignKey(b => b.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_Budgets_AboveZero", "Cents > 0"));
         });
         model.Entity<Customer>(e =>
         {
@@ -186,6 +196,14 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.Property(i => i.Id).ValueGeneratedNever();
             e.HasOne(i => i.Transaction).WithOne().HasForeignKey<StartingItem>(i => i.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ImportedEntry>(e =>
+        {
+            e.Property(i => i.Id).ValueGeneratedNever();
+            // The database itself refuses the same transaction twice.
+            e.HasIndex(i => i.Key).IsUnique();
+            e.HasOne(i => i.Transaction).WithOne().HasForeignKey<ImportedEntry>(i => i.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(i => i.Import).WithMany(i => i.Entries).HasForeignKey(i => i.HistoryImportId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Reconciliation>(e =>
         {
@@ -327,7 +345,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasOne(r => r.Estimate).WithMany().HasForeignKey(r => r.EstimateId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) = 1"));
+            e.ToTable(t => t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) + (YearEnd IS NOT NULL) = 1"));
             e.Property(r => r.Status).HasConversion<string>();
             e.HasOne(r => r.Transaction).WithMany().HasForeignKey(r => r.TransactionId).OnDelete(DeleteBehavior.Restrict);
         });

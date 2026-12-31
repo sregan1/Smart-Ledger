@@ -56,7 +56,8 @@ export function Customers() {
   )
 }
 
-function CustomerForm({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+/** @param onSaved For a page that wants to use the customer right away. */
+export function CustomerForm({ customer, onClose, onSaved }: { customer: Customer | null; onClose: () => void; onSaved?: (c: Customer) => void }) {
   const client = useQueryClient()
   const terms = useQuery(termsQuery)
   const [form, setForm] = useState<Schemas['CustomerInput']>(customer
@@ -66,7 +67,7 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
     mutationFn: () => customer
       ? unwrap(api.PUT('/api/customers/{id}', { params: { path: { id: customer.id } }, body: form }))
       : unwrap(api.POST('/api/customers', { body: form })),
-    onSuccess: async () => { await client.invalidateQueries(); onClose() },
+    onSuccess: async (saved) => { await client.invalidateQueries(); onSaved?.(saved); onClose() },
   })
   const text = (key: 'name' | 'companyName' | 'contactName' | 'email' | 'phone', label: string, hint?: string) => (
     <Field label={label} hint={hint}>{(id) => <input id={id} className="input" required={key === 'name'} autoFocus={key === 'name'} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />}</Field>

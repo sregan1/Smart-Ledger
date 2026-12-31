@@ -5,14 +5,17 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { EmailDialog, EmailHistory } from '../components/email'
 import { PageHeader } from '../components/help'
+import { MoreMenu } from '../components/more'
+import { PdfDialog } from '../components/pdf'
 import { Pill } from '../components/status'
 import { DataTable } from '../components/table'
-import { Button, Dialog, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
-import { formatDate, formatMoney, formatRate, parseAmount, parseNumber, today } from '../format'
+import { Button, Dialog, EmptyState, ErrorNote, Loading, SuccessNote } from '../components/ui'
+import { formatDate, formatMoney, formatRate, today } from '../format'
 import { pageHelp } from '../help/pages'
-import { estimateQuery, estimatesQuery, estimateStatus, type EstimateInfo } from '../sales'
+import { estimateQuery, estimatesQuery, estimateStatus, type EstimateInfo, type SaleStart } from '../sales'
 import { ProjectForm } from './projects'
-import { SaleEditor, type SaleStart } from './sales-editor'
+import { shareInput, ShareFields, type Share } from '../components/share'
+import { SaleEditor } from './sales-editor'
 
 type Row = Schemas['EstimateSummary']
 type Status = Schemas['EstimateStatus']
@@ -72,8 +75,9 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
   const path = { params: { path: { id: s.id } } }
   const client = useQueryClient()
   const navigate = useNavigate()
-  const [open, setOpen] = useState<'email' | 'invoice' | 'project' | null>(null)
+  const [open, setOpen] = useState<'email' | 'invoice' | 'project' | 'pdf' | null>(null)
   const [sentTo, setSentTo] = useState('')
+  const email = () => { setSentTo(''); setOpen('email') }
   const refresh = () => client.invalidateQueries()
   const sent = useMutation({ mutationFn: (value: boolean) => unwrap(api.PUT('/api/estimates/{id}/sent', { ...path, body: { sent: value } })), onSuccess: refresh })
   const answer = useMutation({ mutationFn: (value: Schemas['EstimateAnswer']) => unwrap(api.PUT('/api/estimates/{id}/answer', { ...path, body: { version: e.version, answer: value, date: today() } })), onSuccess: refresh })
@@ -90,11 +94,15 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
         <h1 className="text-2xl font-semibold">Estimate {s.number}</h1>
         <Badge status={s.status} />
         <div className="ml-auto flex flex-wrap gap-2">
-          {e.canChange && !e.sentAt && e.invoices.length === 0 && <Button disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete estimate ${s.number}?`)) remove.mutate() }}>Delete</Button>}
-          {waiting && <Button disabled={sent.isPending} onClick={() => sent.mutate(!e.sentAt)}>{e.sentAt ? 'Mark as not sent' : 'Mark as sent'}</Button>}
+          <MoreMenu items={[
+            s.status !== 'Draft' && { label: e.sentAt ? 'Email it again' : 'Email it', run: email },
+            { label: 'Download PDF', download: `/api/estimates/${s.id}/pdf` },
+            waiting && { label: e.sentAt ? 'Mark as not sent' : 'Mark as sent', disabled: sent.isPending, run: () => sent.mutate(!e.sentAt) },
+            e.canChange && !e.sentAt && e.invoices.length === 0 && { label: 'Delete', disabled: remove.isPending, run: () => { if (window.confirm(`Delete estimate ${s.number}?`)) remove.mutate() } },
+          ]} />
+          <Button onClick={() => setOpen('pdf')}>Preview PDF</Button>
           {e.canChange && <Link to="/estimates/$id/edit" params={{ id: String(s.id) }}><Button>Edit</Button></Link>}
-          <a href={`/api/estimates/${s.id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
-          <Button variant={waiting ? 'primary' : 'secondary'} onClick={() => { setSentTo(''); setOpen('email') }}>Email</Button>
+          {s.status === 'Draft' && <Button variant="primary" onClick={email}>Email</Button>}
         </div>
       </header>
       <ErrorNote error={sent.error ?? answer.error ?? remove.error} />
@@ -161,6 +169,7 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
       )}
       <EmailHistory kind="Estimate" id={s.id} />
 
+      {open === 'pdf' && <PdfDialog title={`Estimate ${s.number}`} url={`/api/estimates/${s.id}/pdf?show=true`} download={`/api/estimates/${s.id}/pdf`} onClose={() => setOpen(null)} />}
       {open === 'email' && <EmailDialog kind="Estimate" id={s.id} onClose={() => setOpen(null)} onSent={(to) => { setOpen(null); setSentTo(to) }} />}
       {open === 'invoice' && <StageDialog e={e} onClose={() => setOpen(null)} onDraft={onDraft} />}
       {open === 'project' && <ProjectForm onClose={() => setOpen(null)} onSaved={(p) => void navigate({ to: '/projects/$id', params: { id: String(p.id) } })}
@@ -169,32 +178,18 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
   )
 }
 
-type Part = 'all' | 'percent' | 'amount'
-
 /** Asks how much to bill, then opens the invoice with its lines filled in. */
 function StageDialog({ e, onClose, onDraft }: { e: EstimateInfo; onClose: () => void; onDraft: (d: SaleStart) => void }) {
-  const [part, setPart] = useState<Part>('all')
-  const [value, setValue] = useState('')
+  const [share, setShare] = useState<Share>({ part: 'all', value: '' })
   const started = e.summary.invoiced > 0
   const draft = useMutation({
-    mutationFn: () => {
-      const n = part === 'percent' ? parseNumber(value) : parseAmount(value)
-      if (part !== 'all' && Number.isNaN(n)) throw new Error(part === 'percent' ? 'Enter a percentage, such as 30.' : 'Enter an amount, such as 2500.00.')
-      return unwrap(api.POST('/api/estimates/{id}/draft', { params: { path: { id: e.summary.id } }, body: { percent: part === 'percent' ? n : null, amount: part === 'amount' ? n : null } }))
-    },
+    mutationFn: async () => unwrap(api.POST('/api/estimates/{id}/draft', { params: { path: { id: e.summary.id } }, body: shareInput(share) })),
     onSuccess: (d) => onDraft({ customerId: d.customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax }),
   })
-  const choice = (v: Part, label: string) => <label className="flex items-center gap-2 text-sm"><input type="radio" name="part" checked={part === v} onChange={() => { setPart(v); setValue(''); draft.reset() }} /> {label}</label>
   return (
     <Dialog title="How much do you want to bill?" onClose={onClose}>
       <form className="space-y-4" onSubmit={(ev) => { ev.preventDefault(); draft.mutate() }}>
-        <fieldset className="space-y-2"><legend className="sr-only">Amount</legend>
-          {choice('all', `${started ? 'All that\'s left' : 'All of it'}, ${formatMoney(e.summary.left)}`)}
-          {choice('percent', 'A percentage of the estimate')}
-          {choice('amount', 'An amount')}
-        </fieldset>
-        {part === 'percent' && <Field label="Percent" hint={`Of ${formatMoney(e.subtotal)}, before sales tax.`}>{(id) => <input id={id} className="input text-right" inputMode="decimal" required value={value} onChange={(ev) => setValue(ev.target.value)} />}</Field>}
-        {part === 'amount' && <Field label="Amount" hint={`Up to ${formatMoney(e.summary.left)}, before sales tax.`}>{(id) => <input id={id} className="input text-right" inputMode="decimal" required value={value} onChange={(ev) => setValue(ev.target.value)} />}</Field>}
+        <ShareFields share={share} onChange={(next) => { setShare(next); draft.reset() }} what="estimate" total={e.subtotal} left={e.summary.left} started={started} tax />
         <p className="text-sm text-slate-600 dark:text-slate-400">You can check the invoice before you save it.  For the last one, choose "{started ? 'All that\'s left' : 'All of it'}" so the invoices add up to the estimate exactly.</p>
         <ErrorNote error={draft.error} />
         <div className="flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" disabled={draft.isPending}>Continue to invoice</Button></div>

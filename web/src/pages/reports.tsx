@@ -35,7 +35,8 @@ export function ReportPage() {
 }
 
 function Viewer({ about, company }: { about: (typeof reportList)[0]; company: Schemas['CompanyInfo'] }) {
-  const ranges = presets(today(), company.fiscalYearStartMonth)
+  // A project can run across years, so its report can cover all of them.
+  const ranges = [...presets(today(), company.fiscalYearStartMonth), ...(about.ever ? [{ label: 'Everything so far', from: earlier(company.booksBegin, today()), to: today() }] : [])]
   const [options, setOptions] = useState(() => remembered.get(about.kind) ?? { preset: 'This year to date', from: ranges[4].from, to: ranges[4].to, cashBasis: company.cashBasis, compare: 'None' as Compare, detail: false })
   const change = (patch: Partial<typeof options>) => { const next = { ...options, ...patch }; remembered.set(about.kind, next); setOptions(next) }
   const ready = options.to !== '' && (about.oneDay || options.from !== '')
@@ -49,6 +50,8 @@ function Viewer({ about, company }: { about: (typeof reportList)[0]; company: Sc
           <div><h1 className="text-2xl font-semibold">{about.name}{about.term && <GlossaryTip term={about.term} />}</h1><p className="text-sm text-slate-600 dark:text-slate-400">{about.about}</p></div>
           {ready && <Downloads kind={about.kind} options={sent} />}
         </div>
+        {about.kind === 'TaxSummary' && <p className="text-sm">Is something on the wrong line?  <Link to="/tax-lines" className="font-medium underline underline-offset-2">Choose tax lines</Link></p>}
+        {about.kind === 'Budget' && <p className="text-sm"><Link to="/budgets" className="font-medium underline underline-offset-2">Make or change your budget</Link></p>}
         <HowThisWorks help={pageHelp[about.kind]} />
       </header>
       <section className="card flex flex-wrap items-end gap-4 p-4 print:hidden" aria-label="Choices">
@@ -79,6 +82,8 @@ function Viewer({ about, company }: { about: (typeof reportList)[0]; company: Sc
     </>
   )
 }
+
+const earlier = (a: string, b: string) => (a < b ? a : b)
 
 const Downloads = ({ kind, options }: { kind: Kind; options: Options }) => (
   <div className="flex gap-2">
@@ -127,6 +132,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
   const texts = r.textColumns.length
   const isLedger = texts > 1
   const headings = r.textColumns.some((t) => t !== '') || r.columns.length > 1
+  if (r.rows.length === 0 && r.kind === 'Budget') return <p className="card text-sm">You don't have a budget for these dates.  <Link to="/budgets" className="font-medium underline underline-offset-2">Make one</Link></p>
   if (r.rows.length === 0) return <p className="card text-sm text-slate-600 dark:text-slate-400">Nothing to show for these dates.{r.cashBasis && '  Unpaid invoices are left out on the cash basis; switch to accrual to see them.'}</p>
   return (
     <section className={`card overflow-x-auto p-0 print:border-0 print:shadow-none ${dim ? 'opacity-60' : ''}`} aria-busy={dim}>
@@ -142,7 +148,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
           return (
             <tr key={n} className={`${strong ? 'font-semibold' : ''} ${row.kind === 'Detail' && !isLedger ? 'text-slate-600 dark:text-slate-400' : ''} ${line}`}>
               {spanned ? <th scope="row" colSpan={texts} className={`px-4 py-1.5 text-left ${row.kind === 'Section' ? 'pt-4' : ''}`}>{row.texts[texts - 1]}</th>
-                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{i === 0 && row.kind === 'Detail' ? <EntryLink row={row}>{t}</EntryLink> : t}</td>)}
+                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{row.projectId ? <Link to="/projects/$id" params={{ id: String(row.projectId) }} className={link}>{t}</Link> : i === 0 && row.kind === 'Detail' ? <EntryLink row={row}>{t}</EntryLink> : t}</td>)}
               {row.values.map((v, i) => {
                 const c = r.columns[i]
                 const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : c.kind === 'Hours' ? formatTime(v) : formatMoney(v)

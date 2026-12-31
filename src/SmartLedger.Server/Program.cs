@@ -85,6 +85,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddDbContext<LedgerDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.Books)));
     builder.Services.AddScoped<LedgerService>();
     builder.Services.AddScoped<ReportService>();
+    builder.Services.AddScoped<BudgetService>();
     builder.Services.AddScoped<ListService>();
     builder.Services.AddScoped<ImportService>();
     builder.Services.AddScoped<SalesService>();
@@ -93,6 +94,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<BankService>();
     builder.Services.AddScoped<ReconcileService>();
     builder.Services.AddScoped<StartingService>();
+    builder.Services.AddScoped<QuickBooksService>();
     builder.Services.AddScoped<RefundService>();
     builder.Services.AddScoped<ProjectService>();
     builder.Services.AddScoped<TimeService>();
@@ -101,6 +103,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<RecurringService>();
     builder.Services.AddScoped<ReminderService>();
     builder.Services.AddScoped<CustomerStatementService>();
+    builder.Services.AddSingleton<PdfPreviews>();
     builder.Services.AddScoped<TemplateService>();
     builder.Services.AddSingleton<EmailSecrets>();
     builder.Services.AddSingleton<PendingSignIns>();

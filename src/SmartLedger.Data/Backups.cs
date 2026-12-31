@@ -48,7 +48,7 @@ public class BooksGate
     }
 }
 
-public enum BackupKind { Automatic, Manual, BeforeRestore, BeforeUpdate }
+public enum BackupKind { Automatic, Manual, BeforeRestore, BeforeUpdate, BeforeImport }
 
 public record BackupFile(string Name, BackupKind Kind, DateTime CreatedAt, long SizeBytes);
 
@@ -60,7 +60,7 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
     private const string Extension = ".slbackup";
     private const string StampFormat = "yyyyMMdd-HHmmssfff";
 
-    [GeneratedRegex(@"^SmartLedger-(\d{8}-\d{9})-(Automatic|Manual|BeforeRestore|BeforeUpdate)\.slbackup$")]
+    [GeneratedRegex(@"^SmartLedger-(\d{8}-\d{9})-(Automatic|Manual|BeforeRestore|BeforeUpdate|BeforeImport)\.slbackup$")]
     private static partial Regex NamePattern();
 
     /// <summary>Creates or upgrades the books, taking a backup before any upgrade.</summary>
@@ -115,6 +115,7 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
         Prune(BackupKind.Automatic, 30);
         Prune(BackupKind.BeforeRestore, 10);
         Prune(BackupKind.BeforeUpdate, 10);
+        Prune(BackupKind.BeforeImport, 10);
         return Describe(new FileInfo(final))!;
     }
 

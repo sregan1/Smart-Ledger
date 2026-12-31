@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
+import { BackToGuide } from '../guided/list'
+import { forgetGuides, guides } from '../guided/saved'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
 import { projectsQuery } from '../projects'
@@ -40,6 +42,7 @@ const groups = [
     { to: '/reconcile', label: 'Reconcile', icon: ListChecks },
     { to: '/month-end', label: 'Month-end checklist', icon: CalendarCheck },
     { to: '/reports', label: 'Reports', icon: ChartColumn },
+    { to: '/budgets', label: 'Budget', icon: Target },
     { to: '/accounts', label: 'Chart of accounts', icon: Wallet },
     { to: '/journal', label: 'Journal entries', icon: NotebookPen },
     { to: '/history', label: 'History', icon: History },
@@ -65,6 +68,7 @@ export function Shell() {
 
   async function signOut() {
     await unwrap(api.POST('/api/logout'))
+    forgetGuides()
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
     await client.resetQueries(sessionQuery)
   }
@@ -104,6 +108,7 @@ export function Shell() {
           </Button>
           {!session.data?.isPractice && <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>}
         </div>
+        <BackToGuide />
         <main id="main" className="mx-auto max-w-5xl space-y-5 p-4 md:p-6"><Outlet /></main>
       </div>
     </div>
@@ -139,6 +144,7 @@ function NewMenu() {
       <Button variant="primary" className="w-full" aria-expanded={open} onClick={() => setOpen(!open)}><Plus size={17} /> New</Button>
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <button type="button" className="w-full rounded border-b border-slate-200 px-2 py-2 text-left text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-700" onClick={() => { setOpen(false); void navigate({ to: '/guide' }) }}>Walk me through it…</button>
           {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new'], ['Recurring invoice', '/recurring/new']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: {} }) }}>{label}</button>
@@ -164,6 +170,7 @@ function Search() {
   const projects = useQuery(projectsQuery)
   const q = text.trim().toLowerCase()
   const results = q === '' ? [] : [
+    ...guides.filter((g) => `${g.name} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.name, kind: 'Guide', to: g.to })),
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
     ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
     ...(estimates.data ?? []).filter((e) => e.number.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),

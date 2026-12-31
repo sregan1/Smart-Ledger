@@ -86,6 +86,29 @@ export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; 
   },
 }
 
+/** Draws the PDF of what's in the form, before anything is saved.  Give the id when changing a saved one. */
+export const previewPdf: Record<MailKind, (body: SalesInput, n?: number) => Promise<Schemas['PdfPreview']>> = {
+  Invoice: (body, n) => unwrap(api.POST('/api/invoices/preview-pdf', { body, params: { query: { id: n } } })),
+  CreditMemo: (body, n) => unwrap(api.POST('/api/credit-memos/preview-pdf', { body, params: { query: { id: n } } })),
+  Estimate: (body) => unwrap(api.POST('/api/estimates/preview-pdf', { body })),
+}
+
+/** Lines worked out somewhere else, to be checked in the editor before saving. */
+export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string; date?: string; dueDate?: string; termName?: string }
+
+/** Name and address for the invoice, without repeating the name if the address already starts with it. */
+export function billToFor(c: Schemas['CustomerInfo']) {
+  const name = c.companyName || c.name
+  const first = c.billingAddress.split('\n')[0].trim().toLowerCase()
+  return (first === name.toLowerCase() || first === c.name.toLowerCase() ? [c.billingAddress] : [name, c.billingAddress]).filter(Boolean).join('\n')
+}
+
+/** Where income goes when nothing says otherwise. */
+export const usualIncome = (accounts: Schemas['AccountInfo'][]) => {
+  const income = accounts.filter((a) => a.isActive && (a.type === 'Income' || a.type === 'OtherIncome'))
+  return (income.find((a) => a.name === 'Consulting Income') ?? income[0])?.id ?? 0
+}
+
 export const recurringQuery = queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(api.GET('/api/recurring')) })
 export const recurringOneQuery = (n: number) => queryOptions({ queryKey: ['recurring', n], queryFn: () => unwrap(api.GET('/api/recurring/{id}', id(n))) })
 export const remindersQuery = queryOptions({ queryKey: ['reminders'], queryFn: () => unwrap(api.GET('/api/reminders')) })

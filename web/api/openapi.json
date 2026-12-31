@@ -244,6 +244,50 @@
         }
       }
     },
+    "/api/tax-lines": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxLineInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/tax-line": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxLineUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/accounts/{id}": {
       "put": {
         "tags": [
@@ -1846,6 +1890,29 @@
         }
       }
     },
+    "/api/pdf-previews/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/practice": {
       "get": {
         "tags": [
@@ -2209,6 +2276,55 @@
         }
       }
     },
+    "/api/email/templates/accountant": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplateInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailTemplateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/invoices": {
       "get": {
         "tags": [
@@ -2441,11 +2557,58 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/invoices/preview-pdf": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfPreview"
+                }
+              }
+            }
           }
         }
       }
@@ -2776,11 +2939,58 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/credit-memos/preview-pdf": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfPreview"
+                }
+              }
+            }
           }
         }
       }
@@ -3910,8 +4120,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortResult"
+                }
+              }
+            }
           }
         }
       }
@@ -4053,6 +4270,46 @@
                   "items": {
                     "$ref": "#/components/schemas/BankRuleInfo"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/rules/{id}/automatic": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomaticUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortResult"
                 }
               }
             }
@@ -4391,6 +4648,85 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/quickbooks": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryImportInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quickbooks/{id}": {
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "overrideReason",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -5268,11 +5604,48 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/estimates/preview-pdf": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfPreview"
+                }
+              }
+            }
           }
         }
       }
@@ -6028,6 +6401,287 @@
           }
         }
       }
+    },
+    "/api/budgets/{year}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetYear"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/budgets/{year}/suggest": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/BudgetSource"
+            }
+          },
+          {
+            "name": "percent",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetAmounts"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/year-end/{year}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearEnd"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/year-end/{year}/package": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/year-end/{year}/sent": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/year-end/{year}/email": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDraft"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/year-end/{year}/emails": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EmailInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6074,7 +6728,8 @@
           "type",
           "role",
           "description",
-          "isActive"
+          "isActive",
+          "taxLine"
         ],
         "type": "object",
         "properties": {
@@ -6099,6 +6754,16 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "taxLine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaxLine"
+              }
+            ]
           }
         }
       },
@@ -6126,6 +6791,16 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          },
+          "taxLine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaxLine"
+              }
+            ]
           }
         }
       },
@@ -6182,6 +6857,10 @@
               "null",
               "string"
             ]
+          },
+          "automatic": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -6203,6 +6882,22 @@
             }
           },
           "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "reference": {
             "type": [
               "null",
               "string"
@@ -6373,6 +7068,17 @@
           }
         }
       },
+      "AutomaticUpdate": {
+        "required": [
+          "automatic"
+        ],
+        "type": "object",
+        "properties": {
+          "automatic": {
+            "type": "boolean"
+          }
+        }
+      },
       "BackupFile": {
         "required": [
           "name",
@@ -6403,7 +7109,8 @@
           "Automatic",
           "Manual",
           "BeforeRestore",
-          "BeforeUpdate"
+          "BeforeUpdate",
+          "BeforeImport"
         ]
       },
       "BankAccountInfo": {
@@ -6602,6 +7309,11 @@
           },
           "applied": {
             "type": "boolean"
+          },
+          "sorted": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -6697,6 +7409,18 @@
           },
           "warning": {
             "type": "string"
+          },
+          "addedByRule": {
+            "type": "string",
+            "default": ""
+          },
+          "isAutomatic": {
+            "type": "boolean",
+            "default": false
+          },
+          "waiting": {
+            "type": "string",
+            "default": ""
           }
         }
       },
@@ -6749,7 +7473,8 @@
           "vendorId",
           "vendorName",
           "accountId",
-          "accountName"
+          "accountName",
+          "isAutomatic"
         ],
         "type": "object",
         "properties": {
@@ -6782,6 +7507,9 @@
           },
           "accountName": {
             "type": "string"
+          },
+          "isAutomatic": {
+            "type": "boolean"
           }
         }
       },
@@ -6933,6 +7661,118 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "BudgetAmounts": {
+        "required": [
+          "accountId",
+          "months"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
+      "BudgetInput": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetAmounts"
+            }
+          }
+        }
+      },
+      "BudgetRow": {
+        "required": [
+          "accountId",
+          "name",
+          "isIncome",
+          "months",
+          "lastYear"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isIncome": {
+            "type": "boolean"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "lastYear": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
+      "BudgetSource": {
+        "enum": [
+          "LastYear",
+          "LastBudget"
+        ]
+      },
+      "BudgetYear": {
+        "required": [
+          "from",
+          "to",
+          "exists",
+          "hasLastYear",
+          "hasLastBudget",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "exists": {
+            "type": "boolean"
+          },
+          "hasLastYear": {
+            "type": "boolean"
+          },
+          "hasLastBudget": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetRow"
             }
           }
         }
@@ -8475,6 +9315,380 @@
           }
         }
       },
+      "HistoryAccount": {
+        "required": [
+          "name",
+          "use",
+          "lines",
+          "amount",
+          "choice",
+          "needsChoice"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "use": {
+            "$ref": "#/components/schemas/HistoryUse"
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/HistoryChoice"
+          },
+          "needsChoice": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HistoryChoice": {
+        "required": [
+          "name",
+          "use"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "use": {
+            "$ref": "#/components/schemas/HistoryUse"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "newType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "leave": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "HistoryImportInfo": {
+        "required": [
+          "id",
+          "at",
+          "fileName",
+          "entries",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "HistoryOwed": {
+        "required": [
+          "customer",
+          "oldBooks",
+          "here"
+        ],
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string"
+          },
+          "oldBooks": {
+            "type": "number",
+            "format": "double"
+          },
+          "here": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "HistoryRequest": {
+        "required": [
+          "fileName",
+          "csv",
+          "columns",
+          "sections",
+          "choices"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "csv": {
+            "type": "string"
+          },
+          "columns": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorySection"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryChoice"
+            }
+          },
+          "apply": {
+            "type": "boolean",
+            "default": false
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HistoryResult": {
+        "required": [
+          "headers",
+          "columns",
+          "fields",
+          "canRead",
+          "asOf",
+          "accounts",
+          "ownAccounts",
+          "rows",
+          "importing",
+          "skipping",
+          "newCustomers",
+          "newVendors",
+          "owed",
+          "years",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OldColumn"
+            }
+          },
+          "canRead": {
+            "type": "boolean"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryAccount"
+            }
+          },
+          "ownAccounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryRow"
+            }
+          },
+          "importing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipping": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newCustomers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "newVendors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "owed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryOwed"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryYear"
+            }
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HistoryRow": {
+        "required": [
+          "date",
+          "type",
+          "number",
+          "name",
+          "amount",
+          "section",
+          "willImport",
+          "note",
+          "needsLook"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "type": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "section": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HistorySection"
+              }
+            ]
+          },
+          "willImport": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "needsLook": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HistorySection": {
+        "enum": [
+          "Sales",
+          "Expenses",
+          "Other"
+        ]
+      },
+      "HistoryUse": {
+        "enum": [
+          "Sales",
+          "Costs"
+        ]
+      },
+      "HistoryYear": {
+        "required": [
+          "from",
+          "to",
+          "income",
+          "costs",
+          "profit"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "income": {
+            "type": "number",
+            "format": "double"
+          },
+          "costs": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ImportField": {
         "required": [
           "key",
@@ -8659,6 +9873,7 @@
           "number",
           "memo",
           "isVoid",
+          "isAdjusting",
           "total",
           "lines"
         ],
@@ -8683,6 +9898,9 @@
             "type": "string"
           },
           "isVoid": {
+            "type": "boolean"
+          },
+          "isAdjusting": {
             "type": "boolean"
           },
           "total": {
@@ -8732,6 +9950,10 @@
               "null",
               "string"
             ]
+          },
+          "isAdjusting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8906,6 +10128,25 @@
         "properties": {
           "number": {
             "type": "string"
+          }
+        }
+      },
+      "OldColumn": {
+        "required": [
+          "key",
+          "label",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
           }
         }
       },
@@ -9298,6 +10539,17 @@
           }
         }
       },
+      "PdfPreview": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "PracticeInfo": {
         "required": [
           "statementDate",
@@ -9305,7 +10557,8 @@
           "linesToSort",
           "isReconciled",
           "isWorkBilled",
-          "isEstimateAnswered"
+          "isEstimateAnswered",
+          "isBudgetFixed"
         ],
         "type": "object",
         "properties": {
@@ -9328,6 +10581,9 @@
             "type": "boolean"
           },
           "isEstimateAnswered": {
+            "type": "boolean"
+          },
+          "isBudgetFixed": {
             "type": "boolean"
           }
         }
@@ -9378,7 +10634,8 @@
         "required": [
           "project",
           "sales",
-          "costs"
+          "costs",
+          "earnings"
         ],
         "type": "object",
         "properties": {
@@ -9396,6 +10653,52 @@
             "items": {
               "$ref": "#/components/schemas/ProjectCost"
             }
+          },
+          "earnings": {
+            "$ref": "#/components/schemas/ProjectEarnings"
+          }
+        }
+      },
+      "ProjectEarnings": {
+        "required": [
+          "billed",
+          "paid",
+          "costs",
+          "profit",
+          "perHour",
+          "perHourWhenBilled"
+        ],
+        "type": "object",
+        "properties": {
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "costs": {
+            "type": "number",
+            "format": "double"
+          },
+          "profit": {
+            "type": "number",
+            "format": "double"
+          },
+          "perHour": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "perHourWhenBilled": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -10375,7 +11678,11 @@
           "ExpensesByVendor",
           "TimeByProject",
           "UnbilledWork",
-          "Estimates"
+          "Estimates",
+          "ProjectProfit",
+          "CashFlow",
+          "Budget",
+          "TaxSummary"
         ]
       },
       "ReportRow": {
@@ -10433,6 +11740,13 @@
                 "$ref": "#/components/schemas/TransactionType"
               }
             ]
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -11019,7 +12333,8 @@
           "companyName",
           "token",
           "isPractice",
-          "practiceUrl"
+          "practiceUrl",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -11045,6 +12360,12 @@
             "type": "boolean"
           },
           "practiceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
             "type": [
               "null",
               "string"
@@ -11111,6 +12432,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SortResult": {
+        "required": [
+          "others"
+        ],
+        "type": "object",
+        "properties": {
+          "others": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -11192,7 +12525,8 @@
           "items",
           "invoices",
           "difference",
-          "version"
+          "version",
+          "importedInvoices"
         ],
         "type": "object",
         "properties": {
@@ -11240,6 +12574,10 @@
             "format": "double"
           },
           "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "importedInvoices": {
             "type": "integer",
             "format": "int32"
           }
@@ -11518,7 +12856,8 @@
           "OpeningBalanceEquity",
           "SalesTaxPayable",
           "UncategorizedIncome",
-          "UncategorizedExpense"
+          "UncategorizedExpense",
+          "OldBooks"
         ]
       },
       "TaskKind": {
@@ -11534,7 +12873,100 @@
           "Overdue",
           "Uncategorized",
           "Reconcile",
-          "StartingBalances"
+          "StartingBalances",
+          "OverBudget",
+          "YearEnd"
+        ]
+      },
+      "TaxLine": {
+        "enum": [
+          "GrossReceipts",
+          "Returns",
+          "CostOfGoods",
+          "EquipmentSales",
+          "OtherIncome",
+          "OfficerPay",
+          "Wages",
+          "Repairs",
+          "BadDebts",
+          "Rents",
+          "Taxes",
+          "Interest",
+          "Depreciation",
+          "Advertising",
+          "Retirement",
+          "Benefits",
+          "OtherDeductions",
+          "Meals",
+          "InterestIncome",
+          "TaxExemptInterest",
+          "Contributions",
+          "NotDeductible",
+          "Distributions",
+          "OwnerLoans"
+        ]
+      },
+      "TaxLineInfo": {
+        "required": [
+          "line",
+          "number",
+          "name",
+          "part",
+          "plain"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/TaxLine"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "part": {
+            "$ref": "#/components/schemas/TaxPart"
+          },
+          "plain": {
+            "type": "string"
+          }
+        }
+      },
+      "TaxLineUpdate": {
+        "required": [
+          "accountIds",
+          "taxLine"
+        ],
+        "type": "object",
+        "properties": {
+          "accountIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "taxLine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TaxLine"
+              }
+            ]
+          }
+        }
+      },
+      "TaxPart": {
+        "enum": [
+          "Income",
+          "LessIncome",
+          "Deduction",
+          "OwnerIncome",
+          "OwnerCost",
+          "Owners"
         ]
       },
       "TemplateInfo": {
@@ -12536,6 +13968,78 @@
           "minutes": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "YearEnd": {
+        "required": [
+          "year",
+          "from",
+          "to",
+          "cashBasis",
+          "over",
+          "locked",
+          "sent",
+          "hasEntries",
+          "tasks",
+          "noTaxLine",
+          "problems",
+          "adjusting",
+          "accountantEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "cashBasis": {
+            "type": "boolean"
+          },
+          "over": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "hasEntries": {
+            "type": "boolean"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookTask"
+            }
+          },
+          "noTaxLine": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "adjusting": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accountantEmail": {
+            "type": "string"
           }
         }
       }

@@ -9,7 +9,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl);
+public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version);
 public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
 public record PasswordChange(string CurrentPassword, string NewPassword);
@@ -17,13 +17,15 @@ public record CompanyInfo(string Name, string Address, string Email, string Phon
     string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth);
 public record CompanyUpdate(string Name, string Address, string Email, string Phone, string Website, bool CashBasis);
 public record ClosingDateUpdate(DateOnly? ClosingDate);
-public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive);
-public record AccountInput(string Number, string Name, AccountType Type, string Description, bool IsActive = true);
+public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive, TaxLine? TaxLine);
+public record AccountInput(string Number, string Name, AccountType Type, string Description, bool IsActive = true, TaxLine? TaxLine = null);
+/// <param name="AccountIds">Several at once.</param>
+public record TaxLineUpdate(IReadOnlyList<int> AccountIds, TaxLine? TaxLine);
 public record JournalLineInput(int AccountId, decimal Debit, decimal Credit, string Memo);
-public record JournalInput(DateOnly Date, string Number, string Memo, IReadOnlyList<JournalLineInput> Lines, int Version = 0, string? OverrideReason = null);
+public record JournalInput(DateOnly Date, string Number, string Memo, IReadOnlyList<JournalLineInput> Lines, int Version = 0, string? OverrideReason = null, bool IsAdjusting = false);
 public record VoidRequest(int Version, string? OverrideReason = null);
 public record JournalLineInfo(int AccountId, string AccountName, decimal Debit, decimal Credit, string Memo);
-public record JournalInfo(int Id, int Version, DateOnly Date, string Number, string Memo, bool IsVoid, decimal Total, IReadOnlyList<JournalLineInfo> Lines);
+public record JournalInfo(int Id, int Version, DateOnly Date, string Number, string Memo, bool IsVoid, bool IsAdjusting, decimal Total, IReadOnlyList<JournalLineInfo> Lines);
 public record AuditInfo(DateTime At, string User, string Action, string EntityType, int? EntityId, string Summary, string? OverrideReason);
 
 public static class Api
@@ -49,6 +51,7 @@ public static class Api
         api.MapBank();
         api.MapReconcile();
         api.MapStarting();
+        api.MapQuickBooks();
         api.MapRefunds();
         api.MapProjects();
         api.MapTime();
@@ -57,6 +60,9 @@ public static class Api
         api.MapRecurring();
         api.MapReminders();
         api.MapStatements();
+        api.MapBudgets();
+        api.MapYearEnd();
+        api.MapGet("/pdf-previews/{id:guid}", (Guid id, PdfPreviews previews, HttpContext http) => PdfPreviews.Show(http, previews.Get(id), "Preview.pdf"));
         PracticeSite.Map(api);
         api.MapEmail();
     }
@@ -73,7 +79,7 @@ public static class Api
             var signedIn = http.User.Identity?.IsAuthenticated == true;
             return new Session(!site.IsPractice && !await app.Users.AnyAsync(), signedIn ? http.User.UserName() : null,
                 signedIn ? await db.Company.Select(c => c.Name).SingleOrDefaultAsync() : null,
-                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null);
+                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null);
         }).AllowAnonymous();
 
         api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, TemplateService templates, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
@@ -99,7 +105,7 @@ public static class Api
                     if (isNew)
                         db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account
                         {
-                            Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description,
+                            Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax,
                         }));
                     Log(db, user.UserName!, "Created", "Company", null, $"Company {name} set up");
                     await db.SaveChangesAsync();
@@ -204,7 +210,20 @@ public static class Api
     private static void MapAccounts(RouteGroupBuilder api)
     {
         api.MapGet("/accounts", async (LedgerDb db) => await db.Accounts.OrderBy(a => a.Number).ThenBy(a => a.Name)
-            .Select(a => new AccountInfo(a.Id, a.Number, a.Name, a.Type, a.Role, a.Description, a.IsActive)).ToListAsync());
+            .Select(a => new AccountInfo(a.Id, a.Number, a.Name, a.Type, a.Role, a.Description, a.IsActive, a.TaxLine)).ToListAsync());
+        api.MapGet("/tax-lines", () => TaxForm.Lines);
+        api.MapPut("/accounts/tax-line", async (TaxLineUpdate input, LedgerDb db, ClaimsPrincipal user) =>
+        {
+            var accounts = await db.Accounts.Where(a => input.AccountIds.Contains(a.Id)).ToListAsync();
+            if (accounts.Count != input.AccountIds.Distinct().Count()) throw new RecordNotFoundException("account");
+            foreach (var account in accounts)
+            {
+                SetTaxLine(account, input.TaxLine);
+                Log(db, user.UserName(), "Changed", "Account", account.Id, $"Account {account.Name} {(input.TaxLine is { } line ? $"goes on tax line {TaxForm.Of(line).Number}, {TaxForm.Of(line).Name}" : "taken off its tax line")}");
+            }
+            await db.SaveChangesAsync();
+            return TypedResults.NoContent();
+        });
 
         api.MapPost("/accounts", (AccountInput input, LedgerDb db, ClaimsPrincipal user) => SaveAccountAsync(null, input, db, user));
         api.MapPut("/accounts/{id:int}", (int id, AccountInput input, LedgerDb db, ClaimsPrincipal user) => SaveAccountAsync(id, input, db, user));
@@ -248,11 +267,18 @@ public static class Api
             }
         }
         (account.Name, account.Number, account.Type, account.Description, account.IsActive) = (name, number, input.Type, input.Description.Trim(), input.IsActive);
+        SetTaxLine(account, input.TaxLine);
         await db.SaveChangesAsync();
         Log(db, user.UserName(), id is null ? "Created" : "Changed", "Account", account.Id, $"Account {name} ({(account.IsActive ? "active" : "inactive")})");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return new AccountInfo(account.Id, account.Number, account.Name, account.Type, account.Role, account.Description, account.IsActive);
+        return new AccountInfo(account.Id, account.Number, account.Name, account.Type, account.Role, account.Description, account.IsActive, account.TaxLine);
+    }
+
+    private static void SetTaxLine(Account account, TaxLine? line)
+    {
+        if (line is { } chosen && (!Enum.IsDefined(chosen) || !TaxForm.Fits(chosen, account.Type))) throw new LedgerException($"{account.Name} can't go on that line of the tax return.  Income and expense accounts go on the return, and owner accounts go on the owners' lines.");
+        account.TaxLine = line;
     }
 
     private static void MapJournal(RouteGroupBuilder api)
@@ -292,9 +318,9 @@ public static class Api
         if (l.Debit < 0 || l.Credit < 0) throw new LedgerException("Enter amounts as positive numbers.  Use the other column to reverse direction.");
         if (l.Debit != 0 && l.Credit != 0) throw new LedgerException("A line can have a debit or a credit, but not both.");
         return new PostingLine(l.AccountId, Money.ToCents(l.Debit) - Money.ToCents(l.Credit), l.Memo);
-    })]);
+    })], input.IsAdjusting);
 
-    private static JournalInfo ToInfo(LedgerTransaction t) => new(t.Id, t.Version, t.Date, t.Number, t.Memo, t.IsVoid,
+    private static JournalInfo ToInfo(LedgerTransaction t) => new(t.Id, t.Version, t.Date, t.Number, t.Memo, t.IsVoid, t.IsAdjusting,
         Money.FromCents(t.Lines.Where(l => l.Cents > 0).Sum(l => l.Cents)),
         [.. t.Lines.Select(l => new JournalLineInfo(l.AccountId, l.Account.Name, Money.FromCents(Math.Max(l.Cents, 0)), Money.FromCents(Math.Max(-l.Cents, 0)), l.Memo))]);
 

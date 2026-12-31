@@ -11,7 +11,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record EmailAttachment(string Name, byte[] Pdf);
+public record EmailAttachment(string Name, byte[] Bytes);
 public record OutgoingEmail(string To, string Cc, string Subject, string Body, EmailAttachment? Attachment = null);
 
 /// <summary>The connection was lost while the message was being handed over.</summary>
@@ -58,7 +58,7 @@ public class EmailSender(AppDb app, EmailSecrets secrets, MicrosoftMail microsof
         if (message.Subject == "") throw new LedgerException("Enter a subject.");
         if (string.IsNullOrWhiteSpace(email.Body)) throw new LedgerException("Enter a message.");
         var body = new BodyBuilder { TextBody = email.Body.Trim() };
-        if (email.Attachment is { } file) body.Attachments.Add(file.Name, file.Pdf, new ContentType("application", "pdf"));
+        if (email.Attachment is { } file) body.Attachments.Add(file.Name, file.Bytes, new ContentType("application", file.Name.EndsWith(".zip", StringComparison.Ordinal) ? "zip" : "pdf"));
         message.Body = body.ToMessageBody();
         return message;
     }

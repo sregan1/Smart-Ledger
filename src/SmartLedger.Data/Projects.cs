@@ -31,7 +31,7 @@ public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Na
     decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
 public record ProjectCost(int ExpenseId, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
-public record ProjectDetails(ProjectInfo Project, IReadOnlyList<ProjectSale> Sales, IReadOnlyList<ProjectCost> Costs);
+public record ProjectDetails(ProjectInfo Project, IReadOnlyList<ProjectSale> Sales, IReadOnlyList<ProjectCost> Costs, ProjectEarnings Earnings);
 
 public class ProjectService(LedgerDb db, LedgerService ledger)
 {
@@ -44,7 +44,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
             .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ThenBy(x => x.LineNumber).ToListAsync()).Select(x => new ProjectSale(x.Id, x.Type, x.Number, x.Date, x.Description, Money.FromCents(x.Type == TransactionType.Invoice ? x.Cents : -x.Cents)));
         var costs = (await db.Expenses.Where(e => !e.Transaction.IsVoid).SelectMany(e => e.Lines.Where(l => l.ProjectId == id), (e, l) => new { e.Id, e.Transaction.Date, Vendor = e.Vendor == null ? "" : e.Vendor.Name, Category = l.Account.Name, l.LineNumber, l.Description, Memo = e.Transaction.Memo, Cents = e.IsRefund ? -l.Cents : l.Cents })
             .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ThenBy(x => x.LineNumber).ToListAsync()).Select(x => new ProjectCost(x.Id, x.Date, x.Vendor, x.Category, x.Description != "" ? x.Description : x.Memo, Money.FromCents(x.Cents)));
-        return new(info, [.. sales], [.. costs]);
+        return new(info, [.. sales], [.. costs], await new ReportService(db).EarningsAsync(id, info.Minutes, info.Unbilled + (info.FeeLeft ?? 0)));
     }
 
     public Task<int> SaveAsync(int? id, ProjectInput input, string user) => ledger.InTransactionAsync(async () =>

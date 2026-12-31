@@ -4,14 +4,14 @@ Open source accounting for small consulting businesses.  It runs on your own com
 
 ### [Download Smart Ledger for Windows](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe)
 
-Open the file and approve the Windows prompt.  It installs, starts, and opens in your browser.  To update later, do the same again.
+Open the file and approve the Windows prompt.  It installs, starts, and opens in your browser.  To update or reinstall later, do the same again.  Your books stay where they are.
 
 > **Early development.**  Keep your current accounting software running beside it until you've compared the two.
 
 ## What works today
 
 - Setup with a starting chart of accounts for a services business taxed as an S corporation
-- Invoices and credit memos with your logo, PDFs, optional sales tax, and cash or accrual figures
+- Invoices and credit memos with your logo, a PDF preview before you save, optional sales tax, and cash or accrual figures
 - Estimates that become a project, one invoice, or staged invoices
 - Projects billed hourly, by fixed fee, or by monthly retainer, with a timer and a weekly timesheet
 - Invoices made from unbilled time and costs, with nothing billed twice
@@ -20,15 +20,20 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 - Late-payment reminders, written for you, with a warning when the payment may already be in
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
-- Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules
+- Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
+- Older invoices and expenses from QuickBooks Desktop: choose what to bring in, preview it, and take it out again
 - Reconciling against bank statements
+- Guided steps for common jobs: bill a customer, record a payment, sort bank activity, pay a credit card, close the month, send your accountant the year
 - A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
 - Journal entries with templates, a plain-language preview, editing, voiding, and a full change history
 - A closing date that locks finished periods
-- Profit & Loss, Balance Sheet, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
+- Profit by project, with what you earn for each hour
+- A yearly budget, with budget vs. actual and a warning when a category goes over
+- A tax summary by line of Form 1120-S, and one file with the year's reports for your accountant
+- Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Daily and on-demand backups, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books
 - A Windows installer that updates in place and leaves your books alone when removed

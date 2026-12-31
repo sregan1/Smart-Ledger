@@ -125,7 +125,8 @@ export function ProjectView({ id }: { id: number }) {
   })
   if (details.isPending) return <Loading />
   if (details.isError) return <><ErrorNote error={details.error} /><Link to="/projects" className="underline">All projects</Link></>
-  const { project: p, sales, costs } = details.data
+  const { project: p, sales, costs, earnings: e } = details.data
+  const waiting = p.unbilled + (p.feeLeft ?? 0)
   return (
     <>
       <Link to="/projects" className="text-sm underline underline-offset-2">All projects</Link>
@@ -146,6 +147,13 @@ export function ProjectView({ id }: { id: number }) {
         <Figure label="Costs" value={formatMoney(p.costs)} note="Expenses marked for this project" />
       </div>
       {(p.unbilled > 0 || (p.feeLeft ?? 0) > 0) && p.isActive && <SuccessNote>{p.unbilled > 0 ? `${formatMoney(p.unbilled)} of work is waiting to be billed.` : `${formatMoney(p.feeLeft!)} of the fee is left to bill.`}{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: p.customerId }}>Bill it</Link></SuccessNote>}
+      {(e.billed !== 0 || e.costs !== 0) && <section className="card space-y-1 text-sm">
+        <h2 className="font-semibold">Is it worth it?<Tip>Costs are expenses marked for this project.  Your own pay and general business costs aren't taken off, because they aren't for one project.</Tip></h2>
+        <p>You've billed {formatMoney(e.billed)}{e.costs !== 0 && <> and spent {formatMoney(e.costs)}, so you {e.profit < 0 ? 'are down' : 'have made'} <b>{formatMoney(Math.abs(e.profit))}</b></>}.{e.perHour != null && <>  Over {formatTime(p.minutes)} of work, that's <b>{formatMoney(e.perHour)} an hour</b>.</>}</p>
+        {e.perHourWhenBilled != null && <p>Once the other {formatMoney(waiting)} is billed, it will be {formatMoney(e.perHourWhenBilled)} an hour, if you do no more work on it.</p>}
+        {e.paid !== e.billed && <p>You've been paid {formatMoney(e.paid)} of what you billed so far.</p>}
+        <p><Link className="underline underline-offset-2" to="/reports/$kind" params={{ kind: 'ProjectProfit' }}>Compare all projects</Link></p>
+      </section>}
       {p.notes && <p className="card text-sm whitespace-pre-line">{p.notes}</p>}
       <section className="card">
         <h2 className="mb-2 font-semibold">Recent time</h2>
