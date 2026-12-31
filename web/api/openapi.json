@@ -1052,6 +1052,81 @@
         }
       }
     },
+    "/api/backup-copy": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCopyInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupCopyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCopyInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/backup-copy/run": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCopyInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backups/{name}": {
       "get": {
         "tags": [
@@ -4731,6 +4806,131 @@
         }
       }
     },
+    "/api/move": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/move/next": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveNext"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/move/step": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveStepInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/move/figure": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveFigureInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/move/finished": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/refunds/{id}": {
       "get": {
         "tags": [
@@ -7079,6 +7279,71 @@
           }
         }
       },
+      "BackupCopyInfo": {
+        "required": [
+          "folder",
+          "isLocked",
+          "needsPassword",
+          "lastGoodAt",
+          "lastError",
+          "isLate",
+          "sameDrive",
+          "looksSynced"
+        ],
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "needsPassword": {
+            "type": "boolean"
+          },
+          "lastGoodAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "sameDrive": {
+            "type": "boolean"
+          },
+          "looksSynced": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BackupCopyInput": {
+        "required": [
+          "folder",
+          "isLocked",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "isLocked": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BackupFile": {
         "required": [
           "name",
@@ -9315,6 +9580,17 @@
           }
         }
       },
+      "FinishInput": {
+        "required": [
+          "finished"
+        ],
+        "type": "object",
+        "properties": {
+          "finished": {
+            "type": "boolean"
+          }
+        }
+      },
       "HistoryAccount": {
         "required": [
           "name",
@@ -10117,6 +10393,235 @@
           "spending": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "MoveFigure": {
+        "required": [
+          "key",
+          "label",
+          "isMain",
+          "here",
+          "oldBooks"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "isMain": {
+            "type": "boolean"
+          },
+          "here": {
+            "type": "number",
+            "format": "double"
+          },
+          "oldBooks": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "MoveFigureInput": {
+        "required": [
+          "key",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "MoveInfo": {
+        "required": [
+          "booksBegin",
+          "asOf",
+          "midYear",
+          "isBegun",
+          "isFinished",
+          "steps",
+          "reports",
+          "customers",
+          "vendors",
+          "services",
+          "difference",
+          "hasBalances",
+          "imported",
+          "recorded"
+        ],
+        "type": "object",
+        "properties": {
+          "booksBegin": {
+            "type": "string",
+            "format": "date"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "midYear": {
+            "type": "boolean"
+          },
+          "isBegun": {
+            "type": "boolean"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveStepInfo"
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveReport"
+            }
+          },
+          "customers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "services": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "difference": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasBalances": {
+            "type": "boolean"
+          },
+          "imported": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recorded": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MoveNext": {
+        "required": [
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MoveStep"
+              }
+            ]
+          }
+        }
+      },
+      "MoveReport": {
+        "required": [
+          "key",
+          "kind",
+          "from",
+          "to",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveFigure"
+            }
+          }
+        }
+      },
+      "MoveStep": {
+        "enum": [
+          "Lists",
+          "Balances",
+          "History",
+          "Compare",
+          "Record",
+          "Lock"
+        ]
+      },
+      "MoveStepInfo": {
+        "required": [
+          "step",
+          "done",
+          "byHand",
+          "canMark"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/MoveStep"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "byHand": {
+            "type": "boolean"
+          },
+          "canMark": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MoveStepInput": {
+        "required": [
+          "step",
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/MoveStep"
+          },
+          "done": {
+            "type": "boolean"
           }
         }
       },
@@ -12334,7 +12839,8 @@
           "token",
           "isPractice",
           "practiceUrl",
-          "version"
+          "version",
+          "builtAt"
         ],
         "type": "object",
         "properties": {
@@ -12370,6 +12876,13 @@
               "null",
               "string"
             ]
+          },
+          "builtAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -12473,7 +12986,9 @@
           "number",
           "name",
           "type",
-          "amount"
+          "amount",
+          "kind",
+          "usuallyNegative"
         ],
         "type": "object",
         "properties": {
@@ -12493,6 +13008,12 @@
           "amount": {
             "type": "number",
             "format": "double"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StartingKind"
+          },
+          "usuallyNegative": {
+            "type": "boolean"
           }
         }
       },
@@ -12730,6 +13251,20 @@
           }
         }
       },
+      "StartingKind": {
+        "enum": [
+          "Bank",
+          "Card",
+          "Owned",
+          "WrittenOff",
+          "Owed",
+          "PaidIn",
+          "TakenOut",
+          "Kept",
+          "Earned",
+          "Spent"
+        ]
+      },
       "StartReconciliation": {
         "required": [
           "accountId",
@@ -12875,7 +13410,8 @@
           "Reconcile",
           "StartingBalances",
           "OverBudget",
-          "YearEnd"
+          "YearEnd",
+          "BackupCopy"
         ]
       },
       "TaxLine": {

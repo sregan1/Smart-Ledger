@@ -79,7 +79,7 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
     }
 
     public List<BackupFile> List() => Directory.Exists(paths.Backups)
-        ? [.. new DirectoryInfo(paths.Backups).GetFiles("*" + Extension).Select(Describe).OfType<BackupFile>().OrderByDescending(b => b.CreatedAt)]
+        ? [.. new DirectoryInfo(paths.Backups).GetFiles("*" + Extension).Select(f => Describe(f)).OfType<BackupFile>().OrderByDescending(b => b.CreatedAt)]
         : [];
 
     /// <summary>Full path of a listed backup.  The strict name check keeps callers inside the backup folder.</summary>
@@ -123,12 +123,18 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
     /// Replaces the books with a backup.  All checks and upgrades happen on a copy first, and the
     /// current books are backed up, so a bad file can't cause harm.
     /// </summary>
-    public async Task<BooksReport> RestoreAsync(string sourceFile, string user)
+    public async Task<BooksReport> RestoreAsync(string sourceFile, string user, string? password = null)
     {
         var staged = Path.Combine(paths.Root, $"restore-{Guid.NewGuid():N}.db");
         try
         {
-            File.Copy(sourceFile, staged);
+            if (BackupLock.IsLocked(sourceFile))
+            {
+                await using var from = File.OpenRead(sourceFile);
+                await using var to = File.Create(staged);
+                BackupLock.Unlock(from, to, password);
+            }
+            else File.Copy(sourceFile, staged);
             CheckIsBackup(staged);
             await UpgradeAsync(staged);
 
@@ -193,12 +199,12 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
         foreach (var old in List().Where(b => b.Kind == kind).Skip(keep)) File.Delete(Path.Combine(paths.Backups, old.Name));
     }
 
-    private static BackupFile? Describe(FileInfo file)
+    private static BackupFile? Describe(FileInfo file, long? size = null)
     {
         var match = NamePattern().Match(file.Name);
         if (!match.Success || !DateTime.TryParseExact(match.Groups[1].Value, StampFormat, CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)) return null;
-        return new(file.Name, Enum.Parse<BackupKind>(match.Groups[2].Value), at, file.Length);
+        return new(file.Name, Enum.Parse<BackupKind>(match.Groups[2].Value), at, size ?? file.Length);
     }
 
     // Pooling is off for these so that files are released as soon as we finish with them.

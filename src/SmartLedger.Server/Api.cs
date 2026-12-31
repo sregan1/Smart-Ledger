@@ -9,7 +9,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version);
+public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt);
 public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
 public record PasswordChange(string CurrentPassword, string NewPassword);
@@ -31,6 +31,8 @@ public record AuditInfo(DateTime At, string User, string Action, string EntityTy
 public static class Api
 {
     private const int MaxLogoBytes = 2 * 1024 * 1024;
+    /// <summary>Tells two builds of the same version apart.</summary>
+    private static readonly DateTime BuiltAt = File.GetLastWriteTimeUtc(typeof(Session).Assembly.Location);
     private const long MaxBackupBytes = 2L * 1024 * 1024 * 1024;
     private static readonly SemaphoreSlim SetupOnce = new(1, 1);
 
@@ -52,6 +54,7 @@ public static class Api
         api.MapReconcile();
         api.MapStarting();
         api.MapQuickBooks();
+        api.MapMoving();
         api.MapRefunds();
         api.MapProjects();
         api.MapTime();
@@ -79,7 +82,7 @@ public static class Api
             var signedIn = http.User.Identity?.IsAuthenticated == true;
             return new Session(!site.IsPractice && !await app.Users.AnyAsync(), signedIn ? http.User.UserName() : null,
                 signedIn ? await db.Company.Select(c => c.Name).SingleOrDefaultAsync() : null,
-                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null);
+                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null, signedIn ? BuiltAt : null);
         }).AllowAnonymous();
 
         api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, TemplateService templates, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
@@ -339,8 +342,16 @@ public static class Api
             var report = await reports.CreateAsync(kind, options);
             return TypedResults.File(ReportFiles.Excel(report), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", report.FileName + ".xlsx");
         });
-        api.MapGet("/overview", (DateOnly? today, ReportService reports) => reports.OverviewAsync(today ?? DateOnly.FromDateTime(DateTime.Today)));
-        api.MapGet("/month-end/{year:int}/{month:int}", (int year, int month, ReportService reports) => reports.MonthEndAsync(year, month));
+        api.MapGet("/overview", async (DateOnly? today, ReportService reports, BackupCopier copier) =>
+        {
+            var overview = await reports.OverviewAsync(today ?? DateOnly.FromDateTime(DateTime.Today));
+            return await copier.TaskAsync() is { Count: > 0 } task && (await copier.GetAsync()).Folder != "" ? overview with { Tasks = [.. overview.Tasks, task] } : overview;
+        });
+        api.MapGet("/month-end/{year:int}/{month:int}", async (int year, int month, ReportService reports, BackupCopier copier) =>
+        {
+            var monthEnd = await reports.MonthEndAsync(year, month);
+            return await copier.TaskAsync() is { } task ? monthEnd with { Tasks = [.. monthEnd.Tasks, task] } : monthEnd;
+        });
         api.MapGet("/verify", (ReportService reports) => reports.VerifyAsync());
         api.MapGet("/audit", async (LedgerDb db, string? entityType, int? entityId, int skip = 0) => await db.Audit
             .Where(a => (entityType == null || a.EntityType == entityType) && (entityId == null || a.EntityId == entityId))
@@ -351,7 +362,11 @@ public static class Api
     private static void MapBackups(RouteGroupBuilder api)
     {
         api.MapGet("/backups", (BackupService backups) => backups.List());
-        api.MapPost("/backups", (BackupService backups) => backups.Create(BackupKind.Manual));
+        api.MapPost("/backups", async (BackupService backups, BackupCopier copier) => { var made = backups.Create(BackupKind.Manual); await copier.CatchUpAsync(); return made; });
+        api.MapGet("/backup-copy", (BackupCopier copier) => copier.GetAsync());
+        api.MapPut("/backup-copy", (BackupCopyInput input, BackupCopier copier) => copier.SetAsync(input));
+        api.MapPost("/backup-copy/run", async (BackupCopier copier) => { await copier.CatchUpAsync(again: true); return await copier.GetAsync(); });
+        api.MapDelete("/backup-copy", async (BackupCopier copier) => { await copier.StopAsync(); return TypedResults.NoContent(); });
         api.MapGet("/backups/{name}", (string name, BackupService backups) =>
             Results.File(backups.PathOf(name), "application/octet-stream", name));
         api.MapPost("/backups/{name}/restore", (string name, BackupService backups, ClaimsPrincipal user) =>
@@ -364,7 +379,7 @@ public static class Api
             try
             {
                 await using (var file = File.Create(temp)) await request.Body.CopyToAsync(file);
-                return await backups.RestoreAsync(temp, user.UserName());
+                return await backups.RestoreAsync(temp, user.UserName(), Uri.UnescapeDataString(request.Headers["X-Backup-Password"].ToString()));
             }
             finally { File.Delete(temp); }
         }).WithMetadata(new LocksBooks(), new RequestSizeLimitAttribute(MaxBackupBytes));

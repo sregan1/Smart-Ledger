@@ -10,6 +10,7 @@ namespace SmartLedger.Data;
 public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<EmailSettings> Email => Set<EmailSettings>();
+    public DbSet<BackupCopySettings> BackupCopy => Set<BackupCopySettings>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -19,6 +20,11 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
             e.Property(s => s.Id).ValueGeneratedNever();
             e.Property(s => s.Method).HasConversion<string>();
             e.ToTable(t => t.HasCheckConstraint("CK_Email_Single", "Id = 1"));
+        });
+        model.Entity<BackupCopySettings>(e =>
+        {
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.ToTable(t => t.HasCheckConstraint("CK_BackupCopy_Single", "Id = 1"));
         });
     }
 }
@@ -46,6 +52,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<EntryTemplate> EntryTemplates => Set<EntryTemplate>();
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<HistoryImport> HistoryImports => Set<HistoryImport>();
+    public DbSet<MoveNote> MoveNotes => Set<MoveNote>();
     public DbSet<ImportedEntry> ImportedEntries => Set<ImportedEntry>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
@@ -197,6 +204,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(i => i.Transaction).WithOne().HasForeignKey<StartingItem>(i => i.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<MoveNote>().HasKey(n => n.Key);
         model.Entity<ImportedEntry>(e =>
         {
             e.Property(i => i.Id).ValueGeneratedNever();

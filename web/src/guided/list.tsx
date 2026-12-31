@@ -16,6 +16,7 @@ export function Guides() {
           <ChevronRight size={17} className={`shrink-0 text-slate-400 ${active?.to === g.to ? '' : 'ml-auto'}`} />
         </Link></li>
       ))}</ul>
+      <p className="text-sm">Coming from QuickBooks?  <Link to="/move" className="font-medium underline underline-offset-2">Move your books, step by step</Link>.</p>
     </>
   )
 }

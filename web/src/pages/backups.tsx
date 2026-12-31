@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, CircleX } from 'lucide-react'
-import { api, sendFile, unwrap, type Schemas } from '../api/client'
+import { api, ApiError, sendFile, unwrap, type Schemas } from '../api/client'
+import { BackupCopy } from '../components/backup-copy'
 import { PageHeader } from '../components/help'
-import { Button, Dialog, ErrorNote, Loading, SuccessNote } from '../components/ui'
+import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDateTime } from '../format'
 import { pageHelp } from '../help/pages'
 import { backupsQuery, sessionQuery } from '../queries'
@@ -16,14 +17,17 @@ export function Backups() {
   const backups = useQuery(backupsQuery)
   // Files can't move between the practice company and real books.
   const isPractice = useQuery(sessionQuery).data?.isPractice
-  const [restoring, setRestoring] = useState<{ label: string; run: () => Promise<unknown> } | null>(null)
-  const create = useMutation({ mutationFn: () => unwrap(api.POST('/api/backups')), onSuccess: () => client.invalidateQueries(backupsQuery) })
+  const [restoring, setRestoring] = useState<{ label: string; run: (password: string) => Promise<unknown> } | null>(null)
+  const [password, setPassword] = useState('')
+  const create = useMutation({ mutationFn: () => unwrap(api.POST('/api/backups')), onSuccess: async () => { await client.invalidateQueries(backupsQuery); await client.invalidateQueries({ queryKey: ['backup-copy'] }) } })
   const verify = useMutation({ mutationFn: () => unwrap(api.GET('/api/verify')) })
   const restore = useMutation({
-    mutationFn: () => restoring!.run(),
+    mutationFn: () => restoring!.run(password),
     onSuccess: async () => { setRestoring(null); await client.invalidateQueries() },
   })
-  const ask = (label: string, run: () => Promise<unknown>) => { restore.reset(); setRestoring({ label, run }) }
+  const ask = (label: string, run: (password: string) => Promise<unknown>) => { restore.reset(); setPassword(''); setRestoring({ label, run }) }
+
+  const isLocked = password !== '' || (restore.error instanceof ApiError && restore.error.code === 'locked-backup')
 
   return (
     <>
@@ -33,7 +37,7 @@ export function Backups() {
           <Button variant="primary" onClick={() => create.mutate()} disabled={create.isPending}>Back up now</Button>
         </>} />
       <ErrorNote error={create.error ?? verify.error ?? backups.error} />
-      {create.isSuccess && <SuccessNote>Backup made.{!isPractice && '  Download it below to keep a copy off this computer.'}</SuccessNote>}
+      {create.isSuccess && <SuccessNote>Backup made.</SuccessNote>}
       {restore.isSuccess && <SuccessNote>Your books were restored.</SuccessNote>}
       {verify.data && (
         <section className="card" aria-label="Verification results">
@@ -46,6 +50,7 @@ export function Backups() {
           ))}</ul>
         </section>
       )}
+      {isPractice === false && <BackupCopy />}
       {backups.isPending ? <Loading /> : (
         <ul className="card divide-y divide-slate-100 p-0 dark:divide-slate-800">
           {backups.data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">No backups yet.  Choose "Back up now".</li>}
@@ -62,24 +67,25 @@ export function Backups() {
       )}
       {!isPractice && <section className="card space-y-2">
         <h2 className="font-semibold">Restore from a file</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Use this for a copy you downloaded earlier.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Use this for a copy you downloaded, or one from your second folder.</p>
         <input type="file" accept=".slbackup" aria-label="Choose a backup file" className="text-sm" onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (file) ask(`the file ${file.name}`, () => sendFile('POST', '/api/backups/restore-upload', file))
+          if (file) ask(`the file ${file.name}`, (password) => sendFile('POST', '/api/backups/restore-upload', file, password ? { 'X-Backup-Password': encodeURIComponent(password) } : {}))
         }} />
       </section>}
       {restoring && (
         <Dialog title="Replace your books?" onClose={() => setRestoring(null)}>
-          <div className="space-y-4 text-sm">
+          <form className="space-y-4 text-sm" onSubmit={(e) => { e.preventDefault(); restore.mutate() }}>
             <p>Your books will be replaced with {restoring.label}.  Anything recorded since it was made will be gone from your books.</p>
             <p>A copy of your current books is saved first, so you can restore it if you change your mind.</p>
+            {isLocked && <Field label="Password for this backup">{(id) => <input id={id} className="input" type="password" autoComplete="off" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>}
             <ErrorNote error={restore.error} />
             <div className="flex justify-end gap-2">
               <Button onClick={() => setRestoring(null)}>Cancel</Button>
-              <Button variant="danger" disabled={restore.isPending} onClick={() => restore.mutate()}>{restore.isPending ? 'Restoring…' : 'Restore'}</Button>
+              <Button type="submit" variant="danger" disabled={restore.isPending}>{restore.isPending ? 'Restoring…' : 'Restore'}</Button>
             </div>
-          </div>
+          </form>
         </Dialog>
       )}
     </>

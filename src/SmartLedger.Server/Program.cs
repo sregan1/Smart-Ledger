@@ -77,6 +77,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddSingleton<PracticeCompany>();
     builder.Services.AddSingleton<BooksGate>();
     builder.Services.AddSingleton<BackupService>();
+    builder.Services.AddScoped<BackupCopier>();
     if (!describingApi && !practice) {
         builder.Services.AddHostedService<DailyBackup>();
         builder.Services.AddHostedService<RecurringJob>();
@@ -95,6 +96,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<ReconcileService>();
     builder.Services.AddScoped<StartingService>();
     builder.Services.AddScoped<QuickBooksService>();
+    builder.Services.AddScoped<MovingService>();
     builder.Services.AddScoped<RefundService>();
     builder.Services.AddScoped<ProjectService>();
     builder.Services.AddScoped<TimeService>();

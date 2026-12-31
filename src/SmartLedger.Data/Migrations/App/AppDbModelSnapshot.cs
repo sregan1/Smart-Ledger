@@ -209,6 +209,40 @@ namespace SmartLedger.Data.Migrations.App
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BackupCopySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Folder")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastFile")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastGoodAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedPassword")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SetAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BackupCopy", t =>
+                        {
+                            t.HasCheckConstraint("CK_BackupCopy_Single", "Id = 1");
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.EmailSettings", b =>
                 {
                     b.Property<int>("Id")

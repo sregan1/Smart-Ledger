@@ -5,7 +5,7 @@ type Task = Schemas['BookTask']
 const many = (n: number, one: string, more: string) => (n === 1 ? `One ${one}` : `${n} ${more}`)
 
 /** How each task reads when it still needs doing, when it's done, and where to do it. */
-export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start' | '/recurring' | '/reminders' | '/unbilled' | '/estimates' | '/budgets' | '/guide/year'; todo: (t: Task) => string; why: string; done: string }> = {
+export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start' | '/recurring' | '/reminders' | '/unbilled' | '/estimates' | '/budgets' | '/guide/year' | '/backups'; todo: (t: Task) => string; why: string; done: string }> = {
   RecurringStuck: { to: '/recurring', todo: (t) => `${many(t.count, 'recurring invoice', 'recurring invoices')} couldn't be made`, why: 'Open it to see why.  It will be tried again by itself.', done: 'Recurring invoices are up to date' },
   RecurringNew: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice was', 'invoices were')} made for you, ${formatMoney(t.amount)}`, why: 'Check them, then send them.', done: 'Recurring invoices were sent' },
   Unbilled: { to: '/unbilled', todo: (t) => `Work for ${many(t.count, 'customer', 'customers')} isn't billed yet, ${formatMoney(t.amount)}`, why: 'It was done in a month that\'s over.  Put it on an invoice.', done: 'Finished work is billed' },
@@ -19,5 +19,6 @@ export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/
   Reconcile: { to: '/reconcile', todo: (t) => `Reconcile ${t.names.join(', ')}`, why: 'Check your books against the bank statement.', done: 'Every account is reconciled' },
   StartingBalances: { to: '/start', todo: (t) => `Starting balances are off by ${formatMoney(t.amount)}`, why: 'Something is missing or mistyped.', done: 'Starting balances add up' },
   OverBudget: { to: '/budgets', todo: (t) => `Over budget by ${formatMoney(t.amount)}: ${t.names.join(', ')}`, why: 'From the start of the year through the end of this month.', done: 'Spending is within budget' },
+  BackupCopy: { to: '/backups', todo: (t) => t.names.length ? 'No good backup copy in a week' : 'Keep a copy of your backups off this computer', why: 'If this drive fails, a copy somewhere else saves your books.', done: 'Backups are copied somewhere else' },
   YearEnd: { to: '/guide/year', todo: (t) => `Send your accountant the reports for ${t.names[0]}`, why: 'It checks your books first, then puts everything in one file.', done: 'Your accountant has the year\'s reports' },
 }

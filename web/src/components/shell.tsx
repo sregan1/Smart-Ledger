@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { BackToGuide } from '../guided/list'
+import { formatDateTime } from '../format'
 import { forgetGuides, guides } from '../guided/saved'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
@@ -78,7 +79,8 @@ export function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-white focus:p-2 dark:focus:bg-slate-900">Skip to content</a>
       <nav aria-label="Main" className="print:hidden shrink-0 border-b border-slate-200 bg-white p-3 md:w-60 md:border-r md:border-b-0 dark:border-slate-800 dark:bg-slate-900">
         <p className="px-2 text-lg font-bold text-emerald-700 dark:text-emerald-400">Smart Ledger</p>
-        <p className="mb-3 truncate px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.companyName}</p>
+        <p className="truncate px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.companyName}</p>
+        <p className="mb-3 px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.version && <Link to="/settings" className="hover:underline" title="Version and updates">Version {session.data.version}{session.data.builtAt && `, ${formatDateTime(session.data.builtAt)}`}</Link>}</p>
         <NewMenu />
         <div className="mt-3 flex flex-wrap gap-1 md:block md:space-y-3">
           {groups.map((g, i) => (

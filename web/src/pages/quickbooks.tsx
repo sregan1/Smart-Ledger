@@ -9,6 +9,7 @@ import { Button, Dialog, ErrorNote, Loading, SuccessNote } from '../components/u
 import { formatDate, formatMoney } from '../format'
 import { pageHelp } from '../help/pages'
 import { accountsQuery } from '../queries'
+import { MoveLink } from './move'
 import { startQuery } from './start'
 
 type Section = Schemas['HistorySection']
@@ -60,7 +61,7 @@ export function QuickBooks() {
 
   return (
     <>
-      <PageHeader title="Bring in QuickBooks history" plain="Older invoices and expenses, so you can look back and compare years." help={pageHelp.quickbooks} />
+      <PageHeader title="Bring in QuickBooks history" plain="Older invoices and expenses, so you can look back and compare years." help={pageHelp.quickbooks} actions={<MoveLink />} />
       {done.data ? <Finished result={done.data} onAgain={again} /> : <>
         <section className="card space-y-3 text-sm">
           <h2 className="font-semibold">1. Export the report from QuickBooks</h2>

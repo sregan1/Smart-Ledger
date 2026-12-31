@@ -1,0 +1,155 @@
+# Smart Ledger and QuickBooks, feature by feature
+
+**Last updated:** December 31, 2026, at version 0.3.0, with Phase 4 under way
+
+What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
+
+## How to keep this current
+
+- **Finished something?**  Move its row to "What we have," and change the date above.
+- **New idea?**  Add it to "Should add" with a priority, or to "Shouldn't build" with a reason.
+- **Changed your mind?**  Move the row, and say why.
+
+Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is useful, but nobody is stuck without it.  **If asked** waits until a real user needs it.
+
+## What we have
+
+"Partly" means the everyday part works, and the note says what's missing.
+
+### Money in
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Invoices, with logo and PDF | Yes | PDF preview before saving |
+| Credit memos and refunds | Yes | |
+| Estimates and progress invoicing | Yes | Turn into a project, one invoice, or stages |
+| Recurring invoices | Yes | Made for you to check, never sent by themselves |
+| Payments, partial payments, and deposits | Yes | |
+| Customer statements | Yes | One customer or many |
+| Payment reminders | Yes | Warns if the payment may already be in |
+| Emailing invoices | Yes | Microsoft 365 or any SMTP server |
+| Sales tax | Partly | One rate per invoice.  No rates by place, and no report for filing |
+| Sales receipts | Partly | Use an invoice and a payment |
+| Invoice design | Partly | One clean layout with your logo and message |
+
+### Money out
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Expenses, checks, and card charges | Yes | Split across categories, with receipts attached |
+| Vendors and vendor refunds | Yes | |
+| Transfers and card payments | Yes | |
+| Costs billed to a customer, with markup | Yes | |
+| 1099 vendors | Partly | You can mark a vendor.  No totals or forms |
+
+### Banking
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Bank and card files (QFX, QBO, OFX, CSV) | Yes | Finds duplicates |
+| Bank rules | Yes | Suggest, or add by themselves |
+| Matching to invoices and expenses | Yes | |
+| Reconciling | Yes | |
+
+### Time and projects
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Timer and weekly timesheet | Yes | One person |
+| Billing from time and costs | Yes | Nothing is billed twice |
+| Job costing and project profit | Yes | Includes what you earn per hour |
+| Retainers and fixed fees | Yes | QuickBooks has no built-in monthly hours allowance |
+
+### Books and reports
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Chart of accounts and journal entries | Yes | Entry templates, with a plain-language preview |
+| Cash and accrual reports | Yes | Switch on any financial report |
+| Profit & Loss, Balance Sheet, and cash flow | Yes | Comparisons and drill-down |
+| Aging, by customer, by vendor, trial balance, and general ledger | Yes | |
+| Budgets, and budget vs. actual | Yes | One budget a year |
+| Closing date and audit trail | Yes | |
+| Tax line mapping | Yes | Form 1120-S only |
+| PDF and Excel export | Yes | |
+| Accountant's copy | Partly | One file with the year's reports.  The accountant can't send changes back |
+| Report customization | Partly | Dates, basis, and comparisons.  You can't choose columns or save a report |
+
+### Setup and safety
+
+| QuickBooks feature | Smart Ledger | Notes |
+|---|---|---|
+| Customer, vendor, and service list import | Yes | |
+| Opening balances and history import | Yes | From QuickBooks Desktop.  Not yet tried with a real export |
+| Backup, restore, and verify | Yes | |
+| Sample company | Yes | |
+| Search | Yes | |
+
+### Ours, not QuickBooks'
+
+- Free and open source, with your books on your own computer and no subscription.
+- Every page explains itself, and guides walk you through common jobs.
+
+## Missing, and we should add
+
+| Feature | Priority | Why, and what it takes |
+|---|---|---|
+| Guided move from QuickBooks | Now | Phase 4 |
+| Scheduled backups to another drive or OneDrive | Now | Phase 4.  Protects against a failed drive |
+| Receipts matched to card charges | Now | Phase 4 |
+| Update notices | Now | Phase 4 |
+| Recurring expenses | Next | Rent and subscriptions.  Can reuse recurring invoices |
+| Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
+| "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
+| Payroll entry import | Next | Bring in each pay run from your payroll provider as one entry |
+| Bills to pay later | Later | Enter, schedule, and pay, with an unpaid bills report |
+| 1099 totals | Later | Totals per contractor, to hand to a filing service |
+| Saved reports | Later | Keep your own dates, columns, and filters |
+| Sales tax report | Later | What's owed by period.  Only matters if you charge it |
+| Fixed assets and depreciation schedule | Later | A list, with a yearly entry to approve |
+| Classes or tags | Later | Split income and costs by line of business |
+| Accountant sign-in | Later | View only at first.  Needs access from another computer |
+| Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
+| Vendor credits | Later | Belongs with bills |
+| Printed checks | If asked | Check stock is picky about alignment |
+| More users and permissions | If asked | Needs access from another computer |
+| Mileage | If asked | A simple log and the yearly rate |
+| Custom fields | If asked | Purchase order numbers are the likeliest need |
+| Other tax forms (Schedule C, 1065, and 1120) | If asked | Opens the app to more kinds of business |
+| Import from QuickBooks Online | If asked | Its reports have a different layout |
+| Loan payment splitter | If asked | Works out principal and interest |
+| Late fees and bad debt write-off | If asked | You can do both by hand today |
+
+## Missing, and we shouldn't build
+
+Any of these can move up if there's a good reason.
+
+| Feature | Why not | Do this instead |
+|---|---|---|
+| Payroll calculation and filing | Tax rules change constantly in every state, and a mistake brings penalties | Use a payroll service, and import each pay run |
+| Filing taxes, 1099s, or sales tax | Needs government approval and yearly upkeep | Export the totals to a filing service or accountant |
+| Processing card payments ourselves | Security rules, fraud, and licensing | Link to a payment company |
+| Inventory, assemblies, barcodes, and warehouses | Not for a services business, and it touches every part of the books | A product built for stock |
+| Purchase orders, sales orders, and packing slips | Only useful with inventory | |
+| Price levels and pricing rules | Built for product catalogs | Set a rate per project |
+| Point of sale and online store syncing | Retail, not consulting | |
+| More than one currency | Changes every total, report, and test.  Few small U.S. consultants need it | Record the U.S. dollar amount |
+| Several companies combined in one report | A large-company need | Keep separate books |
+| Automatic revenue recognition | For larger companies on the accrual basis | A journal entry template |
+| Business loans, checking accounts, and cards | We're not a bank | |
+| Email marketing and sales pipelines | Good tools already exist | |
+| Paid bookkeepers and tax experts | A service, not software | Your accountant |
+| AI that changes the books without asking | Accuracy comes first | Suggestions that you confirm |
+| Reading a QuickBooks company file directly | It's a closed format that only QuickBooks opens | Import its reports |
+
+## About the QuickBooks side
+
+Intuit moves features between plans and changes them often, so check its site before relying on a detail here.  Intuit stopped selling new U.S. subscriptions to Desktop Pro, Premier, and Mac after September 30, 2024.  Enterprise and Online are still sold.
+
+Sources, read December 31, 2026:
+
+- [Compare Desktop Pro, Premier, and Enterprise](https://quickbooks.intuit.com/desktop/enterprise/compare-enterprise-vs-pro-premier/)
+- [QuickBooks Online plans](https://quickbooks.intuit.com/pricing/)
+- [QuickBooks Online Advanced](https://quickbooks.intuit.com/learn-support/en-global/help-article/accounting-bookkeeping/everything-need-know-quickbooks-online-advanced/L328AcrZR_ROW_en)
+- [Desktop products no longer sold](https://quickbooks.intuit.com/r/whats-new/quickbooks-desktop-stop-sell/)
+- [Intuit's AI agents](https://quickbooks.intuit.com/learn-support/en-us/help-article/alerts-notifications/innovations-ai-agents-coming-quickbooks-online/L3AxZPc8R_US_en_US)

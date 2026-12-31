@@ -12,6 +12,8 @@ That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it
 
 **To update or reinstall**, go to **Settings**, then **Version and updates**, and choose **Get the latest installer**.  Open the file and approve the Windows prompt.  You don't need to remove the old version first.  Only the program is replaced: your books, attached files, settings, and backups stay where they are.  Your books are backed up first if the new version changes how they're stored.
 
+**Which version am I on?**  It's at the top of the menu, under your company name, with the day it was built.
+
 **To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
 
 **Moving to another computer?**  Download a backup from **Backups**, install Smart Ledger there, and restore it.
@@ -38,15 +40,45 @@ Choose **Practice company** at the bottom of the menu.  It opens in its own tab 
 - It has no sign-in, so don't enter anything private.
 - **Start over** in the yellow bar brings back fresh sample data.
 
+## Move from QuickBooks
+
+Open **Settings**, then **Move from QuickBooks**.  It lists six steps in the right order, and remembers where you are, so take as many days as you need.
+
+1. **Lists:** import customers, vendors, and services.
+2. **Starting balances:** what you had and owed when the old books ended.
+3. **History:** older invoices and expenses.  Optional.
+4. **Compare:** type one figure from each QuickBooks report.  If it differs, type a few more under **Line by line** to find where.
+5. **Since then:** record everything from the day your new books begin.
+6. **Lock** the old year, once your accountant has finished with it.
+
+Some steps check themselves off when your books show they're done.  Comparing never changes your books.
+
+*Example:* QuickBooks says total assets were $9,500, and Smart Ledger says $10,000.  Line by line, Checking is $500 more here, so that's the balance to fix.
+
 ## Starting balances
 
-Moving from QuickBooks?  Once your old year is final, open **Settings**, then **Starting balances**.
+Once your old year is final, open **Settings**, then **Starting balances**.
 
 1. In QuickBooks, print the **Balance Sheet** as of the day before your new books begin.  Choose the **Cash** basis.
-2. Type each balance as the report shows it.  Both sides should match.
+2. Type each balance as the report shows it.  Both sides should match.  The **?** beside each account says whether to expect a positive or negative number.
 3. List checks that hadn't been cashed and deposits still on their way.
 4. Add each unpaid invoice with its original number and dates.
 5. Compare the Balance Sheet in Smart Ledger with the old one, then lock the old year.
+
+**Positive or negative?**
+
+| Account | Type it as |
+|---|---|
+| Bank account | Positive.  Negative if it was overdrawn |
+| Credit card | Positive for what you owe.  Negative if you overpaid |
+| Loans, taxes owed, and unpaid bills | Positive for what you owe |
+| Equipment | Positive |
+| Accumulated depreciation | Negative |
+| Stock and paid-in capital | Positive |
+| Distributions to owners | Negative |
+| Retained earnings and net income | Positive for profit.  Negative for losses |
+
+Under each amount, Smart Ledger says what it means, such as "You owe $800.00."  If a sign looks unusual, it asks, but never changes it for you.
 
 *Example:* a $2,000 invoice from November is paid in January.  On the cash basis, it's January income in your new books.
 
@@ -479,6 +511,20 @@ Enter each change as a journal entry, and tick **This is a year-end adjustment f
 ## Backups
 
 - A backup is made each day Smart Ledger runs.  **Back up now** makes one any time.
-- **Download** copies to another drive or a private cloud folder.  Backups aren't encrypted.
 - **Restore** replaces your books.  Your current books are saved first.
 - **Verify books** checks that everything balances and the file is healthy.
+- **Download** saves one yourself.  It isn't locked, so keep it somewhere private.
+
+### Keep a copy somewhere else
+
+If the drive with your books fails, the backups on it are gone too.  Under **Keep a copy somewhere else**, choose **Set it up**.
+
+1. Choose **Pick a folder**, and pick your OneDrive folder or a USB drive.  A **Smart Ledger backups** folder is made inside it.
+2. Decide whether to lock the copies with a password.  It's a good idea in a shared or cloud folder.
+3. Choose **Save and try it**.
+
+From then on, each backup is copied there, read back, and checked.  If a week goes by without a good copy, Home tells you.  The folder keeps your newest 30 copies, plus one from each of the last 12 months.
+
+**Write the password down somewhere safe.**  If you lose it, nobody can open those copies.  The unlocked ones on this computer still work.
+
+**If this computer is lost or broken:** install Smart Ledger on another one, choose **Backups**, then **Restore from a file**, and pick the newest file from that folder.

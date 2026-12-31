@@ -8,7 +8,9 @@ import { useClosedPeriod } from '../components/override'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatMoney, parseNumber, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
+import { inWords, isUnusual, profitHelp, signHelp } from '../starting'
 import { accountsQuery, customersQuery } from '../queries'
+import { MoveLink } from './move'
 
 type Info = Schemas['StartingInfo']
 type Type = Schemas['AccountType']
@@ -30,7 +32,7 @@ export function Start() {
   const d = info.data
   return (
     <>
-      <PageHeader title="Starting balances" plain="Bring over where your old books left off, so the new ones begin with the right numbers." help={pageHelp.start} />
+      <PageHeader title="Starting balances" plain="Bring over where your old books left off, so the new ones begin with the right numbers." help={pageHelp.start} actions={<MoveLink />} />
       <BooksBegin info={d} />
       <Balances key={`${d.asOf} ${d.version} ${d.items.map((i) => i.id).join()}`} info={d} saved={saved} setSaved={setSaved} />
       <Invoices info={d} />
@@ -84,14 +86,25 @@ function Balances({ info, saved, setSaved }: { info: Info; saved: boolean; setSa
   })
   const edit = () => { setSaved(false); save.reset() }
   const item = (key: number, patch: Partial<Item>) => { edit(); setItems(items.map((i) => (i.key === key ? { ...i, ...patch } : i))) }
-  const field = (label: string, value: string, set: (v: string) => void, key: number | string, tip?: string) => (
-    <label key={key} className="flex items-center gap-3"><span className="flex-1">{label}{tip && <Tip>{tip}</Tip>}</span><input className="input max-w-36 text-right" inputMode="decimal" value={value} onChange={(e) => { edit(); set(e.target.value) }} /></label>
-  )
+  const field = (label: string, value: string, set: (v: string) => void, key: number | string, help: typeof profitHelp, unusual: (amount: number) => boolean = () => false) => {
+    const amount = read(value)
+    const words = Number.isNaN(amount) || amount === 0 ? '' : inWords(help, amount)
+    const odd = words !== '' && unusual(amount)
+    return (
+      <div key={key}>
+        <div className="flex items-center gap-3">
+          <span className="flex-1"><label htmlFor={`start-${key}`}>{label}</label><Tip label={`Should ${label} be positive or negative?`}><b>{help.usual}</b>  {help.other}</Tip></span>
+          <input id={`start-${key}`} className="input max-w-36 text-right" inputMode="decimal" value={value} aria-describedby={`words-${key}`} onChange={(e) => { edit(); set(e.target.value) }} />
+        </div>
+        <p id={`words-${key}`} className={`text-right text-xs ${odd ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-400'}`}>{words}{odd && '  Is that right?'}</p>
+      </div>
+    )
+  }
   const side = (which: 'has' | 'owes') => groups.filter((g) => g.side === which).map((g) => {
     const rows = info.accounts.filter((a) => g.types.includes(a.type))
     return rows.length > 0 && <fieldset key={g.title} className="space-y-2"><legend className="mb-1 font-medium">{g.title}</legend>
-      {rows.map((a) => field(a.name, amounts[a.accountId] ?? '', (v) => setAmounts({ ...amounts, [a.accountId]: v }), a.accountId))}
-      {g.title === 'Equity' && !info.midYear && field('Net Income', profit, setProfit, 'profit', 'The last line of the equity section.  It joins Retained Earnings, because that year is over.')}
+      {rows.map((a) => field(a.name, amounts[a.accountId] ?? '', (v) => setAmounts({ ...amounts, [a.accountId]: v }), a.accountId, signHelp[a.kind], (n) => isUnusual(a.kind, a.usuallyNegative, n)))}
+      {g.title === 'Equity' && !info.midYear && field('Net Income', profit, setProfit, 'profit', profitHelp)}
     </fieldset>
   })
 
@@ -99,7 +112,7 @@ function Balances({ info, saved, setSaved }: { info: Info; saved: boolean; setSa
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <section className="card space-y-4 text-sm">
         <h2 className="font-semibold">2. Copy the balances</h2>
-        <p>Type each amount as the report shows it, including any minus sign.  Leave the rest blank.  If an account is missing here, <Link to="/accounts" className="underline">add it</Link> first.</p>
+        <p>Type each amount as the report shows it, including any minus sign.  The {'?'} beside each one says which sign to expect; <b>a credit card you owe money on is positive</b>.  Leave the rest blank.  If an account is missing here, <Link to="/accounts" className="underline">add it</Link> first.</p>
         <ul className="list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-400">
           <li><b>Undeposited Funds:</b> add it to the bank account's amount, and list each deposit in step 3.</li>
           <li><b>Accounts Receivable:</b> a cash-basis report rarely shows any.  If yours does, ask your accountant how to handle it.  Unpaid invoices go in step 4.</li>
@@ -113,7 +126,7 @@ function Balances({ info, saved, setSaved }: { info: Info; saved: boolean; setSa
           : <p className="text-red-700 dark:text-red-400">The two sides differ by {formatMoney(Math.abs(difference) / 100)}, so something is missing or mistyped.  You can save and come back to it.</p>)}
       </section>
       <section className="card space-y-3 text-sm">
-        <h2 className="font-semibold">3. Anything the bank hadn't seen yet</h2>
+        <h2 className="font-semibold">3. Anything the bank hadn't seen yet <Tip label="Should these be positive or negative?"><b>Always type a positive amount, and choose Money out or Money in.</b>  Money out is a check you wrote, or something you charged to a card.  Money in is a deposit, or a payment or refund to a card.</Tip></h2>
         <p>List checks you'd written that weren't cashed, and deposits still on their way, as of {formatDate(info.asOf)}.  They're already part of the balance above.  Listing them lets each one be ticked off when it clears.  If your last QuickBooks reconciliation was for that date, they're its "uncleared transactions."</p>
         {items.map((i, n) => (
           <fieldset key={i.key} className="grid grid-cols-2 items-end gap-2 lg:grid-cols-[8rem_9rem_9.5rem_6rem_1fr_7rem_2.5rem]">

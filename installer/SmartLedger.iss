@@ -6,6 +6,7 @@
 #define Id "{6D0B8C52-6E0B-4E0E-9C1C-6B8E3B7F5A11}"
 #define Service "SmartLedger"
 #define Url "http://localhost:5185"
+#define PickFolder "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File ""{app}\backup-folder.ps1"""
 
 [Setup]
 AppId={{#Id}
@@ -43,13 +44,19 @@ Type: filesandordirs; Name: "{app}\wwwroot"
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "SmartLedger.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "backup-folder.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Smart Ledger"; Filename: "{#Url}"; IconFilename: "{app}\SmartLedger.ico"
+Name: "{autoprograms}\Smart Ledger backup folder"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "{#PickFolder}"; IconFilename: "{app}\SmartLedger.ico"; Flags: runminimized
 
 [Registry]
 ; Lets the service write to the Windows event log, where to look when it won't start.
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\SmartLedger.Server"; ValueType: expandsz; ValueName: "EventMessageFile"; ValueData: "{app}\System.Diagnostics.EventLog.Messages.dll"; Flags: uninsdeletekey
+; Lets "Pick a folder" on the Backups page open that window.  It takes nothing from the page, and the browser asks first.
+Root: HKLM; Subkey: "Software\Classes\smartledger-folder"; ValueType: string; ValueData: "Smart Ledger backup folder"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\smartledger-folder"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\smartledger-folder\shell\open\command"; ValueType: string; ValueData: """{sys}\WindowsPowerShell\v1.0\powershell.exe"" {#PickFolder}"
 
 [Code]
 var

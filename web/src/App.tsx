@@ -34,6 +34,7 @@ import { Services } from './pages/services'
 import { Glossary, History } from './pages/reference'
 import { Home } from './pages/home'
 import { MonthEnd } from './pages/month-end'
+import { Move } from './pages/move'
 import { Budgets } from './pages/budgets'
 import { QuickBooks } from './pages/quickbooks'
 import { TaxLines } from './pages/tax-lines'
@@ -128,6 +129,7 @@ const router = createRouter({
     page('/glossary', Glossary),
     page('/start', Start),
     page('/quickbooks', QuickBooks),
+    page('/move', Move),
     page('/settings', Settings),
     page('/settings/email', EmailSettings),
     page('/email-connected', EmailConnected),

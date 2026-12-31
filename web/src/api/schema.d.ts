@@ -1181,6 +1181,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupCopyInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BackupCopyInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupCopyInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup-copy/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupCopyInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups/{name}": {
         parameters: {
             query?: never;
@@ -5499,6 +5609,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/move/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveNext"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/move/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoveStepInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/move/figure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MoveFigureInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/move/finished": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FinishInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refunds/{id}": {
         parameters: {
             query?: never;
@@ -7650,6 +7947,22 @@ export interface components {
         AutomaticUpdate: {
             automatic: boolean;
         };
+        BackupCopyInfo: {
+            folder: string;
+            isLocked: boolean;
+            needsPassword: boolean;
+            /** Format: date-time */
+            lastGoodAt: null | string;
+            lastError: string;
+            isLate: boolean;
+            sameDrive: boolean;
+            looksSynced: boolean;
+        };
+        BackupCopyInput: {
+            folder: string;
+            isLocked: boolean;
+            password: null | string;
+        };
         BackupFile: {
             name: string;
             kind: components["schemas"]["BackupKind"];
@@ -8293,6 +8606,9 @@ export interface components {
             /** Format: double */
             percent: null | number;
         };
+        FinishInput: {
+            finished: boolean;
+        };
         HistoryAccount: {
             name: string;
             use: components["schemas"]["HistoryUse"];
@@ -8525,6 +8841,68 @@ export interface components {
             income: number;
             /** Format: double */
             spending: number;
+        };
+        MoveFigure: {
+            key: string;
+            label: string;
+            isMain: boolean;
+            /** Format: double */
+            here: number;
+            /** Format: double */
+            oldBooks: null | number;
+        };
+        MoveFigureInput: {
+            key: string;
+            /** Format: double */
+            amount: null | number;
+        };
+        MoveInfo: {
+            /** Format: date */
+            booksBegin: string;
+            /** Format: date */
+            asOf: string;
+            midYear: boolean;
+            isBegun: boolean;
+            isFinished: boolean;
+            steps: components["schemas"]["MoveStepInfo"][];
+            reports: components["schemas"]["MoveReport"][];
+            /** Format: int32 */
+            customers: number;
+            /** Format: int32 */
+            vendors: number;
+            /** Format: int32 */
+            services: number;
+            /** Format: double */
+            difference: number;
+            hasBalances: boolean;
+            /** Format: int32 */
+            imported: number;
+            /** Format: int32 */
+            recorded: number;
+        };
+        MoveNext: {
+            next: null | components["schemas"]["MoveStep"];
+        };
+        MoveReport: {
+            key: string;
+            kind: components["schemas"]["ReportKind"];
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: string;
+            figures: components["schemas"]["MoveFigure"][];
+        };
+        /** @enum {unknown} */
+        MoveStep: "Lists" | "Balances" | "History" | "Compare" | "Record" | "Lock";
+        MoveStepInfo: {
+            step: components["schemas"]["MoveStep"];
+            done: boolean;
+            byHand: boolean;
+            canMark: boolean;
+        };
+        MoveStepInput: {
+            step: components["schemas"]["MoveStep"];
+            done: boolean;
         };
         NextNumber: {
             number: string;
@@ -9184,6 +9562,8 @@ export interface components {
             isPractice: boolean;
             practiceUrl: null | string;
             version: null | string;
+            /** Format: date-time */
+            builtAt: null | string;
         };
         SetupRequest: {
             userName: string;
@@ -9220,6 +9600,8 @@ export interface components {
             type: components["schemas"]["AccountType"];
             /** Format: double */
             amount: number;
+            kind: components["schemas"]["StartingKind"];
+            usuallyNegative: boolean;
         };
         StartingBalance: {
             /** Format: int32 */
@@ -9295,6 +9677,8 @@ export interface components {
             /** Format: double */
             amount: number;
         };
+        /** @enum {unknown} */
+        StartingKind: "Bank" | "Card" | "Owned" | "WrittenOff" | "Owed" | "PaidIn" | "TakenOut" | "Kept" | "Earned" | "Spent";
         StartReconciliation: {
             /** Format: int32 */
             accountId: number;
@@ -9336,7 +9720,7 @@ export interface components {
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {

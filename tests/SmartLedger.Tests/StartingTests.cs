@@ -21,6 +21,25 @@ public class StartingTests
         return b;
     }
 
+    /// <summary>What the page says about signs has to agree with how the amounts are recorded.</summary>
+    [Fact]
+    public async Task Each_account_says_which_sign_to_expect()
+    {
+        await using var b = await BooksAsync();
+        var accounts = (await GetAsync(b)).Accounts;
+        StartingKind Kind(string name) => accounts.Single(a => a.Name == name).Kind;
+        Assert.Equal((StartingKind.Bank, StartingKind.Card, StartingKind.Owned, StartingKind.WrittenOff, StartingKind.Owed), (Kind("Checking"), Kind("Credit Card"), Kind("Furniture and Equipment"), Kind("Accumulated Depreciation"), Kind("Loan from Shareholder")));
+        Assert.Equal((StartingKind.PaidIn, StartingKind.TakenOut, StartingKind.Kept), (Kind("Common Stock"), Kind("Shareholder Distributions"), Kind("Retained Earnings")));
+        Assert.Equal(["Accumulated Depreciation", "Shareholder Distributions"], accounts.Where(a => a.UsuallyNegative).Select(a => a.Name).Order());
+        Assert.Equal(StartingKind.TakenOut, StartingService.KindOf(new() { Name = "Owner Draws", Type = AccountType.Equity }));
+        Assert.Equal(StartingKind.PaidIn, StartingService.KindOf(new() { Name = "Drawbridge Capital", Type = AccountType.Equity }));
+
+        // Typed as described, owing on a card lowers what you're worth, and money in the bank raises it.
+        await SaveAsync(b, Sheet(b));
+        var saved = await b.BalancesAsync("2026-12-31", true);
+        foreach (var a in accounts.Where(a => saved.ContainsKey(a.Name) && a.Kind != StartingKind.Kept)) Assert.Equal((a.Kind is StartingKind.Bank or StartingKind.Owned or StartingKind.TakenOut), saved[a.Name] > 0);
+    }
+
     /// <summary>A QuickBooks cash-basis balance sheet: assets of 12,000 against 800 owed and 11,200 of equity.</summary>
     private static StartingInput Sheet(TestBooks b, int version = 0, params StartingItemInfo[] items) => new([new(b.Id("Checking"), 10000m), new(b.Id("Furniture and Equipment"), 3000m), new(b.Id("Accumulated Depreciation"), -1000m),
         new(b.Id("Credit Card"), 800m), new(b.Id("Common Stock"), 100m), new(b.Id("Retained Earnings"), 8000m), new(b.Id("Shareholder Distributions"), -2000m)], 5100m, items, version);

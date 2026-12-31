@@ -13,6 +13,7 @@ import { usePreference } from '../preferences'
 import { backupsQuery, companyQuery, customersQuery, servicesQuery, sessionQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { taskText } from '../tasks'
+import { moveNextQuery, stepNames } from './move'
 import { startQuery } from './start'
 
 export function Home() {
@@ -23,7 +24,7 @@ export function Home() {
     <>
       <PageHeader title="Home" plain="Where things stand, and what to do next." help={pageHelp.home} />
       <nav aria-label="Walk me through it" className="flex flex-wrap items-center gap-2"><span className="mr-1 text-sm font-medium">Walk me through it:</span>{guides.map((g) => <Link key={g.to} to={g.to} className={linkButton}>{g.name}</Link>)}</nav>
-      {session.data?.isPractice && <Exercises />}
+      {session.data?.isPractice ? <Exercises /> : <Moving />}
       <ErrorNote error={overview.error} />
       {overview.isPending && <Loading />}
       {o && <>
@@ -47,6 +48,12 @@ export function Home() {
       {session.data?.isPractice === false && <GettingStarted />}
     </>
   )
+}
+
+function Moving() {
+  const next = useQuery(moveNextQuery).data?.next
+  if (!next) return null
+  return <Link to="/move" className="card flex items-center gap-3 px-5 py-3 text-sm hover:border-emerald-600"><span><b>Moving from QuickBooks.</b>  Next: {stepNames[next].toLowerCase().replace('quickbooks', 'QuickBooks')}.</span><ChevronRight size={16} className="ml-auto shrink-0 text-slate-400" /></Link>
 }
 
 function Tile({ to, label, value, note, alert }: { to: '/bank' | '/invoices' | '/reports/$kind'; label: string; value: number; note: string; alert?: boolean }) {
@@ -85,7 +92,7 @@ function GettingStarted() {
     { done: !!c?.address, label: 'Add your address and contact details', to: '/settings', why: 'These print on invoices.' },
     { done: !!c?.hasLogo, label: 'Upload your logo', to: '/settings', why: 'It will appear at the top of each invoice.' },
     { done: reviewed === 'yes', label: 'Look over your accounts', to: '/accounts', why: 'Rename any so they make sense to you.' },
-    { done: !!start.data?.isStarted, label: 'Bring over your starting balances', to: '/start', why: 'From your old books, once the year is final.  A brand-new business can skip this.' },
+    { done: !!start.data?.isStarted, label: 'Move from QuickBooks', to: '/move', why: 'Step by step, over as many days as you need.  A brand-new business can skip this.' },
     { done: !!customers.data?.length, label: 'Add your customers', to: '/customers', why: 'Type them in, or import your QuickBooks list.' },
     { done: !!services.data?.length, label: 'Add the services you sell', to: '/services', why: 'With your usual rates.' },
     { done: !!invoices.data?.length, label: 'Create your first invoice', to: '/invoices/new', why: 'You can void it if you were just trying it out.' },
@@ -122,7 +129,7 @@ function Exercises() {
   )
 }
 
-function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets'; why: string }[] }) {
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/move' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets'; why: string }[] }) {
   return (
     <ul className="space-y-3">
       {steps.map((s) => (

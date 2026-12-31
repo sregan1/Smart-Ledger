@@ -40,12 +40,29 @@ function Send-Json($method, $path, $body) {
 Send-Json POST '/api/setup' @{ companyName = 'Check Co'; booksBegin = '2027-01-01'; userName = 'owner'; password = 'correct horse battery' } | Out-Null
 $before = (Get-Item "$data\company.db").CreationTimeUtc
 
+# Only after the update, because the earlier version may not have this yet.
+function Test-BackupFolder {
+    # Someone's own folder, which the service can't open until the script lets it in.
+    $mine = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Copies'
+    New-Item $mine -ItemType Directory -Force | Out-Null
+    icacls $mine /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" | Out-Null
+    $blocked = $false
+    try { Send-Json PUT '/api/backup-copy' @{ folder = "$mine\Direct"; isLocked = $false } | Out-Null } catch { $blocked = "$_$($_.ErrorDetails)" -match 'allowed' }
+    Confirm-That 'the service can''t open your folders by itself' $blocked
+    $folder = powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "$app\backup-folder.ps1" -Folder $mine
+    Confirm-That "the folder script works ($folder)" ($LASTEXITCODE -eq 0 -and (Test-Path $folder))
+    Send-Json PUT '/api/backup-copy' @{ folder = "$folder"; isLocked = $true; password = 'four quiet words here' } | Out-Null
+    Confirm-That 'backups are copied there and checked' (@(Get-ChildItem $folder -Filter '*.locked.slbackup').Count -eq 1 -and (Invoke-RestMethod "$url/api/backup-copy" -WebSession $session).lastError -eq '')
+    Confirm-That 'the page can open the folder window' ((Get-ItemProperty 'Registry::HKEY_LOCAL_MACHINE\Software\Classes\smartledger-folder\shell\open\command').'(default)' -match 'backup-folder\.ps1')
+}
+
 $version = (Get-Item $Setup).VersionInfo.ProductVersion.Trim()
 # The second time is a plain reinstall of the same version.
 foreach ($how in 'updates', 'reinstalls') {
     Confirm-That "$how over what's there" ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
     Confirm-That "$how to version $version" ((Invoke-RestMethod "$url/api/session" -WebSession $session).version -eq $version)
 }
+Test-BackupFolder
 Confirm-That 'answers after the update' ((Get-Reply '/api/health') -eq 200)
 Confirm-That 'kept the books' ((Get-Item "$data\company.db").CreationTimeUtc -eq $before -and (Invoke-RestMethod "$url/api/company" -WebSession $session).name -eq 'Check Co')
 

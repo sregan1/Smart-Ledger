@@ -125,5 +125,5 @@ public partial class ReportService
     }
 
     /// <summary>An account that holds the part of your equipment already written off.</summary>
-    private static bool IsWriteOff(Account a) => a.Type == AccountType.FixedAsset && a.Name.Contains("Accumulated", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsWriteOff(Account a) => a.Type == AccountType.FixedAsset && a.Name.Contains("Accumulated", StringComparison.OrdinalIgnoreCase);
 }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SmartLedger.Core;
 
@@ -22,7 +23,10 @@ public record StartingBalance(int AccountId, decimal Amount);
 public record StartingItemInfo(int? Id, int AccountId, DateOnly Date, string Number, string Description, decimal Amount);
 /// <param name="Profit">The old balance sheet's "Net Income" line.  It joins Retained Earnings.</param>
 public record StartingInput(IReadOnlyList<StartingBalance> Balances, decimal Profit, IReadOnlyList<StartingItemInfo> Items, int Version = 0, string? OverrideReason = null);
-public record StartingAccount(int AccountId, string Number, string Name, AccountType Type, decimal Amount);
+/// <summary>What a balance means, so the page can say whether to type it as positive or negative.</summary>
+public enum StartingKind { Bank, Card, Owned, WrittenOff, Owed, PaidIn, TakenOut, Kept, Earned, Spent }
+/// <param name="UsuallyNegative">True for the few that the old balance sheet shows with a minus sign.</param>
+public record StartingAccount(int AccountId, string Number, string Name, AccountType Type, decimal Amount, StartingKind Kind, bool UsuallyNegative);
 public record StartingInvoice(int Id, string Number, string CustomerName, DateOnly Date, decimal Amount);
 public record StartingInvoiceInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, decimal Amount, int AccountId, string? OverrideReason = null);
 /// <param name="AsOf">The last day of the old books.</param>
@@ -31,7 +35,7 @@ public record StartingInvoiceInput(int CustomerId, string Number, DateOnly Date,
 public record StartingInfo(DateOnly BooksBegin, DateOnly AsOf, bool IsStarted, bool IsLocked, bool MidYear, IReadOnlyList<StartingAccount> Accounts, decimal Profit, IReadOnlyList<StartingItemInfo> Items, IReadOnlyList<StartingInvoice> Invoices, decimal Difference, int Version, int ImportedInvoices);
 
 /// <summary>Brings over the balances from the books you used before.</summary>
-public class StartingService(LedgerDb db, LedgerService ledger, SalesService sales)
+public partial class StartingService(LedgerDb db, LedgerService ledger, SalesService sales)
 {
     private const string ProfitMemo = "Profit for the last year in the old books";
 
@@ -50,7 +54,7 @@ public class StartingService(LedgerDb db, LedgerService ledger, SalesService sal
         {
             // What's on the old balance sheet is the bank's figure less anything it hadn't seen yet.
             var cents = lines.Where(l => l.AccountId == a.Id).Sum(l => l.Cents) + items.Where(i => i.AccountId == a.Id).Sum(i => i.Cents) - (a.Id == retained ? profit : 0);
-            return new StartingAccount(a.Id, a.Number, a.Name, a.Type, Money.FromCents(Sign(a.Type) * cents));
+            return new StartingAccount(a.Id, a.Number, a.Name, a.Type, Money.FromCents(Sign(a.Type) * cents), KindOf(a), KindOf(a) is StartingKind.WrittenOff or StartingKind.TakenOut);
         }).ToList();
         var older = db.Sales.AsNoTracking().Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid && s.Transaction.Date <= asOf);
         var imported = await older.CountAsync(s => db.ImportedEntries.Any(i => i.Id == s.Id));
@@ -145,6 +149,22 @@ public class StartingService(LedgerDb db, LedgerService ledger, SalesService sal
         company.BooksBegin = booksBegin;
         return await db.SaveChangesAsync();
     });
+
+    public static StartingKind KindOf(Account a) => a.Type switch
+    {
+        AccountType.Bank => StartingKind.Bank,
+        AccountType.CreditCard => StartingKind.Card,
+        AccountType.FixedAsset when ReportService.IsWriteOff(a) => StartingKind.WrittenOff,
+        AccountType.AccountsPayable or AccountType.CurrentLiability or AccountType.LongTermLiability => StartingKind.Owed,
+        AccountType.Equity when a.Role == SystemRole.RetainedEarnings => StartingKind.Kept,
+        AccountType.Equity when a.TaxLine == TaxLine.Distributions || TakenOutWords().IsMatch(a.Name) => StartingKind.TakenOut,
+        AccountType.Equity => StartingKind.PaidIn,
+        AccountType.Income or AccountType.OtherIncome => StartingKind.Earned,
+        AccountType.CostOfServices or AccountType.Expense or AccountType.OtherExpense => StartingKind.Spent,
+        _ => StartingKind.Owned,
+    };
+    [GeneratedRegex(@"distribution|\bdraws?\b|drawings|dividend|withdrawal", RegexOptions.IgnoreCase)]
+    private static partial Regex TakenOutWords();
 
     private Task<LedgerTransaction?> MainAsync() => db.Transactions.AsNoTracking().Include(t => t.Lines).SingleOrDefaultAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id) && !db.Company.Any(c => c.HistoryBalanceId == t.Id));
     private Task<int> RetainedAsync() => db.Accounts.Where(a => a.Role == SystemRole.RetainedEarnings).Select(a => a.Id).SingleAsync();

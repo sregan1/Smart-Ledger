@@ -2,6 +2,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using SmartLedger.Core;
 using SmartLedger.Data;
 
@@ -98,6 +99,7 @@ public class LedgerErrors : IExceptionHandler
         {
             ClosedPeriodException => (409, "closed-period"),
             StaleRecordException => (409, "stale-record"),
+            LockedBackupException => (400, "locked-backup"),
             RecordNotFoundException => (404, "not-found"),
             _ => (400, "rule"),
         };
@@ -108,7 +110,7 @@ public class LedgerErrors : IExceptionHandler
 }
 
 /// <summary>Backs up once a day, whenever the program is running.</summary>
-public class DailyBackup(BackupService backups, ILogger<DailyBackup> log) : BackgroundService
+public class DailyBackup(BackupService backups, IServiceScopeFactory scopes, ILogger<DailyBackup> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -117,8 +119,12 @@ public class DailyBackup(BackupService backups, ILogger<DailyBackup> log) : Back
         {
             try
             {
+                await using var scope = scopes.CreateAsyncScope();
+                // Before you've set up your company there's nothing worth keeping.
+                if (!await scope.ServiceProvider.GetRequiredService<LedgerDb>().Company.AnyAsync(stop)) continue;
                 var latest = backups.List().FirstOrDefault(b => b.Kind == BackupKind.Automatic);
                 if (latest?.CreatedAt.ToLocalTime().Date != DateTime.Today) backups.Create(BackupKind.Automatic);
+                await scope.ServiceProvider.GetRequiredService<BackupCopier>().CatchUpAsync();
             }
             catch (Exception e) { log.LogError(e, "The daily backup failed.  It will be tried again in 30 minutes."); }
         } while (await WaitAsync(timer, stop));

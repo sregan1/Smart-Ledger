@@ -36,7 +36,7 @@ public class PracticeSite(RequestDelegate next)
         var reads = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
         if (path is "/api/setup" or "/api/login" or "/api/logout" or "/api/password") return "The practice company has no sign-in.";
         if (!reads && !path.StartsWith("/api/email/templates/") && (path.StartsWith("/api/email") || path.EndsWith("/email"))) return "The practice company can't send email, so nothing was sent.";
-        if (path == "/api/backups/restore-upload" || reads && path.StartsWith("/api/backups/")) return "Backup files can't go in or out of the practice company, so it never mixes with your real books.";
+        if (!reads && path.StartsWith("/api/backup-copy") || path == "/api/backups/restore-upload" || reads && path.StartsWith("/api/backups/")) return "Backup files can't go in or out of the practice company, so it never mixes with your real books.";
         return null;
     }
 

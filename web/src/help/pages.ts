@@ -18,6 +18,12 @@ export const pageHelp = {
     'Use the cash-basis balance sheet.  Unpaid invoices are entered one by one instead, so Smart Ledger knows who owes what.',
     'When you finish, the Balance Sheet here should match the old one, line for line.',
   ] },
+  move: { title: 'How moving works', points: [
+    'QuickBooks keeps the years before your books begin.  Smart Ledger keeps everything after.  Starting balances join the two.',
+    'Steps check themselves off when your books show they\'re done.  You mark the others.',
+    'What you type is saved as you go, so you can stop and come back on another day.',
+    'Comparing is what proves the move worked.  Nothing you type there changes your books.',
+  ] },
   quickbooks: { title: 'How imported history works', points: [
     'It brings in what you earned and spent before these books began, so reports can compare years, budgets can start from last year, and each customer shows their past invoices.',
     'Your starting balances already include what those transactions did to the bank, cards, and loans.  One balancing entry keeps them from counting twice, so your balances stay the same.',
@@ -249,8 +255,10 @@ export const pageHelp = {
   ] },
   backups: { title: 'How backups work', points: [
     'A backup is one file holding your complete books.  Smart Ledger makes one each day that it runs.',
-    'Backups stay on this computer.  Download a copy to a second drive or cloud folder regularly, so a failed disk can\'t take both.',
-    "Backup files aren't encrypted.  Store copies somewhere private.",
+    'Set up a second folder, such as one in OneDrive or on a USB drive, so a failed drive can\'t take both your books and your backups.',
+    'Every copy is read back, compared with the original, and checked before it counts.',
+    'The second folder keeps your newest 30 copies, plus one from each of the last 12 months.',
+    'Backups on this computer and ones you download aren\'t locked, so store them somewhere private.  Copies in the second folder can be locked with a password.',
     'Restoring replaces your books with the backup.  Your current books are saved first, so you can go back.',
     'Your sign-in is not part of a backup and is unaffected by restoring.',
   ] },

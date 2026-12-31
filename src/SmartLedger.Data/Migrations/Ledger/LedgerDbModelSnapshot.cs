@@ -1091,6 +1091,19 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Transactions");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.MoveNote", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("MoveNotes");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.PaymentTerm", b =>
                 {
                     b.Property<int>("Id")
