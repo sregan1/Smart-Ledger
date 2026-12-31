@@ -46,6 +46,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
+    public DbSet<CustomerRefund> Refunds => Set<CustomerRefund>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -207,7 +208,16 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasOne(a => a.Source).WithMany().HasForeignKey(a => a.SourceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Invoice).WithMany().HasForeignKey(a => a.InvoiceId).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => t.HasCheckConstraint("CK_Applications_Positive", "Cents > 0"));
+            e.HasOne(a => a.Refund).WithMany().HasForeignKey(a => a.RefundId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => { t.HasCheckConstraint("CK_Applications_Positive", "Cents > 0"); t.HasCheckConstraint("CK_Applications_OneUse", "(InvoiceId IS NULL) <> (RefundId IS NULL)"); });
+        });
+        model.Entity<CustomerRefund>(e =>
+        {
+            e.Property(r => r.Id).ValueGeneratedNever();
+            e.Property(r => r.Method).HasConversion<string>();
+            e.HasOne(r => r.Transaction).WithOne().HasForeignKey<CustomerRefund>(r => r.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Account).WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<CompanySettings>().Property(c => c.SalesTaxName).HasDefaultValue("Sales tax");
         model.Entity<JournalLine>(e =>

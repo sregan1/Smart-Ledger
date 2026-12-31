@@ -112,7 +112,17 @@ You can change the standard wording for invoices and credit memos on the same pa
 
 **Checks** go to Undeposited Funds until you take them to the bank.  **ACH and wire** go straight to your bank account.  If a customer pays extra, it's kept as credit.  Use it from any of their unpaid invoices with **Apply credit**.
 
-Refunding a customer isn't built yet.
+### Giving money back
+
+1. Open the payment that was too much, or the credit memo, and choose **Refund**.
+2. Enter the amount, how you paid it back, and the account it came from.
+3. Choose **What will this do?** to check it, then **Save refund**.
+
+This records the refund.  You still send the money yourself, by check or from your bank's website.  When it shows up in a bank import, match it to the refund.
+
+*Example:* a customer pays $1,500 on a $1,000 invoice.  Refund $500, and the customer is back to zero.  Your profit doesn't change, because the extra $500 was never income.
+
+To undo a refund, open it and choose **Void**.  The money goes back to being unused credit.
 
 ## Deposits
 

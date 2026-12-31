@@ -10,6 +10,7 @@ public enum TransactionType
     Expense,
     Transfer,
     OpeningBalance,
+    Refund,
 }
 
 /// <summary>One side of a journal entry.  Positive cents is a debit; negative is a credit.</summary>

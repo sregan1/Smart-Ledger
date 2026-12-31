@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { api, unwrap } from '../api/client'
 import { EmailDialog, EmailHistory } from '../components/email'
 import { useClosedPeriod } from '../components/override'
+import { RefundDialog } from '../components/refund'
 import { StatusBadge } from '../components/status'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { VoidDialog } from '../components/void'
@@ -24,6 +25,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const sale = useQuery(saleQuery(kind, id))
   const [voiding, setVoiding] = useState(false)
   const [applying, setApplying] = useState(false)
+  const [refunding, setRefunding] = useState(false)
   const [emailing, setEmailing] = useState(false)
   const [sentTo, setSentTo] = useState('')
   const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
@@ -43,6 +45,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   if (sale.isError) return <><ErrorNote error={sale.error} /><Link to={k.list} className="underline">Back to the list</Link></>
   const s = sale.data
   const isVoid = s.status === 'Void'
+  const refunded = s.applied.some((a) => a.otherType === 'Refund')
 
   return (
     <>
@@ -53,10 +56,11 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
         <div className="ml-auto flex flex-wrap gap-2">
           {!isVoid && <>
             {invoice && <Button disabled={sent.isPending} onClick={() => sent.mutate(!s.sentAt)}>{s.sentAt ? 'Mark as not sent' : 'Mark as sent'}</Button>}
-            <Button onClick={() => setVoiding(true)}>Void</Button>
+            <Button disabled={refunded} title={refunded ? 'Void its refund first' : undefined} onClick={() => setVoiding(true)}>Void</Button>
             <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>
           </>}
           <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
+          {!invoice && !isVoid && s.balance > 0 && <Button onClick={() => setRefunding(true)}>Refund</Button>}
           {invoice && s.balance > 0 && <Link to="/invoices/$id/pay" params={{ id: String(id) }}><Button>Receive payment</Button></Link>}
           {!isVoid && <Button variant="primary" onClick={() => { setSentTo(''); setEmailing(true) }}>Email</Button>}
         </div>
@@ -111,9 +115,10 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
               <li key={a.id} className="flex flex-wrap items-center gap-3 py-1">
                 <span>{formatDate(a.date)}</span>
                 {a.otherType === 'Payment' ? <Link className="underline underline-offset-2" to="/payments/$id" params={{ id: String(a.otherId) }}>Payment {a.otherNumber}</Link>
+                  : a.otherType === 'Refund' ? <Link className="underline underline-offset-2" to="/refunds/$id" params={{ id: String(a.otherId) }}>Refund {a.otherNumber}</Link>
                   : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
                 <span className="ml-auto tabular-nums">{formatMoney(a.amount)}</span>
-                <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>
+                {a.otherType !== 'Refund' && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>}
               </li>
             ))}
           </ul>
@@ -128,6 +133,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
           : 'The invoices this credit was used on will go back to being owed.'}</p>}
       </VoidDialog>}
+      {refunding && <RefundDialog credit={{ id, date: s.date, left: s.balance, customerName: s.customerName, isPayment: false }} onClose={() => setRefunding(false)} />}
       {applying && <ApplyDialog kind={kind} sale={s} others={usable} onClose={() => setApplying(false)} />}
       {removing && <RemoveDialog applied={removing} onClose={() => setRemoving(null)} />}
     </>

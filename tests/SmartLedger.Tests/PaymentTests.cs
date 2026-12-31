@@ -203,13 +203,14 @@ public class PaymentTests
         await using var s = await Shop.OpenAsync();
         var random = new Random(seed);
         string Day() => new DateOnly(2027, 1, 1).AddDays(random.Next(300)).ToString("yyyy-MM-dd");
+        async Task<int> RefundAsync(Func<RefundService, Task<int>> work) { await using var db = s.Books.Open(); return await work(new RefundService(db, new LedgerService(db))); }
         async Task<T> Read<T>(Func<LedgerDb, Task<T>> query) { await using var db = s.Books.Open(); return await query(db); }
 
         for (var i = 0; i < 60; i++)
         {
             try
             {
-                switch (random.Next(8))
+                switch (random.Next(9))
                 {
                     case 0 or 1: await s.InvoiceAsync(Day(), random.Next(1, 100000) / 100m); break;
                     case 2: await s.InvoiceAsync(Day(), random.Next(1, 30000) / 100m, type: TransactionType.CreditMemo, account: "Reimbursed Expense Income"); break;
@@ -222,12 +223,16 @@ public class PaymentTests
                     case 6:
                         var (from, to) = await Read(async db => (await db.Transactions.Where(t => t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment).Select(t => t.Id).ToListAsync(), await db.Sales.Select(x => x.Id).ToListAsync()));
                         if (from.Count > 0 && to.Count > 0) await s.SellAsync(async x => { await x.ApplyCreditAsync(from[random.Next(from.Count)], to[random.Next(to.Count)], random.Next(1, 5000) / 100m, new(2027, 11, 30), "tester", null); return 0; }); break;
+                    case 7:
+                        var credits = await Read(db => db.Transactions.Where(t => t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment).Select(t => t.Id).ToListAsync());
+                        if (credits.Count > 0) await RefundAsync(r => r.CreateAsync(new(credits[random.Next(credits.Count)], DateOnly.Parse(Day()), random.Next(1, 3000) / 100m, PaymentMethod.Ach, "", s.Books.Id("Checking"), ""), "tester")); break;
                     default:
                         var any = await Read(db => db.Transactions.OrderBy(t => t.Id).Skip(random.Next(20)).Select(t => new { t.Id, t.Type, t.Version }).FirstOrDefaultAsync());
                         if (any is null) break;
                         await (any.Type switch
                         {
                             TransactionType.Payment => s.DoAsync(p => p.VoidAsync(any.Id, any.Version, "tester", null)),
+                            TransactionType.Refund => RefundAsync(r => r.VoidAsync(any.Id, any.Version, "tester", null)),
                             TransactionType.Deposit => s.DoAsync(p => p.VoidDepositAsync(any.Id, any.Version, "tester", null)),
                             _ => s.SellAsync(x => x.VoidAsync(any.Type, any.Id, any.Version, "tester", null)),
                         }); break;

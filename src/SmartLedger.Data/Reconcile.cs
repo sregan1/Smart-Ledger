@@ -199,6 +199,7 @@ public static class EntryNames
         var vendors = await db.Expenses.Where(e => e.Vendor != null && (ids == null || ids.Contains(e.Id))).Select(e => new { e.Id, e.Vendor!.Name }).ToDictionaryAsync(e => e.Id, e => e.Name);
         var customers = await db.Payments.Where(p => ids == null || ids.Contains(p.Id)).Select(p => new { p.Id, p.Customer.Name }).ToDictionaryAsync(p => p.Id, p => p.Name);
         foreach (var s in await db.Sales.Where(s => ids == null || ids.Contains(s.Id)).Select(s => new { s.Id, s.Customer.Name }).ToListAsync()) customers[s.Id] = s.Name;
+        foreach (var r in await db.Refunds.Where(r => ids == null || ids.Contains(r.Id)).Select(r => new { r.Id, r.Customer.Name }).ToListAsync()) customers[r.Id] = r.Name;
         return (customers, vendors);
     }
 

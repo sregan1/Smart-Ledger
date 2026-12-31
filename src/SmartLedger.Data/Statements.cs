@@ -330,9 +330,9 @@ public partial class ReportService
         var result = lines.Select(l => new Movement(l.Date, l.AccountId, l.Cents, l.TransactionId, l.Type, l.Number, l.Memo != "" ? l.Memo : l.EntryMemo, customers.GetValueOrDefault(l.TransactionId), vendors.GetValueOrDefault(l.TransactionId))).ToList();
         if (!cash) return result;
 
-        var headers = await db.Transactions.AsNoTracking().Where(t => t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment).Select(t => new { t.Id, t.Type, t.Number }).ToDictionaryAsync(t => t.Id);
+        var headers = await db.Transactions.AsNoTracking().Where(t => t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment || t.Type == TransactionType.Refund).Select(t => new { t.Id, t.Type, t.Number }).ToDictionaryAsync(t => t.Id);
         result.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from).Select(c => new Movement(c.Date, c.AccountId, c.Cents, c.SourceId, headers[c.SourceId].Type, headers[c.SourceId].Number,
-            $"For invoice {headers[c.InvoiceId].Number}", customers.GetValueOrDefault(c.SourceId), null)));
+            c.InvoiceId is { } invoice ? $"For invoice {headers[invoice].Number}" : "Credit paid back", customers.GetValueOrDefault(c.SourceId), null)));
         // A payment and the part of an invoice it covers cancel out in Accounts Receivable, so don't list both.
         var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
         return [.. result.Where(m => m.AccountId != receivable), .. result.Where(m => m.AccountId == receivable).GroupBy(m => (m.Date, m.TransactionId)).Select(g => g.First() with { Cents = g.Sum(m => m.Cents) }).Where(m => m.Cents != 0)];

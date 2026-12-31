@@ -122,7 +122,7 @@ public class LedgerService(LedgerDb db)
 
         // What customers owe must always agree with their open invoices.
         if (draft.Type is TransactionType.Journal or TransactionType.OpeningBalance && accounts.Values.Any(a => a.Type == AccountType.AccountsReceivable))
-            throw new LedgerException("Accounts Receivable changes only through invoices, credit memos, and payments, so that it always matches what each customer owes.");
+            throw new LedgerException("Accounts Receivable changes only through invoices, credit memos, payments, and refunds, so that it always matches what each customer owes.");
         // The same goes for checks waiting to be deposited.
         if (draft.Type is not (TransactionType.Payment or TransactionType.Deposit) && accounts.Values.Any(a => a.Role == SystemRole.UndepositedFunds))
             throw new LedgerException("Undeposited Funds changes only through customer payments and deposits, so that it always matches the checks you're holding.");

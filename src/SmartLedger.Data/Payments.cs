@@ -84,7 +84,9 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         if (payment.DepositId is not null && (payment.Cents != Money.ToCents(input.Amount) || payment.AccountId != input.AccountId || payment.Transaction.Date != input.Date))
             throw new LedgerException("This payment is part of a bank deposit, so its amount, date, and account can't change.  Take it out of the deposit first.");
         var shares = await CheckSharesAsync(input, id);
-        var old = await db.Applications.Where(a => a.SourceId == id).ToListAsync();
+        var refunds = await db.Applications.Where(a => a.SourceId == id && a.RefundId != null).ToListAsync();
+        if (refunds.Count > 0 && (payment.CustomerId != input.CustomerId || refunds.Any(r => r.Date < input.Date))) throw new LedgerException("Part of this payment was refunded, so its customer can't change, and its date can't be after the refund.");
+        var old = await db.Applications.Where(a => a.SourceId == id && a.InvoiceId != null).ToListAsync();
         // Moving money between invoices can change income on either date.
         var reason = await ledger.CheckPeriodAsync(input.OverrideReason, [input.Date, .. old.Select(a => a.Date), .. shares.Select(s => s.Date)]);
         var before = Describe(payment, old);
@@ -101,6 +103,7 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         var payment = await LoadAsync(id);
         if (payment.DepositId is not null) throw new LedgerException("This payment is part of a bank deposit.  Take it out of the deposit first, then void it.");
         var applied = await db.Applications.Where(a => a.SourceId == id).ToListAsync();
+        if (applied.Any(a => a.RefundId != null)) throw new LedgerException("Part of this payment was refunded.  Void the refund first.");
         await ledger.CheckPeriodAsync(overrideReason, [.. applied.Select(a => a.Date)]);
         var before = Describe(payment, applied);
         db.Applications.RemoveRange(applied);
@@ -185,6 +188,8 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         var total = result.Sum(r => r.Item3);
         var received = Money.ToCents(input.Amount);
         if (total > received) throw new LedgerException($"You've applied {Money.Format(total)}, but the payment is only {Money.Format(received)}.");
+        var refunded = id is null ? 0 : await db.Applications.Where(a => a.SourceId == id && a.RefundId != null).SumAsync(a => a.Cents);
+        if (total + refunded > received) throw new LedgerException($"{Money.Format(refunded)} of this payment was refunded, so only {Money.Format(Math.Max(received - refunded, 0))} can go toward invoices.");
         return result;
     }
 

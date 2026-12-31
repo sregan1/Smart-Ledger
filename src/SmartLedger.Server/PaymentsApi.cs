@@ -11,7 +11,8 @@ public record PaymentSummary(int Id, DateOnly Date, int CustomerId, string Custo
     int? DepositId, DateOnly? DepositedOn, bool Waiting, bool IsVoid);
 public record PaidInvoice(int InvoiceId, string Number, DateOnly Date, decimal Amount);
 public record PaymentInfo(int Id, int Version, DateOnly Date, int CustomerId, string CustomerName, PaymentMethod Method, string Reference, string Memo, decimal Amount, decimal Unapplied,
-    int AccountId, string AccountName, int? DepositId, bool IsVoid, IReadOnlyList<PaidInvoice> Applied);
+    int AccountId, string AccountName, int? DepositId, bool IsVoid, IReadOnlyList<PaidInvoice> Applied, IReadOnlyList<PaidBack> Refunds);
+public record PaidBack(int Id, DateOnly Date, decimal Amount);
 public record DepositSummary(int Id, DateOnly Date, int AccountId, string AccountName, string Memo, decimal Total, int PaymentCount, bool IsVoid);
 public record DepositLineInfo(int AccountId, string AccountName, string Description, decimal Amount);
 public record DepositInfo(int Id, int Version, DateOnly Date, int AccountId, string AccountName, string Memo, decimal Total, bool IsVoid, IReadOnlyList<PaymentSummary> Payments, IReadOnlyList<DepositLineInfo> Other);
@@ -61,11 +62,12 @@ public static class PaymentsApi
     private static async Task<PaymentInfo> LoadAsync(LedgerDb db, int id)
     {
         var p = await db.Payments.AsNoTracking().Include(p => p.Transaction).Include(p => p.Customer).Include(p => p.Account).SingleOrDefaultAsync(p => p.Id == id) ?? throw new RecordNotFoundException("payment");
-        var applied = await db.Applications.Where(a => a.SourceId == id).OrderBy(a => a.Invoice.Transaction.Date).ThenBy(a => a.InvoiceId)
-            .Select(a => new { a.InvoiceId, a.Invoice.Transaction.Number, a.Invoice.Transaction.Date, a.Cents }).ToListAsync();
+        var applied = await db.Applications.Where(a => a.SourceId == id && a.InvoiceId != null).OrderBy(a => a.Invoice!.Transaction.Date).ThenBy(a => a.InvoiceId)
+            .Select(a => new { InvoiceId = a.InvoiceId!.Value, a.Invoice!.Transaction.Number, a.Invoice.Transaction.Date, a.Cents }).ToListAsync();
+        var refunds = await db.Applications.Where(a => a.SourceId == id && a.RefundId != null).OrderBy(a => a.Date).Select(a => new { Id = a.RefundId!.Value, a.Date, a.Cents }).ToListAsync();
         return new(p.Id, p.Transaction.Version, p.Transaction.Date, p.CustomerId, p.Customer.Name, p.Method, p.Transaction.Number, p.Transaction.Memo, Money.FromCents(p.Cents),
-            Money.FromCents(p.Transaction.IsVoid ? 0 : p.Cents - applied.Sum(a => a.Cents)), p.AccountId, p.Account.Name, p.DepositId, p.Transaction.IsVoid,
-            [.. applied.Select(a => new PaidInvoice(a.InvoiceId, a.Number, a.Date, Money.FromCents(a.Cents)))]);
+            Money.FromCents(p.Transaction.IsVoid ? 0 : p.Cents - applied.Sum(a => a.Cents) - refunds.Sum(r => r.Cents)), p.AccountId, p.Account.Name, p.DepositId, p.Transaction.IsVoid,
+            [.. applied.Select(a => new PaidInvoice(a.InvoiceId, a.Number, a.Date, Money.FromCents(a.Cents)))], [.. refunds.Select(r => new PaidBack(r.Id, r.Date, Money.FromCents(r.Cents)))]);
     }
 
     private static async Task<DepositInfo> LoadDepositAsync(LedgerDb db, int id)

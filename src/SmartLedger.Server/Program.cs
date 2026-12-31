@@ -90,6 +90,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<BankService>();
     builder.Services.AddScoped<ReconcileService>();
     builder.Services.AddScoped<StartingService>();
+    builder.Services.AddScoped<RefundService>();
     builder.Services.AddScoped<TemplateService>();
     builder.Services.AddSingleton<EmailSecrets>();
     builder.Services.AddSingleton<PendingSignIns>();

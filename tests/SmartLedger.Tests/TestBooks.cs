@@ -14,10 +14,35 @@ public sealed class TestBooks : IAsyncDisposable
 
     private TestBooks() => Backups = new(Paths, new BooksGate());
 
+    /// <summary>Building empty books takes seconds on a busy PC, so it's done once and copied.  The upgrade tests still run every step.</summary>
+    private static readonly Lazy<Task<byte[]>> Blank = new(async () =>
+    {
+        var paths = new DataPaths(Path.Combine(Path.GetTempPath(), "SmartLedger.Tests", Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(paths.Root);
+        await new BackupService(paths, new BooksGate()).PrepareBooksAsync();
+        SqliteConnection.ClearPool(new SqliteConnection(DataPaths.ConnectionString(paths.Books)));
+        var bytes = await File.ReadAllBytesAsync(paths.Books);
+        Directory.Delete(paths.Root, recursive: true);
+        return bytes;
+    });
+    public static async Task CopyBlankAsync(string file) => await File.WriteAllBytesAsync(file, await Blank.Value);
+
+    /// <summary>Throwaway books don't need to survive a power cut.</summary>
+    private sealed class Fast : Microsoft.EntityFrameworkCore.Diagnostics.DbConnectionInterceptor
+    {
+        public override async Task ConnectionOpenedAsync(System.Data.Common.DbConnection connection, Microsoft.EntityFrameworkCore.Diagnostics.ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA synchronous = OFF";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
     public static async Task<TestBooks> CreateAsync(int fiscalYearStartMonth = 1)
     {
         var books = new TestBooks();
         Directory.CreateDirectory(books.Paths.Root);
+        await CopyBlankAsync(books.Paths.Books);
         await books.Backups.PrepareBooksAsync();
         await using var db = books.Open();
         db.Company.Add(new CompanySettings { Name = "Test", BooksBegin = new(2026, 1, 1), FiscalYearStartMonth = fiscalYearStartMonth });
@@ -28,7 +53,7 @@ public sealed class TestBooks : IAsyncDisposable
     }
 
     /// <summary>A new connection each time, so checks read what was saved, not what's in memory.</summary>
-    public LedgerDb Open() => new(new DbContextOptionsBuilder<LedgerDb>().UseSqlite(DataPaths.ConnectionString(Paths.Books)).Options);
+    public LedgerDb Open() => new(new DbContextOptionsBuilder<LedgerDb>().UseSqlite(DataPaths.ConnectionString(Paths.Books)).AddInterceptors(new Fast()).Options);
 
     public int Id(string account) => accounts[account];
 

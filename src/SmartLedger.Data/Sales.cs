@@ -41,15 +41,18 @@ public class SalesLine
     public bool Taxable { get; set; }
 }
 
-/// <summary>Part of a payment or credit memo used to pay an invoice.</summary>
+/// <summary>Part of a payment or credit memo used to pay an invoice, or given back as a refund.</summary>
 public class Application
 {
     public int Id { get; set; }
     /// <summary>The payment or credit memo.</summary>
     public int SourceId { get; set; }
     public LedgerTransaction Source { get; set; } = null!;
-    public int InvoiceId { get; set; }
-    public SalesDocument Invoice { get; set; } = null!;
+    /// <summary>Exactly one of the invoice and the refund is set.</summary>
+    public int? InvoiceId { get; set; }
+    public SalesDocument? Invoice { get; set; }
+    public int? RefundId { get; set; }
+    public CustomerRefund? Refund { get; set; }
     /// <summary>Never earlier than the invoice or its source.</summary>
     public DateOnly Date { get; set; }
     public long Cents { get; set; }
@@ -112,6 +115,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         var document = await LoadAsync(type, id);
         var used = await UsesOf(id).ToListAsync();
+        if (used.Any(a => a.RefundId != null)) throw new LedgerException("Part of this was refunded.  Void the refund first.");
         await ledger.CheckPeriodAsync(overrideReason, [.. used.Select(a => a.Date)]);
         var released = used.Select(a => new { a.SourceId, a.InvoiceId, a.Date, a.Cents }).ToList();
         db.Applications.RemoveRange(used);
@@ -156,12 +160,12 @@ public class SalesService(LedgerDb db, LedgerService ledger)
 
     public Task RemoveCreditAsync(int applicationId, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
     {
-        var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i.Transaction)
-            .SingleOrDefaultAsync(a => a.Id == applicationId && (a.Source.Type == TransactionType.CreditMemo || a.Source.Type == TransactionType.Payment)) ?? throw new RecordNotFoundException("applied credit");
+        var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i!.Transaction)
+            .SingleOrDefaultAsync(a => a.Id == applicationId && a.InvoiceId != null && (a.Source.Type == TransactionType.CreditMemo || a.Source.Type == TransactionType.Payment)) ?? throw new RecordNotFoundException("applied credit");
         var reason = await ledger.CheckPeriodAsync(overrideReason, application.Date);
         db.Applications.Remove(application);
         Log(user, "Unapplied", application.Source.Type.ToString(), application.SourceId,
-            $"{Money.Format(application.Cents)} of {(application.Source.Type == TransactionType.Payment ? "payment" : "credit memo")} {application.Source.Number} removed from invoice {application.Invoice.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
+            $"{Money.Format(application.Cents)} of {(application.Source.Type == TransactionType.Payment ? "payment" : "credit memo")} {application.Source.Number} removed from invoice {application.Invoice!.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
         return await db.SaveChangesAsync();
     });
 

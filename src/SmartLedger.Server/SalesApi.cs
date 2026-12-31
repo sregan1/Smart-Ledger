@@ -118,7 +118,8 @@ public static class SalesApi
         var applied = await db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).OrderBy(a => a.Date).ThenBy(a => a.Id)
             .Select(a => a.InvoiceId == id
                 ? new { a.Id, a.Source.Type, OtherId = a.SourceId, a.Source.Number, a.Date, a.Cents }
-                : new { a.Id, a.Invoice.Transaction.Type, OtherId = a.InvoiceId, a.Invoice.Transaction.Number, a.Date, a.Cents }).ToListAsync();
+                : a.RefundId != null ? new { a.Id, a.Refund!.Transaction.Type, OtherId = a.RefundId.Value, a.Refund.Transaction.Number, a.Date, a.Cents }
+                : new { a.Id, a.Invoice!.Transaction.Type, OtherId = a.InvoiceId!.Value, a.Invoice.Transaction.Number, a.Date, a.Cents }).ToListAsync();
         var used = applied.Sum(a => a.Cents);
         return new(s.Id, s.Transaction.Version, type, s.Transaction.Number, s.Transaction.Date, s.DueDate, s.TermName, s.CustomerId, s.Customer.Name, s.BillTo, s.Message,
             Money.FromE4(s.TaxPercentE4), s.TaxName, Money.FromCents(s.TotalCents - s.TaxCents), Money.FromCents(s.TaxCents), Money.FromCents(s.TotalCents),

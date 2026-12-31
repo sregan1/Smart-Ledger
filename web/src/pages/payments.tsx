@@ -8,6 +8,7 @@ import { useClosedPeriod } from '../components/override'
 import { EffectPreview } from '../components/preview'
 import { DataTable } from '../components/table'
 import { Button, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
+import { RefundDialog } from '../components/refund'
 import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, parseAmount, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
@@ -189,6 +190,7 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
 export function PaymentView({ id }: { id: number }) {
   const payment = useQuery(paymentQuery(id))
   const [voiding, setVoiding] = useState(false)
+  const [refunding, setRefunding] = useState(false)
   if (payment.isPending) return <Loading />
   if (payment.isError) return <><ErrorNote error={payment.error} /><Link to="/payments" className="underline">Back to the list</Link></>
   const p = payment.data
@@ -198,7 +200,8 @@ export function PaymentView({ id }: { id: number }) {
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">Payment from {p.customerName}</h1>
         {!p.isVoid && <div className="ml-auto flex gap-2">
-          <Button disabled={p.depositId !== null} title={p.depositId !== null ? 'Take it out of its deposit first' : undefined} onClick={() => setVoiding(true)}>Void</Button>
+          {p.unapplied > 0 && <Button onClick={() => setRefunding(true)}>Refund</Button>}
+          <Button disabled={p.depositId !== null || p.refunds.length > 0} title={p.depositId !== null ? 'Take it out of its deposit first' : p.refunds.length > 0 ? 'Void its refund first' : undefined} onClick={() => setVoiding(true)}>Void</Button>
           <Link to="/payments/$id/edit" params={{ id: String(id) }}><Button>Edit</Button></Link>
         </div>}
       </header>
@@ -215,8 +218,13 @@ export function PaymentView({ id }: { id: number }) {
           <h2 className="mb-1 font-semibold">Paid for</h2>
           <ul className="max-w-md">{p.applied.map((a) => <li key={a.invoiceId} className="flex justify-between"><Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(a.invoiceId) }}>Invoice {a.number}</Link><span className="tabular-nums">{formatMoney(a.amount)}</span></li>)}</ul>
         </div>}
-        {p.unapplied > 0 && <p>{formatMoney(p.unapplied)} isn't applied to an invoice.  Open one of this customer's unpaid invoices to use it, or choose Edit.</p>}
+        {p.refunds.length > 0 && <div>
+          <h2 className="mb-1 font-semibold">Paid back</h2>
+          <ul className="max-w-md">{p.refunds.map((r) => <li key={r.id} className="flex justify-between"><Link className="underline underline-offset-2" to="/refunds/$id" params={{ id: String(r.id) }}>Refund, {formatDate(r.date)}</Link><span className="tabular-nums">{formatMoney(r.amount)}</span></li>)}</ul>
+        </div>}
+        {p.unapplied > 0 && <p>{formatMoney(p.unapplied)} isn't applied to an invoice.  Open one of this customer's unpaid invoices to use it, or choose Refund to give it back.</p>}
       </section>
+      {refunding && <RefundDialog credit={{ id, date: p.date, left: p.unapplied, customerName: p.customerName, isPayment: true }} onClose={() => setRefunding(false)} />}
       {voiding && <VoidDialog what="payment" onClose={() => setVoiding(false)} run={(overrideReason) => unwrap(api.POST('/api/payments/{id}/void', { params: { path: { id } }, body: { version: p.version, overrideReason } }))}>
         {p.applied.length > 0 && <p className="font-medium">The invoices it paid will go back to being owed.</p>}
       </VoidDialog>}

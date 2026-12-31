@@ -49,11 +49,12 @@ public static class Api
         api.MapBank();
         api.MapReconcile();
         api.MapStarting();
+        api.MapRefunds();
         PracticeSite.Map(api);
         api.MapEmail();
     }
 
-    private static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
+    internal static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static void MapSession(RouteGroupBuilder api)
     {

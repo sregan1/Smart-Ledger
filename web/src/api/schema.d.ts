@@ -4799,6 +4799,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/refunds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefundInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RefundInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5472,6 +5628,14 @@ export interface components {
             months: components["schemas"]["MonthFigures"][];
             tasks: components["schemas"]["BookTask"][];
         };
+        PaidBack: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+        };
         PaidInvoice: {
             /** Format: int32 */
             invoiceId: number;
@@ -5509,6 +5673,7 @@ export interface components {
             depositId: null | number;
             isVoid: boolean;
             applied: components["schemas"]["PaidInvoice"][];
+            refunds: components["schemas"]["PaidBack"][];
         };
         PaymentInput: {
             /** Format: int32 */
@@ -5619,6 +5784,42 @@ export interface components {
             ending: number;
             /** Format: date-time */
             completedAt: null | string;
+        };
+        RefundInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            version: number;
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            method: components["schemas"]["PaymentMethod"];
+            reference: string;
+            memo: string;
+            /** Format: double */
+            amount: number;
+            accountName: string;
+            isVoid: boolean;
+            /** Format: int32 */
+            creditId: null | number;
+            creditType: null | components["schemas"]["TransactionType"];
+            creditNumber: string;
+        };
+        RefundInput: {
+            /** Format: int32 */
+            creditId: number;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+            method: components["schemas"]["PaymentMethod"];
+            reference: string;
+            /** Format: int32 */
+            accountId: number;
+            memo: string;
+            overrideReason?: null | string;
         };
         RemoveCredit: {
             overrideReason?: null | string;
@@ -5977,7 +6178,7 @@ export interface components {
             taxPercent: number;
         };
         /** @enum {unknown} */
-        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance";
+        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund";
         TransferInfo: {
             /** Format: int32 */
             id: number;

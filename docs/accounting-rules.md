@@ -4,7 +4,7 @@
 2. **Exact money.**  Whole cents.  Amounts with fractions of a cent are rejected, not rounded.
 3. **Nothing disappears.**  Edits keep the earlier version in the audit log.  Voids keep the transaction.
 4. **Closed periods.**  Changing anything dated on or before the closing date, or moving something into or out of that range, needs a written reason.
-5. **Accounts Receivable** changes only through invoices, credit memos, and payments, so it always matches what customers owe.
+5. **Accounts Receivable** changes only through invoices, credit memos, payments, and refunds, so it always matches what customers owe.
 6. **Cash basis** is calculated from payments, never stored twice.  A partial payment is spread across invoice lines in proportion.  Shares are worked from the running total paid, so a fully paid invoice gives every line exactly its amount.
 7. **Invoices and credit memos** post as soon as they're saved: an invoice debits Accounts Receivable and credits income and sales tax, and a credit memo does the reverse.  Sending is tracked separately.
 8. **Applied credits on the cash basis.**  Applying a credit memo recognizes that part of the invoice's income and the same amount of the credit memo's own lines, so the net is zero and the reduction lands on the income the credit names.
@@ -26,6 +26,7 @@
 24. **Starting balances** are one entry dated the day before the books begin.  Any difference goes to Opening Balance Equity, which should end at zero.  Last year's net income goes to Retained Earnings.
 25. **Uncleared items** at the start are separate entries on that account, and the main entry holds the rest, so together they equal the old book balance and the bank's own figure is reconciled first.
 26. **Old unpaid invoices** keep their original dates.  On accrual, their income falls in the old year and reaches Retained Earnings.  On the cash basis, it counts when paid.
+27. **Customer refunds** debit Accounts Receivable and credit the bank or card, and use up a payment's or credit memo's unused amount.  Returning unapplied money never changes profit.  Refunding a credit memo lowers cash-basis income on the refund date.  A refunded credit can't be voided, or edited below what was paid back.
 
 ## Practice company
 

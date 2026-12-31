@@ -75,7 +75,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("InvoiceId")
+                    b.Property<int?>("InvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("RefundId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("SourceId")
@@ -85,10 +88,14 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.HasIndex("InvoiceId");
 
+                    b.HasIndex("RefundId");
+
                     b.HasIndex("SourceId");
 
                     b.ToTable("Applications", t =>
                         {
+                            t.HasCheckConstraint("CK_Applications_OneUse", "(InvoiceId IS NULL) <> (RefundId IS NULL)");
+
                             t.HasCheckConstraint("CK_Applications_Positive", "Cents > 0");
                         });
                 });
@@ -456,6 +463,33 @@ namespace SmartLedger.Data.Migrations.Ledger
                         {
                             t.HasCheckConstraint("CK_Payments_Positive", "Cents > 0");
                         });
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.CustomerRefund", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("Refunds");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Deposit", b =>
@@ -1101,8 +1135,12 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasOne("SmartLedger.Data.SalesDocument", "Invoice")
                         .WithMany()
                         .HasForeignKey("InvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.CustomerRefund", "Refund")
+                        .WithMany()
+                        .HasForeignKey("RefundId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SmartLedger.Data.LedgerTransaction", "Source")
                         .WithMany()
@@ -1111,6 +1149,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Invoice");
+
+                    b.Navigation("Refund");
 
                     b.Navigation("Source");
                 });
@@ -1232,6 +1272,33 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Customer");
 
                     b.Navigation("Deposit");
+
+                    b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.CustomerRefund", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.CustomerRefund", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Transaction");
                 });

@@ -12,6 +12,7 @@ import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
+import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
 import { SaleEditor } from './pages/sales-editor'
@@ -59,6 +60,7 @@ const router = createRouter({
     byId('/invoices/$id/pay', (id) => <PaymentEditor invoice={id} />),
     byId('/payments/$id', (id) => <PaymentView id={id} />),
     byId('/payments/$id/edit', (id) => <PaymentEditor id={id} />),
+    byId('/refunds/$id', (id) => <RefundView id={id} />),
     page('/deposits', Deposits),
     page('/deposits/new', () => <DepositEditor />),
     byId('/deposits/$id', (id) => <DepositView id={id} />),

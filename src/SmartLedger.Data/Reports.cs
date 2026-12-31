@@ -54,8 +54,8 @@ public partial class ReportService(LedgerDb db)
         return new(asOf, yearStart, cash, rows, rows.Sum(r => r.Debit), rows.Sum(r => r.Credit));
     }
 
-    /// <param name="SourceId">The payment or credit memo that caused it.</param>
-    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int InvoiceId);
+    /// <param name="SourceId">The payment, credit memo, or refund that caused it.</param>
+    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId);
 
     /// <summary>
     /// What the cash basis recognizes when payments and credits are applied to invoices.  It reads the
@@ -64,7 +64,7 @@ public partial class ReportService(LedgerDb db)
     private async Task<List<CashLine>> CashLinesAsync(DateOnly asOf)
     {
         var applications = await db.Applications.AsNoTracking().OrderBy(a => a.Date).ThenBy(a => a.Id)
-            .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.Date, a.Cents }).ToListAsync();
+            .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.RefundId, a.Date, a.Cents }).ToListAsync();
         var posted = (await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid
                 && (l.Transaction.Type == TransactionType.Invoice || l.Transaction.Type == TransactionType.CreditMemo))
             .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents }).ToListAsync()).ToLookup(l => l.TransactionId);
@@ -74,7 +74,7 @@ public partial class ReportService(LedgerDb db)
 
         // Recognizes part of a document.  Its lines keep their direction: income as a credit for an
         // invoice, as a debit for a credit memo.
-        void Recognize(int documentId, DateOnly date, long cents, int direction, int sourceId, int invoiceId)
+        void Recognize(int documentId, DateOnly date, long cents, int direction, int sourceId, int? invoiceId)
         {
             var lines = posted[documentId].Where(l => l.Type != AccountType.AccountsReceivable).ToList();
             var before = used.GetValueOrDefault(documentId);
@@ -86,7 +86,15 @@ public partial class ReportService(LedgerDb db)
 
         foreach (var a in applications)
         {
-            Recognize(a.InvoiceId, a.Date, a.Cents, -1, a.SourceId, a.InvoiceId);
+            if (a.RefundId is { } refund)
+            {
+                // Giving back a payment that was never income changes nothing.  Paying out a credit memo is when its reduction counts.
+                if (a.SourceType != TransactionType.CreditMemo) continue;
+                Recognize(a.SourceId, a.Date, a.Cents, 1, refund, null);
+                if (a.Date <= asOf) result.Add(new(a.Date, receivable, -a.Cents, refund, null)); // cancels the refund's own receivable line
+                continue;
+            }
+            Recognize(a.InvoiceId!.Value, a.Date, a.Cents, -1, a.SourceId, a.InvoiceId);
             if (a.SourceType == TransactionType.CreditMemo) Recognize(a.SourceId, a.Date, a.Cents, 1, a.SourceId, a.InvoiceId);
             else if (a.Date <= asOf) result.Add(new(a.Date, receivable, a.Cents, a.SourceId, a.InvoiceId)); // cancels the payment's own receivable line
         }
@@ -137,7 +145,7 @@ public partial class ReportService(LedgerDb db)
             s.Id, s.Transaction.Number, s.Transaction.Type, s.Transaction.IsVoid, s.Transaction.Date, s.TotalCents, s.TaxCents, LineCents = s.Lines.Sum(l => l.Cents),
             Receivable = s.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents),
         }).ToListAsync();
-        var applications = await db.Applications.AsNoTracking().Select(a => new { a.SourceId, a.InvoiceId, a.Cents, a.Date, SourceVoid = a.Source.IsVoid, SourceDate = a.Source.Date }).ToListAsync();
+        var applications = await db.Applications.AsNoTracking().Select(a => new { a.SourceId, a.InvoiceId, a.RefundId, a.Cents, a.Date, SourceVoid = a.Source.IsVoid, SourceDate = a.Source.Date }).ToListAsync();
         var missing = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo) && !db.Sales.Any(s => s.Id == t.Id));
 
         var wrong = documents.Where(d => d.LineCents + d.TaxCents != d.TotalCents
@@ -184,14 +192,18 @@ public partial class ReportService(LedgerDb db)
         var badItems = await db.StartingItems.CountAsync(i => i.Transaction.Lines.Where(l => l.AccountId == i.AccountId).Sum(l => l.Cents) != i.Cents);
         var mains = await db.Transactions.CountAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id));
         add("Starting balances were entered once", badItems == 0 && mains <= 1, "They agree with their entries.", mains > 1 ? $"There are {mains} sets of starting balances." : $"{badItems} items don't agree with their entries.");
+        var refunded = applications.Where(a => a.RefundId is not null).GroupBy(a => a.RefundId!.Value).ToDictionary(g => g.Key, g => g.Sum(a => a.Cents));
+        var badRefunds = (await db.Refunds.AsNoTracking().Select(r => new { r.Id, r.Cents, r.Transaction.IsVoid, Paid = r.Transaction.Lines.Where(l => l.AccountId == r.AccountId).Sum(l => l.Cents), Receivable = r.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents) }).ToListAsync())
+            .Count(r => r.Paid != -r.Cents || r.Receivable != r.Cents || refunded.GetValueOrDefault(r.Id) != (r.IsVoid ? 0 : r.Cents)) + await db.Transactions.CountAsync(t => t.Type == TransactionType.Refund && !db.Refunds.Any(r => r.Id == t.Id));
+        add("Refunds match the credit they used", badRefunds == 0, "Every refund agrees with its entry and its credit.", $"{badRefunds} refunds don't agree.");
         var waiting = payments.Where(p => !p.IsVoid && p.Role == SystemRole.UndepositedFunds && p.DepositId is null).Sum(p => p.Cents);
         var funds = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.UndepositedFunds).SumAsync(l => l.Cents);
         add("Undeposited Funds matches the checks you're holding", waiting == funds, $"Both come to {Money.Format(funds)}.", $"The ledger says {Money.Format(funds)}, but payments waiting come to {Money.Format(waiting)}.");
 
-        var used = applications.SelectMany(a => new[] { (Id: a.InvoiceId, a.Cents), (Id: a.SourceId, a.Cents) }).GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.Sum(u => u.Cents));
+        var used = applications.SelectMany(a => a.InvoiceId is { } invoice ? new[] { (Id: invoice, a.Cents), (Id: a.SourceId, a.Cents) } : [(Id: a.SourceId, a.Cents)]).GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.Sum(u => u.Cents));
         var byId = documents.ToDictionary(d => d.Id);
         var misused = documents.Where(d => used.GetValueOrDefault(d.Id) > (d.IsVoid ? 0 : d.TotalCents)).Select(d => d.Number)
-            .Concat(applications.Where(a => a.SourceVoid || a.Date < a.SourceDate || a.Date < byId[a.InvoiceId].Date).Select(a => byId[a.InvoiceId].Number))
+            .Concat(applications.Where(a => a.SourceVoid || a.Date < a.SourceDate || (a.InvoiceId is { } i && a.Date < byId[i].Date)).Select(a => a.InvoiceId is { } i ? byId[i].Number : $"refund {a.RefundId}"))
             .Concat(payments.Where(p => used.GetValueOrDefault(p.Id) > (p.IsVoid ? 0 : p.Cents)).Select(p => $"payment {p.Id}")).Distinct().ToList();
         add("Payments and credits are applied correctly", misused.Count == 0, "Nothing is paid twice or overpaid.", $"Check these: {string.Join(", ", misused)}.");
 

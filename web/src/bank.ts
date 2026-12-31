@@ -12,7 +12,7 @@ export const bankLinesQuery = (id: number, status: LineStatus) => queryOptions({
 export const bankRulesQuery = queryOptions({ queryKey: ['bank', 'rules'], queryFn: () => unwrap(api.GET('/api/bank/rules')) })
 
 export const typeText: Record<Schemas['TransactionType'], string> = {
-  Journal: 'Journal entry', Invoice: 'Invoice', CreditMemo: 'Credit memo', Payment: 'Payment', Deposit: 'Deposit', Expense: 'Expense', Transfer: 'Transfer', OpeningBalance: 'Opening balance',
+  Journal: 'Journal entry', Invoice: 'Invoice', CreditMemo: 'Credit memo', Payment: 'Payment', Deposit: 'Deposit', Expense: 'Expense', Transfer: 'Transfer', OpeningBalance: 'Opening balance', Refund: 'Refund',
 }
 
 /** The part of a bank's description that is likely to be the same next time: the words before any numbers. */

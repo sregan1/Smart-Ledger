@@ -18,6 +18,8 @@ public sealed class TestServer : WebApplicationFactory<Program>
 
     public async Task<ApiClient> SetUpAsync()
     {
+        Directory.CreateDirectory(Root);
+        if (!File.Exists(Path.Combine(Root, "company.db"))) await TestBooks.CopyBlankAsync(Path.Combine(Root, "company.db"));
         var client = await NewClientAsync();
         await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Post, "/api/setup", new { userName = "owner", password = Password, companyName = "Test Co", booksBegin = "2027-01-01" });
         await client.RefreshAsync();

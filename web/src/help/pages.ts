@@ -27,13 +27,14 @@ export const pageHelp = {
   creditMemos: { title: 'How credit memos work', points: [
     'A credit memo is the opposite of an invoice: it lowers what a customer owes and takes back the income.',
     'After saving it, apply it to one or more of the customer\'s unpaid invoices.  You can use part now and the rest later.',
+    'If the customer has already paid and wants the money, open the credit memo and choose Refund.',
     'Choose the same "Counts as" account as the original invoice line, so the right income is reduced.',
   ] },
   payments: { title: 'How payments work', points: [
     'Record a payment when money arrives, and choose the invoices it covers.  That lowers what the customer owes.',
     'A payment isn\'t new income on the accrual basis, because the invoice already counted.  On the cash basis, this is when the income counts.',
     'Checks wait in Undeposited Funds until you record the bank deposit.  ACH and wire payments go straight to the bank account.',
-    'If a customer pays too much, the extra is kept as credit for their next invoice.',
+    'If a customer pays too much, the extra is kept as credit for their next invoice.  To give it back instead, open the payment and choose Refund.',
   ] },
   deposits: { title: 'How deposits work', points: [
     'Your bank shows several checks deposited together as one amount.  A deposit here groups them the same way, so the two match.',
