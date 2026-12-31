@@ -100,6 +100,8 @@ public partial class BackupService(DataPaths paths, BooksGate gate)
             using (var source = Connect(paths.Books, SqliteOpenMode.ReadOnly))
             using (var target = Connect(partial, SqliteOpenMode.ReadWriteCreate))
             {
+                // Wait for another part of the program to finish, instead of failing at once.
+                Scalar(source, "PRAGMA busy_timeout = 15000");
                 source.BackupDatabase(target);
                 // One self-contained file, with no side files to lose.
                 Scalar(target, "PRAGMA journal_mode = DELETE");

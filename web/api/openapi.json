@@ -1797,6 +1797,55 @@
         }
       }
     },
+    "/api/reminder-stages": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderStages"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderStagesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/practice": {
       "get": {
         "tags": [
@@ -5568,6 +5617,122 @@
           }
         }
       }
+    },
+    "/api/reminders": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderDue"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reminders/{invoiceId}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderDraft"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/reminders/{invoiceId}/skip": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderSkip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6692,7 +6857,8 @@
           "notes",
           "termId",
           "termName",
-          "isActive"
+          "isActive",
+          "sendReminders"
         ],
         "type": "object",
         "properties": {
@@ -6735,6 +6901,9 @@
             ]
           },
           "isActive": {
+            "type": "boolean"
+          },
+          "sendReminders": {
             "type": "boolean"
           }
         }
@@ -6781,6 +6950,10 @@
             "format": "int32"
           },
           "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "sendReminders": {
             "type": "boolean",
             "default": true
           }
@@ -7099,7 +7272,8 @@
           "body",
           "status",
           "error",
-          "outdated"
+          "outdated",
+          "isReminder"
         ],
         "type": "object",
         "properties": {
@@ -7133,6 +7307,9 @@
             "type": "string"
           },
           "outdated": {
+            "type": "boolean"
+          },
+          "isReminder": {
             "type": "boolean"
           }
         }
@@ -9596,6 +9773,136 @@
           }
         }
       },
+      "ReminderDraft": {
+        "required": [
+          "about",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "about": {
+            "$ref": "#/components/schemas/ReminderDue"
+          },
+          "email": {
+            "$ref": "#/components/schemas/EmailDraft"
+          }
+        }
+      },
+      "ReminderDue": {
+        "required": [
+          "invoiceId",
+          "number",
+          "customerId",
+          "customerName",
+          "email",
+          "dueDate",
+          "daysLate",
+          "balance",
+          "stageDays",
+          "lastReminder",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysLate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "stageDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastReminder": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReminderSkip": {
+        "required": [
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReminderStages": {
+        "required": [
+          "stages",
+          "placeholders",
+          "isStandard"
+        ],
+        "type": "object",
+        "properties": {
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageInput"
+            }
+          },
+          "placeholders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isStandard": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReminderStagesUpdate": {
+        "required": [
+          "stages"
+        ],
+        "type": "object",
+        "properties": {
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StageInput"
+            }
+          }
+        }
+      },
       "RemoveCredit": {
         "type": "object",
         "properties": {
@@ -10445,6 +10752,26 @@
           }
         }
       },
+      "StageInput": {
+        "required": [
+          "days",
+          "subject",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
       "StartingAccount": {
         "required": [
           "accountId",
@@ -10752,6 +11079,7 @@
           "BankLines",
           "Deposits",
           "NotSent",
+          "Reminders",
           "Overdue",
           "Uncategorized",
           "Reconcile",

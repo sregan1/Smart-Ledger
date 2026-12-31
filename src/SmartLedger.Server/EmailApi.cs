@@ -20,7 +20,7 @@ public record EmailTemplateUpdate(string Subject, string Body);
 public record EmailDraft(bool Ready, string From, string To, string Subject, string Body, string AttachmentName);
 public record EmailRequest(string To, string Cc, string Subject, string Body);
 /// <param name="Outdated">The document was changed after this was sent.</param>
-public record EmailInfo(int Id, DateTime At, string User, string To, string Cc, string Subject, string Body, EmailStatus Status, string Error, bool Outdated);
+public record EmailInfo(int Id, DateTime At, string User, string To, string Cc, string Subject, string Body, EmailStatus Status, string Error, bool Outdated, bool IsReminder);
 
 public static partial class EmailApi
 {
@@ -167,7 +167,7 @@ public static partial class EmailApi
     internal static async Task<IEnumerable<EmailInfo>> HistoryAsync(IQueryable<EmailRecord> emails, int? version) =>
         (await emails.AsNoTracking().OrderByDescending(e => e.Id).ToListAsync()).Select(e => new EmailInfo(e.Id, e.At, e.User, e.To, e.Cc, e.Subject, e.Body,
             // Still "sending" minutes later means the program stopped partway through.
-            e.Status == EmailStatus.Sending && e.At < DateTime.UtcNow.AddMinutes(-5) ? EmailStatus.Unclear : e.Status, e.Error, version is not null && e.DocumentVersion != version));
+            e.Status == EmailStatus.Sending && e.At < DateTime.UtcNow.AddMinutes(-5) ? EmailStatus.Unclear : e.Status, e.Error, version is not null && e.DocumentVersion != version, e.ReminderDays is not null));
 
     /// <summary>Sends an email with the document attached, and keeps a record of it.</summary>
     /// <param name="record">Already pointing at what the email is about.</param>

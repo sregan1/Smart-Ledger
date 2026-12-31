@@ -49,6 +49,8 @@ public class EmailRecord
     /// <summary>For a statement, which covers everything for the customer.</summary>
     public int? CustomerId { get; set; }
     public Customer? Customer { get; set; }
+    /// <summary>Set when this was a late-payment reminder: which one, in days late.</summary>
+    public int? ReminderDays { get; set; }
     /// <summary>Which version of the document was attached.</summary>
     public int DocumentVersion { get; set; }
     public DateTime At { get; set; }

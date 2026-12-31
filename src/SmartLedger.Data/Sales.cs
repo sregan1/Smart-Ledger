@@ -22,6 +22,8 @@ public class SalesDocument
     public long TaxCents { get; set; }
     public long TotalCents { get; set; }
     public DateTime? SentAt { get; set; }
+    /// <summary>The latest late-payment reminder sent or skipped, in days late.</summary>
+    public int? RemindedDays { get; set; }
     /// <summary>Add a list of the time billed to the PDF.</summary>
     public bool ShowTime { get; set; }
     /// <summary>The estimate this invoice bills all or part of.</summary>
@@ -258,6 +260,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         document.CustomerId = input.CustomerId;
         document.BillTo = input.BillTo.Trim();
+        // More time to pay starts the reminders over.
+        if (document.DueDate != input.DueDate) document.RemindedDays = null;
         document.DueDate = input.DueDate;
         document.TermName = input.TermName.Trim();
         document.Message = input.Message.Trim();

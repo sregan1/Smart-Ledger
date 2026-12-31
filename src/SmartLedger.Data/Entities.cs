@@ -54,6 +54,8 @@ public class Customer
     public int? TermId { get; set; }
     public PaymentTerm? Term { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Suggest reminders when this customer pays late.</summary>
+    public bool SendReminders { get; set; } = true;
 }
 
 public class PaymentTerm

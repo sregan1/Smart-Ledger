@@ -2035,6 +2035,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reminder-stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReminderStages"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReminderStagesUpdate"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice": {
         parameters: {
             query?: never;
@@ -6366,6 +6439,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReminderDue"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReminderDraft"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{invoiceId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReminderSkip"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6690,6 +6897,7 @@ export interface components {
             termId: null | number;
             termName: null | string;
             isActive: boolean;
+            sendReminders: boolean;
         };
         CustomerInput: {
             name: string;
@@ -6703,6 +6911,8 @@ export interface components {
             termId: null | number;
             /** @default true */
             isActive: boolean;
+            /** @default true */
+            sendReminders: boolean;
         };
         DepositInfo: {
             /** Format: int32 */
@@ -6806,6 +7016,7 @@ export interface components {
             status: components["schemas"]["EmailStatus"];
             error: string;
             outdated: boolean;
+            isReminder: boolean;
         };
         /** @enum {unknown} */
         EmailMethod: "None" | "Smtp" | "Microsoft";
@@ -7545,6 +7756,42 @@ export interface components {
             memo: string;
             overrideReason?: null | string;
         };
+        ReminderDraft: {
+            about: components["schemas"]["ReminderDue"];
+            email: components["schemas"]["EmailDraft"];
+        };
+        ReminderDue: {
+            /** Format: int32 */
+            invoiceId: number;
+            number: string;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            email: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: int32 */
+            daysLate: number;
+            /** Format: double */
+            balance: number;
+            /** Format: int32 */
+            stageDays: number;
+            /** Format: date-time */
+            lastReminder: null | string;
+            warnings: string[];
+        };
+        ReminderSkip: {
+            /** Format: int32 */
+            days: number;
+        };
+        ReminderStages: {
+            stages: components["schemas"]["StageInput"][];
+            placeholders: string[];
+            isStandard: boolean;
+        };
+        ReminderStagesUpdate: {
+            stages: components["schemas"]["StageInput"][];
+        };
         RemoveCredit: {
             overrideReason?: null | string;
         };
@@ -7783,6 +8030,12 @@ export interface components {
             user: string;
             password?: null | string;
         };
+        StageInput: {
+            /** Format: int32 */
+            days: number;
+            subject: string;
+            body: string;
+        };
         StartingAccount: {
             /** Format: int32 */
             accountId: number;
@@ -7877,7 +8130,7 @@ export interface components {
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "BankLines" | "Deposits" | "NotSent" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
         TemplateInfo: {
             /** Format: int32 */
             id: number;

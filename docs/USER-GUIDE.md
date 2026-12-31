@@ -171,6 +171,18 @@ Good to know:
 
 **Retainers:** if you worked past the included hours, open the next invoice before you send it.  Once the month is over, it offers to add them.
 
+## Late-payment reminders
+
+When an invoice you sent is late, **Home** says a reminder is ready.
+
+1. Open **Reminders** from Home or the invoice list.
+2. Read any warning.  Smart Ledger tells you if a bank deposit or unused credit might already be the payment.
+3. Choose **Read and send**.  Change the message if you like, then **Send**.  The invoice is attached.
+
+Reminders start at 3, 14, and 30 days late, and get firmer each time.  Change the days and wording in **Settings**, then **Set up email**.  Remove them all to turn reminders off.
+
+**Skip** leaves one out, and the next still comes on its day.  To stop reminders for one customer, edit the customer.  Giving more time to pay starts them over.  Each one is kept in the invoice's email history.
+
 ## Email
 
 Set this up once under **Settings**, then **Set up email**.  Afterwards, use **Send test**.

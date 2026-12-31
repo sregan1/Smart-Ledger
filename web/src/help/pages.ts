@@ -49,6 +49,13 @@ export const pageHelp = {
     'Editing changes the original; the earlier version is kept in History.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
   ] },
+  reminders: { title: 'How reminders work', points: [
+    'When an invoice you sent is late, Smart Ledger writes a reminder.  You read it, change it if you like, and send it.',
+    'The first comes 3 days late, then 14 and 30.  Change the days and the wording under Settings, Email.',
+    'If you were away and several came due, only the latest is suggested.',
+    'You\'re warned when a deposit or credit might already be their payment.',
+    'Skip leaves out one reminder.  To stop them for a customer, edit the customer.',
+  ] },
   recurring: { title: 'How recurring invoices work', points: [
     'Set one up once, and Smart Ledger makes the invoice on each date.  Check it, then send it yourself.  None is ever emailed on its own.',
     'If your PC was off, missed ones are made the next time it starts, with their proper dates.',

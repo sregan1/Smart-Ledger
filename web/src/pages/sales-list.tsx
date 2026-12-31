@@ -9,7 +9,7 @@ import { DataTable } from '../components/table'
 import { Button, EmptyState, ErrorNote, Loading } from '../components/ui'
 import { formatDate, formatMoney, toCents } from '../format'
 import { pageHelp } from '../help/pages'
-import { saleKinds, salesQuery, type SaleKind } from '../sales'
+import { remindersQuery, saleKinds, salesQuery, type SaleKind } from '../sales'
 
 type Row = Schemas['SaleSummary']
 
@@ -33,6 +33,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
   const k = saleKinds[kind]
   const invoice = kind === 'Invoice'
   const sales = useQuery(salesQuery(kind))
+  const reminders = useQuery({ ...remindersQuery, enabled: invoice })
   const [filter, setFilter] = useState(0)
   const [text, setText] = useState('')
 
@@ -69,6 +70,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
             <div className="card"><p className="text-sm text-slate-600 dark:text-slate-400">Of that, overdue</p><p className="text-2xl font-semibold tabular-nums">{add(all.filter((r) => r.status === 'Overdue'))}</p></div>
           </div>
         )}
+        {!!reminders.data?.length && <p className="card text-sm">{reminders.data.length === 1 ? 'One late-payment reminder is' : `${reminders.data.length} late-payment reminders are`} ready.  <Link to="/reminders" className="font-semibold underline">Read and send</Link></p>}
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-1">
             {filters[kind].map((f, i) => (

@@ -7,7 +7,7 @@ using SmartLedger.Data;
 namespace SmartLedger.Server;
 
 public record CustomerInfo(int Id, string Name, string CompanyName, string ContactName, string Email, string Phone,
-    string BillingAddress, string Notes, int? TermId, string? TermName, bool IsActive);
+    string BillingAddress, string Notes, int? TermId, string? TermName, bool IsActive, bool SendReminders);
 public record ServiceInfo(int Id, string Name, string Description, decimal Rate, int IncomeAccountId, string IncomeAccountName, bool Taxable, bool IsActive);
 public record TermInfo(int Id, string Name, int DueDays);
 public record ImportRequest(string Csv, Dictionary<string, int>? Mapping, bool Apply);
@@ -47,7 +47,7 @@ public static class ListsApi
     private static async Task<CustomerInfo> CustomerAsync(LedgerDb db, int id) => ToInfo(await db.Customers.AsNoTracking().Include(c => c.Term).SingleAsync(c => c.Id == id));
     private static async Task<ServiceInfo> ServiceAsync(LedgerDb db, int id) => ToInfo(await db.Services.AsNoTracking().Include(s => s.IncomeAccount).SingleAsync(s => s.Id == id));
 
-    private static CustomerInfo ToInfo(Customer c) => new(c.Id, c.Name, c.CompanyName, c.ContactName, c.Email, c.Phone, c.BillingAddress, c.Notes, c.TermId, c.Term?.Name, c.IsActive);
+    private static CustomerInfo ToInfo(Customer c) => new(c.Id, c.Name, c.CompanyName, c.ContactName, c.Email, c.Phone, c.BillingAddress, c.Notes, c.TermId, c.Term?.Name, c.IsActive, c.SendReminders);
     private static ServiceInfo ToInfo(Service s) => new(s.Id, s.Name, s.Description, Money.FromE4(s.RateE4), s.IncomeAccountId, s.IncomeAccount.Name, s.Taxable, s.IsActive);
     private static TermInfo ToInfo(PaymentTerm t) => new(t.Id, t.Name, t.DueDays);
 }

@@ -471,6 +471,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("SendReminders")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<int?>("TermId")
                         .HasColumnType("INTEGER");
 
@@ -623,6 +628,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("EstimateId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReminderDays")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Status")
@@ -1278,6 +1286,54 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("RecurringRuns");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.ReminderStage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Days")
+                        .IsUnique();
+
+                    b.ToTable("ReminderStages");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Body = "Hello {ContactName},\n\nA quick reminder that invoice {Number} was due on {DueDate}.  The balance is {Balance}.  Another copy is attached.\n\nIf you've already paid, thank you, and please ignore this.\n\n{CompanyName}",
+                            Days = 3,
+                            Subject = "Reminder: invoice {Number} was due {DueDate}"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Body = "Hello {ContactName},\n\nInvoice {Number} was due on {DueDate} and is now {DaysLate} late.  The balance is {Balance}.  A copy is attached.\n\nCould you tell me when to expect payment?  If something about the invoice needs fixing, just reply.\n\nThank you,\n\n{CompanyName}",
+                            Days = 14,
+                            Subject = "Invoice {Number} is {DaysLate} late"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Body = "Hello {ContactName},\n\nInvoice {Number} for {Balance} is now {DaysLate} late.  It was due on {DueDate}, and a copy is attached.\n\nPlease send payment this week, or call me so we can work something out.\n\nThank you,\n\n{CompanyName}",
+                            Days = 30,
+                            Subject = "Overdue: invoice {Number}, {Balance}"
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.RunningTimer", b =>
                 {
                     b.Property<int>("Id")
@@ -1329,6 +1385,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("RemindedDays")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("TEXT");

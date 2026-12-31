@@ -88,6 +88,7 @@ export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; 
 
 export const recurringQuery = queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(api.GET('/api/recurring')) })
 export const recurringOneQuery = (n: number) => queryOptions({ queryKey: ['recurring', n], queryFn: () => unwrap(api.GET('/api/recurring/{id}', id(n))) })
+export const remindersQuery = queryOptions({ queryKey: ['reminders'], queryFn: () => unwrap(api.GET('/api/reminders')) })
 export const everyText: Record<Schemas['Every'], string> = { Week: 'Every week', Month: 'Every month', Quarter: 'Every three months', Year: 'Every year' }
 
 export const estimatesQuery = queryOptions({ queryKey: ['estimates'], queryFn: () => unwrap(api.GET('/api/estimates')) })

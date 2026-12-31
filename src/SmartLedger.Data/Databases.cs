@@ -58,6 +58,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<RecurringInvoice> Recurring => Set<RecurringInvoice>();
     public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<ReminderStage> ReminderStages => Set<ReminderStage>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
 
@@ -87,6 +88,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.Property(c => c.Name).UseCollation("NOCASE");
             e.HasIndex(c => c.Name).IsUnique();
+            e.Property(c => c.SendReminders).HasDefaultValue(true).HasSentinel(true);
             e.HasOne(c => c.Term).WithMany().HasForeignKey(c => c.TermId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<PaymentTerm>(e =>
@@ -277,6 +279,11 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasKey(t => t.Kind);
             e.Property(t => t.Kind).HasConversion<string>();
+        });
+        model.Entity<ReminderStage>(e =>
+        {
+            e.HasIndex(s => s.Days).IsUnique();
+            e.HasData(SmartLedger.Core.EmailTemplates.Reminders.Select((r, i) => new ReminderStage { Id = i + 1, Days = r.Days, Subject = r.Text.Subject, Body = r.Text.Body }));
         });
         model.Entity<Estimate>(e =>
         {

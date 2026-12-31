@@ -8,16 +8,23 @@ import { Button, Dialog, ErrorNote, Field, Loading } from './ui'
 
 /** Shows the message before it goes, so nothing is ever sent unseen. */
 export function EmailDialog({ kind, id, onClose, onSent }: { kind: MailKind; id: number; onClose: () => void; onSent: (to: string) => void }) {
-  const draft = useQuery({
-    queryKey: ['email-draft', kind, id], gcTime: 0, staleTime: Infinity,
-    queryFn: () => emailCalls[kind].draft(id),
-  })
+  return <SendDialog title={`Email ${docKinds[kind].name}`} about={[kind, id]} load={async () => ({ email: await emailCalls[kind].draft(id) })} send={(form) => emailCalls[kind].send(id, form)} onClose={onClose} onSent={onSent} />
+}
+
+type Form = Schemas['EmailRequest']
+
+/** @param about Sets one message apart from another. */
+export function SendDialog({ title, about, load, send, onClose, onSent }: {
+  title: string; about: unknown[]; load: () => Promise<{ email: Schemas['EmailDraft']; warnings?: string[] }>; send: (form: Form) => Promise<unknown>; onClose: () => void; onSent: (to: string) => void
+}) {
+  const draft = useQuery({ queryKey: ['email-draft', ...about], gcTime: 0, staleTime: Infinity, queryFn: load })
   return (
-    <Dialog title={`Email ${docKinds[kind].name}`} wide onClose={onClose}>
+    <Dialog title={title} wide onClose={onClose}>
       <ErrorNote error={draft.error} />
       {draft.isPending && <Loading />}
-      {draft.data && (draft.data.ready
-        ? <Compose kind={kind} id={id} draft={draft.data} onClose={onClose} onSent={onSent} />
+      {draft.data && <Warnings items={draft.data.warnings ?? []} />}
+      {draft.data && (draft.data.email.ready
+        ? <Compose send={send} draft={draft.data.email} onClose={onClose} onSent={onSent} />
         : <div className="space-y-4 text-sm">
             <p>Tell Smart Ledger how to send email first.  It takes a few minutes, and you only do it once.</p>
             <p>Until then, you can download the PDF and send it yourself.</p>
@@ -27,11 +34,15 @@ export function EmailDialog({ kind, id, onClose, onSent }: { kind: MailKind; id:
   )
 }
 
-function Compose({ kind, id, draft, onClose, onSent }: { kind: MailKind; id: number; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
+export const Warnings = ({ items }: { items: string[] }) => items.length === 0 ? null : (
+  <div role="alert" className="mb-4 space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"><p className="font-semibold">They may have already paid</p>{items.map((w) => <p key={w}>{w}</p>)}</div>
+)
+
+function Compose({ send: deliver, draft, onClose, onSent }: { send: (form: Form) => Promise<unknown>; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
   const client = useQueryClient()
   const [form, setForm] = useState({ to: draft.to, cc: '', subject: draft.subject, body: draft.body })
   const send = useMutation({
-    mutationFn: () => emailCalls[kind].send(id, form),
+    mutationFn: () => deliver(form),
     onSuccess: () => onSent(form.to),
     // A failed try is recorded too, so refresh either way.
     onSettled: () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'email-draft' }),
@@ -64,7 +75,7 @@ export function EmailHistory({ kind, id }: { kind: MailKind; id: number }) {
         {emails.data.map((e) => (
           <li key={e.id} className="py-1">
             <details>
-              <summary className="cursor-pointer">{formatDateTime(e.at)}: {outcome[e.status]} to {e.to}{e.cc && `, ${e.cc}`}
+              <summary className="cursor-pointer">{formatDateTime(e.at)}: {e.isReminder && 'Reminder. '}{outcome[e.status]} to {e.to}{e.cc && `, ${e.cc}`}
                 {e.outdated && e.status === 'Sent' && <span className="ml-2 text-amber-700 dark:text-amber-400">Changed since then</span>}</summary>
               <div className="space-y-2 py-2 pl-5">
                 {e.error && <p className="text-red-700 dark:text-red-300">{e.error}</p>}

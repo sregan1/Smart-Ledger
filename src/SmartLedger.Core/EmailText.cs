@@ -5,7 +5,7 @@ namespace SmartLedger.Core;
 public record EmailText(string Subject, string Body);
 
 /// <summary>What an email is about.  Each kind has its own wording.</summary>
-public enum EmailKind { Invoice, CreditMemo, Estimate, Statement }
+public enum EmailKind { Invoice, CreditMemo, Estimate, Statement, Reminder }
 
 /// <summary>Email wording with blanks such as {Number} that are filled in for each document.</summary>
 public static partial class EmailTemplates
@@ -16,6 +16,7 @@ public static partial class EmailTemplates
     {
         EmailKind.Estimate => [.. Names, "Number", "Date", "ExpirationDate", "Total"],
         EmailKind.Statement => [.. Names, "Date", "Balance"],
+        EmailKind.Reminder => [.. Names, "Number", "Date", "DueDate", "DaysLate", "Total", "Balance"],
         _ => [.. Names, "Number", "Date", "DueDate", "Total", "Balance"],
     };
 
@@ -29,8 +30,20 @@ public static partial class EmailTemplates
             "Hello {ContactName},\n\nEstimate {Number} for {Total} is attached.  It's good through {ExpirationDate}.\n\nTo go ahead, just reply to this email.  I'm happy to answer any questions.\n\nThank you,\n\n{CompanyName}"),
         EmailKind.Statement => new("Statement from {CompanyName}",
             "Hello {ContactName},\n\nYour statement as of {Date} is attached.  The balance is {Balance}.\n\nIf you've already sent payment, thank you, and please ignore this.\n\n{CompanyName}"),
+        EmailKind.Reminder => Reminders[0].Text,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
+
+    /// <summary>The standard reminders, friendly at first.</summary>
+    public static readonly IReadOnlyList<(int Days, EmailText Text)> Reminders =
+    [
+        (3, new("Reminder: invoice {Number} was due {DueDate}",
+            "Hello {ContactName},\n\nA quick reminder that invoice {Number} was due on {DueDate}.  The balance is {Balance}.  Another copy is attached.\n\nIf you've already paid, thank you, and please ignore this.\n\n{CompanyName}")),
+        (14, new("Invoice {Number} is {DaysLate} late",
+            "Hello {ContactName},\n\nInvoice {Number} was due on {DueDate} and is now {DaysLate} late.  The balance is {Balance}.  A copy is attached.\n\nCould you tell me when to expect payment?  If something about the invoice needs fixing, just reply.\n\nThank you,\n\n{CompanyName}")),
+        (30, new("Overdue: invoice {Number}, {Balance}",
+            "Hello {ContactName},\n\nInvoice {Number} for {Balance} is now {DaysLate} late.  It was due on {DueDate}, and a copy is attached.\n\nPlease send payment this week, or call me so we can work something out.\n\nThank you,\n\n{CompanyName}")),
+    ];
 
     [GeneratedRegex(@"\{([^{}\r\n]*)\}")]
     private static partial Regex Blank();

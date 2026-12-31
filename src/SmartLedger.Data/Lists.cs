@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 public record CustomerInput(string Name, string CompanyName, string ContactName, string Email, string Phone,
-    string BillingAddress, string Notes, int? TermId, bool IsActive = true);
+    string BillingAddress, string Notes, int? TermId, bool IsActive = true, bool SendReminders = true);
 
 public record ServiceInput(string Name, string Description, decimal Rate, int IncomeAccountId, bool Taxable, bool IsActive = true);
 
@@ -28,8 +28,8 @@ public class ListService(LedgerDb db)
         customer.Name = name;
         (customer.CompanyName, customer.ContactName, customer.Email, customer.Phone) =
             (input.CompanyName.Trim(), input.ContactName.Trim(), input.Email.Trim(), input.Phone.Trim());
-        (customer.BillingAddress, customer.Notes, customer.TermId, customer.IsActive) =
-            (input.BillingAddress.Trim(), input.Notes.Trim(), input.TermId, input.IsActive);
+        (customer.BillingAddress, customer.Notes, customer.TermId, customer.IsActive, customer.SendReminders) =
+            (input.BillingAddress.Trim(), input.Notes.Trim(), input.TermId, input.IsActive, input.SendReminders);
         await db.SaveChangesAsync();
         Log(user, id, "Customer", customer.Id, name, customer.IsActive);
         await db.SaveChangesAsync();

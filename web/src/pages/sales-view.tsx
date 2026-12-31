@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { api, unwrap } from '../api/client'
 import { EmailDialog, EmailHistory } from '../components/email'
+import { ReminderDialog } from '../components/reminder'
 import { useClosedPeriod } from '../components/override'
 import { RefundDialog } from '../components/refund'
 import { StatusBadge } from '../components/status'
@@ -27,6 +28,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const [applying, setApplying] = useState(false)
   const [refunding, setRefunding] = useState(false)
   const [emailing, setEmailing] = useState(false)
+  const [reminding, setReminding] = useState(false)
   const [sentTo, setSentTo] = useState('')
   const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
   const sent = useMutation({
@@ -65,6 +67,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
           {!invoice && !isVoid && s.balance > 0 && <Button onClick={() => setRefunding(true)}>Refund</Button>}
           {invoice && s.balance > 0 && <Link to="/invoices/$id/pay" params={{ id: String(id) }}><Button>Receive payment</Button></Link>}
+          {invoice && !isVoid && s.balance > 0 && s.sentAt && s.dueDate < today() && <Button onClick={() => { setSentTo(''); setReminding(true) }}>Send reminder</Button>}
           {!isVoid && <Button variant="primary" onClick={() => { setSentTo(''); setEmailing(true) }}>Email</Button>}
         </div>
       </header>
@@ -133,6 +136,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       <EmailHistory kind={kind} id={id} />
 
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
+      {reminding && <ReminderDialog id={id} number={s.number} onClose={() => setReminding(false)} onSent={(to) => { setReminding(false); setSentTo(to) }} />}
       {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>
         {s.lines.some((l) => l.isFee || l.timeIds.length + l.costIds.length > 0) && <p>The time, costs, and fees on it go back to Unbilled work, so you can bill them again.</p>}
         {s.estimateId && <p>The part of estimate {s.estimateNumber} it billed can be invoiced again.</p>}

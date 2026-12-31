@@ -42,6 +42,7 @@ export function EmailSettings() {
           {method === 'Microsoft' ? <Microsoft setup={s} name={s.fromName || company.data.name} /> : <Smtp setup={s} name={s.fromName || company.data.name} email={s.fromAddress || company.data.email} />}
         </section>
         <Wording kind="invoice" title="Invoice wording" />
+        <ReminderSettings />
         <Wording kind="credit-memo" title="Credit memo wording" />
         <Wording kind="estimate" title="Estimate wording" />
       </>}
@@ -130,6 +131,52 @@ const templates = {
   invoice: { get: () => unwrap(api.GET('/api/email/templates/invoice')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/invoice', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/invoice')) },
   'credit-memo': { get: () => unwrap(api.GET('/api/email/templates/credit-memo')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/credit-memo', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/credit-memo')) },
   estimate: { get: () => unwrap(api.GET('/api/email/templates/estimate')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/estimate', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/estimate')) },
+}
+
+function ReminderSettings() {
+  const stages = useQuery({ queryKey: ['reminder-stages'], queryFn: () => unwrap(api.GET('/api/reminder-stages')) })
+  return (
+    <section className="card space-y-3" id="reminders">
+      <h2 className="font-semibold">Late-payment reminders</h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400">Smart Ledger tells you when one is due and writes it for you.  You read it and send it.</p>
+      <ErrorNote error={stages.error} />
+      {stages.data && <StagesForm key={stages.dataUpdatedAt} saved={stages.data} />}
+    </section>
+  )
+}
+
+let stageKey = 0
+
+function StagesForm({ saved }: { saved: Schemas['ReminderStages'] }) {
+  const client = useQueryClient()
+  const [rows, setRows] = useState(() => saved.stages.map((s) => ({ ...s, days: String(s.days), key: ++stageKey })))
+  const done = () => client.invalidateQueries({ predicate: (q) => ['reminder-stages', 'reminders', 'overview'].includes(String(q.queryKey[0])) })
+  const save = useMutation({ mutationFn: () => unwrap(api.PUT('/api/reminder-stages', { body: { stages: rows.map((r) => ({ days: Number(r.days), subject: r.subject, body: r.body })) } })), onSuccess: done })
+  const reset = useMutation({ mutationFn: () => unwrap(api.DELETE('/api/reminder-stages')), onSuccess: done })
+  const change = (k: number, patch: Partial<(typeof rows)[number]>) => { save.reset(); setRows(rows.map((r) => (r.key === k ? { ...r, ...patch } : r))) }
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      {rows.length === 0 && <p className="text-sm">No reminders, so none are suggested.</p>}
+      {rows.map((r, i) => (
+        <fieldset key={r.key} className="space-y-3 rounded-md border border-slate-200 p-3 dark:border-slate-800">
+          <legend className="px-1 text-sm font-medium">Reminder {i + 1}</legend>
+          <div className="flex items-end gap-3">
+            <Field label="Days late">{(id) => <input id={id} className="input w-24" type="number" min={1} max={365} required value={r.days} onChange={(e) => change(r.key, { days: e.target.value })} />}</Field>
+            <Button variant="ghost" onClick={() => { save.reset(); setRows(rows.filter((x) => x.key !== r.key)) }}>Remove</Button>
+          </div>
+          <Field label="Subject">{(id) => <input id={id} className="input" required value={r.subject} onChange={(e) => change(r.key, { subject: e.target.value })} />}</Field>
+          <Field label="Message">{(id) => <textarea id={id} className="input" rows={6} required value={r.body} onChange={(e) => change(r.key, { body: e.target.value })} />}</Field>
+        </fieldset>
+      ))}
+      <p className="text-xs text-slate-500 dark:text-slate-400">Smart Ledger fills these in: {saved.placeholders.map((p) => `{${p}}`).join(', ')}</p>
+      <ErrorNote error={save.error ?? reset.error} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={save.isPending}>Save reminders</Button>
+        {rows.length < 6 && <Button variant="ghost" onClick={() => setRows([...rows, { key: ++stageKey, days: String(Number(rows.at(-1)?.days ?? 0) + 15), subject: rows.at(-1)?.subject ?? 'Invoice {Number} is {DaysLate} late', body: rows.at(-1)?.body ?? '' }])}>Add a reminder</Button>}
+        {!saved.isStandard && <Button variant="ghost" disabled={reset.isPending} onClick={() => reset.mutate()}>Use the standard reminders</Button>}
+      </div>
+    </form>
+  )
 }
 
 function Wording({ kind, title }: { kind: keyof typeof templates; title: string }) {

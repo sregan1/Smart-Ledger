@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, BankLines, Deposits, NotSent, Overdue, Uncategorized, Reconcile, StartingBalances }
+public enum TaskKind { RecurringStuck, RecurringNew, BankLines, Deposits, NotSent, Reminders, Overdue, Uncategorized, Reconcile, StartingBalances }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -44,7 +44,19 @@ public partial class ReportService
         long Role(SystemRole role) => balances.GetValueOrDefault(accounts.Values.Single(a => a.Role == role).Id);
         return new(today, company.CashBasis, places, places.Where(p => !p.IsCard).Sum(p => p.Balance), Money.FromCents(Role(SystemRole.UndepositedFunds)), Money.FromCents(Role(SystemRole.AccountsReceivable)),
             Money.FromCents(unpaid.Where(u => u.DueDate < today).Sum(u => u.Owed)), unpaid.Count, unpaid.Count(u => u.DueDate < today), yearIncome, yearSpending, yearStart, months,
-            [.. (await TasksAsync(yearStart, today, today.AddDays(-35), today)).Where(t => t.Count > 0)]);
+            [.. await HomeTasksAsync(yearStart, today)]);
+    }
+
+    /// <summary>Only what needs doing today.</summary>
+    private async Task<IEnumerable<BookTask>> HomeTasksAsync(DateOnly yearStart, DateOnly today)
+    {
+        var tasks = (await TasksAsync(yearStart, today, today.AddDays(-35), today)).Where(t => t.Count > 0).ToList();
+        var due = await new ReminderService(db).DueAsync(today);
+        if (due.Count == 0) return tasks;
+        // When every late invoice has a reminder waiting, saying both would repeat itself.
+        tasks.RemoveAll(t => t.Kind == TaskKind.Overdue && t.Count == due.Count);
+        tasks.Insert(tasks.TakeWhile(t => t.Kind < TaskKind.Reminders).Count(), new(TaskKind.Reminders, due.Count, due.Sum(d => d.Balance), []));
+        return tasks;
     }
 
     /// <summary>What's left to do before a month can be called finished.</summary>

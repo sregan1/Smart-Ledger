@@ -60,8 +60,8 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
   const client = useQueryClient()
   const terms = useQuery(termsQuery)
   const [form, setForm] = useState<Schemas['CustomerInput']>(customer
-    ? { name: customer.name, companyName: customer.companyName, contactName: customer.contactName, email: customer.email, phone: customer.phone, billingAddress: customer.billingAddress, notes: customer.notes, termId: customer.termId, isActive: customer.isActive }
-    : { name: '', companyName: '', contactName: '', email: '', phone: '', billingAddress: '', notes: '', termId: 3, isActive: true })
+    ? { name: customer.name, companyName: customer.companyName, contactName: customer.contactName, email: customer.email, phone: customer.phone, billingAddress: customer.billingAddress, notes: customer.notes, termId: customer.termId, isActive: customer.isActive, sendReminders: customer.sendReminders }
+    : { name: '', companyName: '', contactName: '', email: '', phone: '', billingAddress: '', notes: '', termId: 3, isActive: true, sendReminders: true })
   const save = useMutation({
     mutationFn: () => customer
       ? unwrap(api.PUT('/api/customers/{id}', { params: { path: { id: customer.id } }, body: form }))
@@ -91,6 +91,8 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
         </div>
         <Field label="Billing address">{(id) => <textarea id={id} className="input" rows={3} value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} />}</Field>
         <Field label="Notes (only you see these)">{(id) => <textarea id={id} className="input" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />}</Field>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sendReminders} onChange={(e) => setForm({ ...form, sendReminders: e.target.checked })} /> Suggest a reminder when they pay late
+          <Tip>Nothing is sent until you choose to send it.</Tip></label>
         {customer && (
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Active
             <Tip>Turn this off for a former client.  Their history is kept.</Tip></label>
