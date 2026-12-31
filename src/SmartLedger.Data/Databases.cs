@@ -17,6 +17,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<PaymentTerm> Terms => Set<PaymentTerm>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<LedgerTransaction> Transactions => Set<LedgerTransaction>();
+    public DbSet<SalesDocument> Sales => Set<SalesDocument>();
+    public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
@@ -67,8 +69,28 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.Property(t => t.Type).HasConversion<string>();
             e.Property(t => t.Version).IsConcurrencyToken();
             e.HasIndex(t => t.Date);
+            e.HasIndex(t => new { t.Type, t.Number }).IsUnique().HasFilter("Type IN ('Invoice', 'CreditMemo')");
             e.HasMany(t => t.Lines).WithOne(l => l.Transaction).HasForeignKey(l => l.TransactionId).OnDelete(DeleteBehavior.Cascade);
         });
+        model.Entity<SalesDocument>(e =>
+        {
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.HasOne(s => s.Transaction).WithOne().HasForeignKey<SalesDocument>(s => s.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<SalesLine>(e =>
+        {
+            e.HasOne(l => l.Service).WithMany().HasForeignKey(l => l.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<Application>(e =>
+        {
+            e.HasOne(a => a.Source).WithMany().HasForeignKey(a => a.SourceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(a => a.Invoice).WithMany().HasForeignKey(a => a.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_Applications_Positive", "Cents > 0"));
+        });
+        model.Entity<CompanySettings>().Property(c => c.SalesTaxName).HasDefaultValue("Sales tax");
         model.Entity<JournalLine>(e =>
         {
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);

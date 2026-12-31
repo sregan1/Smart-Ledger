@@ -44,6 +44,7 @@ builder.Services.AddScoped<LedgerService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ListService>();
 builder.Services.AddScoped<ImportService>();
+builder.Services.AddScoped<SalesService>();
 
 var keys = builder.Services.AddDataProtection().SetApplicationName("SmartLedger");
 if (!describingApi)
@@ -87,6 +88,9 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 {
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
     o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    // A request with something missing is refused instead of being read as blank or zero.
+    o.SerializerOptions.RespectNullableAnnotations = true;
+    o.SerializerOptions.RespectRequiredConstructorParameters = true;
 });
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<LedgerErrors>();

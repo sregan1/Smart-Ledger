@@ -13,7 +13,8 @@ public record Session(bool SetupNeeded, string? UserName, string? CompanyName, s
 public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
 public record PasswordChange(string CurrentPassword, string NewPassword);
-public record CompanyInfo(string Name, string Address, string Email, string Phone, string Website, DateOnly BooksBegin, bool CashBasis, DateOnly? ClosingDate, bool HasLogo);
+public record CompanyInfo(string Name, string Address, string Email, string Phone, string Website, DateOnly BooksBegin, bool CashBasis, DateOnly? ClosingDate, bool HasLogo,
+    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage);
 public record CompanyUpdate(string Name, string Address, string Email, string Phone, string Website, bool CashBasis);
 public record ClosingDateUpdate(DateOnly? ClosingDate);
 public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive);
@@ -41,6 +42,7 @@ public static class Api
         MapReports(api);
         MapBackups(api);
         api.MapLists();
+        api.MapSales();
     }
 
     private static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
@@ -114,8 +116,12 @@ public static class Api
 
     private static void MapCompany(RouteGroupBuilder api)
     {
-        api.MapGet("/company", async (LedgerDb db) => await db.Company.Select(c => new CompanyInfo(c.Name, c.Address, c.Email, c.Phone,
-            c.Website, c.BooksBegin, c.CashBasis, c.ClosingDate, c.Logo != null)).SingleAsync());
+        api.MapGet("/company", async (LedgerDb db) => (await db.Company.Select(c => new { Company = new CompanySettings
+        {
+            Name = c.Name, Address = c.Address, Email = c.Email, Phone = c.Phone, Website = c.Website, BooksBegin = c.BooksBegin, CashBasis = c.CashBasis,
+            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage,
+        }, HasLogo = c.Logo != null }).ToListAsync()).Select(x => new CompanyInfo(x.Company.Name, x.Company.Address, x.Company.Email, x.Company.Phone, x.Company.Website,
+            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage)).Single());
 
         api.MapPut("/company", async (CompanyUpdate input, LedgerDb db, ClaimsPrincipal user) =>
         {
@@ -159,6 +165,7 @@ public static class Api
             var type = bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
                 : bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
                 : throw new LedgerException("Choose a PNG or JPEG image for your logo.");
+            SalesPdf.CheckLogo(bytes);
             var c = await db.Company.SingleAsync();
             (c.Logo, c.LogoContentType) = (bytes, type);
             Log(db, user.UserName(), "Changed", "Company", null, "Logo changed");
@@ -268,7 +275,7 @@ public static class Api
 
     private static void MapReports(RouteGroupBuilder api)
     {
-        api.MapGet("/reports/trial-balance", (DateOnly asOf, ReportService reports) => reports.TrialBalanceAsync(asOf));
+        api.MapGet("/reports/trial-balance", (DateOnly asOf, bool? cashBasis, ReportService reports) => reports.TrialBalanceAsync(asOf, cashBasis));
         api.MapGet("/verify", (ReportService reports) => reports.VerifyAsync());
         api.MapGet("/audit", async (LedgerDb db, string? entityType, int? entityId, int skip = 0) => await db.Audit
             .Where(a => (entityType == null || a.EntityType == entityType) && (entityId == null || a.EntityId == entityId))

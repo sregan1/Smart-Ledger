@@ -6,4 +6,9 @@
 4. **Closed periods.**  Changing anything dated on or before the closing date, or moving something into or out of that range, needs a written reason.
 5. **Accounts Receivable** changes only through invoices, credit memos, and payments, so it always matches what customers owe.
 6. **Cash basis** is calculated from payments, never stored twice.  A partial payment is spread across invoice lines in proportion.  Shares are worked from the running total paid, so a fully paid invoice gives every line exactly its amount.
-7. **Retained earnings** roll forward automatically at each fiscal year start.
+7. **Invoices and credit memos** post as soon as they're saved: an invoice debits Accounts Receivable and credits income and sales tax, and a credit memo does the reverse.  Sending is tracked separately.
+8. **Applied credits on the cash basis.**  Applying a credit memo recognizes that part of the invoice's income and the same amount of the credit memo's own lines, so the net is zero and the reduction lands on the income the credit names.
+9. **Applied amounts** are never dated before the invoice or its payment or credit, and can't exceed what is left on either side.
+10. **Voiding a paid invoice** releases its payments and credits.  The payment stays on the books as unused credit.
+11. **Sales tax** is worked out once on the taxable total, then rounded to the cent.
+12. **Retained earnings** roll forward automatically at each fiscal year start.

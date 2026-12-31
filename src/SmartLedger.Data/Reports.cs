@@ -4,21 +4,31 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 public record TrialBalanceRow(int AccountId, string Number, string Name, AccountType Type, decimal Debit, decimal Credit);
-public record TrialBalance(DateOnly AsOf, DateOnly YearStart, IReadOnlyList<TrialBalanceRow> Rows, decimal TotalDebit, decimal TotalCredit);
+public record TrialBalance(DateOnly AsOf, DateOnly YearStart, bool CashBasis, IReadOnlyList<TrialBalanceRow> Rows, decimal TotalDebit, decimal TotalCredit);
 
 public record BookCheck(string Name, bool Passed, string Detail);
 public record BooksReport(bool Passed, IReadOnlyList<BookCheck> Checks);
 
 public class ReportService(LedgerDb db)
 {
-    public async Task<TrialBalance> TrialBalanceAsync(DateOnly asOf)
+    /// <param name="cashBasis">Leave out to use the company's usual basis.</param>
+    public async Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, bool? cashBasis = null)
     {
-        var startMonth = await db.Company.Select(c => c.FiscalYearStartMonth).SingleAsync();
-        var yearStart = FiscalYearStart(asOf, startMonth);
+        var company = await db.Company.Select(c => new { c.FiscalYearStartMonth, c.CashBasis }).SingleAsync();
+        var cash = cashBasis ?? company.CashBasis;
+        var yearStart = FiscalYearStart(asOf, company.FiscalYearStartMonth);
         var accounts = await db.Accounts.AsNoTracking().ToListAsync();
         var lines = db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date <= asOf);
+        // On the cash basis, an invoice counts only as it is paid.
+        if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo);
         var all = await SumAsync(lines);
         var earlier = await SumAsync(lines.Where(l => l.Transaction.Date < yearStart));
+        if (cash)
+            foreach (var (date, accountId, cents) in await CashLinesAsync(asOf))
+            {
+                all[accountId] = all.GetValueOrDefault(accountId) + cents;
+                if (date < yearStart) earlier[accountId] = earlier.GetValueOrDefault(accountId) + cents;
+            }
 
         // Profit from earlier years moves to Retained Earnings, so each year's income starts at zero.
         long rolled = 0;
@@ -41,7 +51,43 @@ public class ReportService(LedgerDb db)
             .Select(a => new TrialBalanceRow(a.Id, a.Number, a.Name, a.Type,
                 Money.FromCents(Math.Max(balances[a.Id], 0)), Money.FromCents(Math.Max(-balances[a.Id], 0))))
             .ToList();
-        return new(asOf, yearStart, rows, rows.Sum(r => r.Debit), rows.Sum(r => r.Credit));
+        return new(asOf, yearStart, cash, rows, rows.Sum(r => r.Debit), rows.Sum(r => r.Credit));
+    }
+
+    /// <summary>
+    /// What the cash basis recognizes when payments and credits are applied to invoices.  It reads the
+    /// invoice's own ledger lines, so it can't drift from what was posted.
+    /// </summary>
+    private async Task<List<(DateOnly Date, int AccountId, long Cents)>> CashLinesAsync(DateOnly asOf)
+    {
+        var applications = await db.Applications.AsNoTracking().OrderBy(a => a.Date).ThenBy(a => a.Id)
+            .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.Date, a.Cents }).ToListAsync();
+        var posted = (await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid
+                && (l.Transaction.Type == TransactionType.Invoice || l.Transaction.Type == TransactionType.CreditMemo))
+            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents }).ToListAsync()).ToLookup(l => l.TransactionId);
+        var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
+        var used = new Dictionary<int, long>();
+        var result = new List<(DateOnly, int, long)>();
+
+        // Recognizes part of a document.  Its lines keep their direction: income as a credit for an
+        // invoice, as a debit for a credit memo.
+        void Recognize(int documentId, DateOnly date, long cents, int direction)
+        {
+            var lines = posted[documentId].Where(l => l.Type != AccountType.AccountsReceivable).ToList();
+            var before = used.GetValueOrDefault(documentId);
+            used[documentId] = before + cents;
+            if (date > asOf) return;
+            var shares = CashBasis.Allocate([.. lines.Select(l => direction * l.Cents)], before, cents);
+            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add((date, lines[i].AccountId, direction * shares[i]));
+        }
+
+        foreach (var a in applications)
+        {
+            Recognize(a.InvoiceId, a.Date, a.Cents, -1);
+            if (a.SourceType == TransactionType.CreditMemo) Recognize(a.SourceId, a.Date, a.Cents, 1);
+            else if (a.Date <= asOf) result.Add((a.Date, receivable, a.Cents)); // cancels the payment's own receivable line
+        }
+        return result;
     }
 
     /// <summary>Checks the books for damage or bookkeeping errors that should never happen.</summary>
@@ -68,11 +114,44 @@ public class ReportService(LedgerDb db)
         if (missing.Count == 0 && await db.Company.AnyAsync())
         {
             var last = await db.Transactions.MaxAsync(t => (DateOnly?)t.Date) ?? DateOnly.FromDateTime(DateTime.Today);
-            var tb = await TrialBalanceAsync(last);
-            Add("The trial balance balances", tb.TotalDebit == tb.TotalCredit, $"Both sides total {tb.TotalDebit:C}.",
-                $"Debits are {tb.TotalDebit:C} but credits are {tb.TotalCredit:C}.");
+            await VerifySalesAsync(Add);
+            foreach (var cash in new[] { false, true })
+            {
+                var name = $"The {(cash ? "cash" : "accrual")} trial balance balances";
+                // The cash figures depend on sound invoices, so don't attempt them if a check above failed.
+                if (cash && checks.Any(c => !c.Passed)) { checks.Add(new(name, false, "Not checked, because of the problems above.")); continue; }
+                var tb = await TrialBalanceAsync(last, cash);
+                Add(name, tb.TotalDebit == tb.TotalCredit, $"Both sides total {tb.TotalDebit:C}.", $"Debits are {tb.TotalDebit:C} but credits are {tb.TotalCredit:C}.");
+            }
         }
         return new(checks.All(c => c.Passed), checks);
+    }
+
+    private async Task VerifySalesAsync(Action<string, bool, string, string> add)
+    {
+        var documents = await db.Sales.AsNoTracking().Select(s => new
+        {
+            s.Id, s.Transaction.Number, s.Transaction.Type, s.Transaction.IsVoid, s.Transaction.Date, s.TotalCents, s.TaxCents, LineCents = s.Lines.Sum(l => l.Cents),
+            Receivable = s.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents),
+        }).ToListAsync();
+        var applications = await db.Applications.AsNoTracking().Select(a => new { a.SourceId, a.InvoiceId, a.Cents, a.Date, SourceVoid = a.Source.IsVoid, SourceDate = a.Source.Date }).ToListAsync();
+        var missing = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo) && !db.Sales.Any(s => s.Id == t.Id));
+
+        var wrong = documents.Where(d => d.LineCents + d.TaxCents != d.TotalCents
+            || d.Receivable != (d.Type == TransactionType.Invoice ? d.TotalCents : -d.TotalCents)).Select(d => d.Number).ToList();
+        add("Invoices match the ledger", wrong.Count == 0 && missing == 0, "Every invoice and credit memo agrees with its entry.",
+            $"These don't agree: {string.Join(", ", wrong)}{(missing > 0 ? $" ({missing} missing)" : "")}.");
+
+        var used = applications.SelectMany(a => new[] { (Id: a.InvoiceId, a.Cents), (Id: a.SourceId, a.Cents) }).GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.Sum(u => u.Cents));
+        var byId = documents.ToDictionary(d => d.Id);
+        var misused = documents.Where(d => used.GetValueOrDefault(d.Id) > (d.IsVoid ? 0 : d.TotalCents)).Select(d => d.Number)
+            .Concat(applications.Where(a => a.SourceVoid || a.Date < a.SourceDate || a.Date < byId[a.InvoiceId].Date).Select(a => byId[a.InvoiceId].Number)).Distinct().ToList();
+        add("Payments and credits are applied correctly", misused.Count == 0, "Nothing is paid twice or overpaid.", $"Check these: {string.Join(", ", misused)}.");
+
+        var owed = documents.Where(d => !d.IsVoid).Sum(d => (d.Type == TransactionType.Invoice ? 1 : -1) * (d.TotalCents - used.GetValueOrDefault(d.Id)));
+        var ledger = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Type == AccountType.AccountsReceivable).SumAsync(l => l.Cents);
+        add("What customers owe matches their invoices", owed == ledger, $"Both come to {Money.Format(ledger)}.",
+            $"The ledger says {Money.Format(ledger)}, but open invoices come to {Money.Format(owed)}.");
     }
 
     public static DateOnly FiscalYearStart(DateOnly date, int startMonth) =>

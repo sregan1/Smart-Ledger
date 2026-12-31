@@ -90,6 +90,8 @@ public class ApiClient(HttpClient http)
 
 public class ApiTests
 {
+    internal static readonly byte[] TinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
     private static string? Code(JsonElement problem) => problem.GetProperty("code").GetString();
 
     [Fact]
@@ -194,7 +196,9 @@ public class ApiTests
         await using var server = new TestServer();
         var owner = await server.SetUpAsync();
         await owner.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Put, "/api/company/logo", "<svg onload='alert(1)'/>"u8.ToArray());
-        await owner.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Put, "/api/company/logo", new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 });
+        await owner.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Put, "/api/company/logo", TinyPng);
+        // The right first bytes, but not an image that can go on an invoice.
+        await owner.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Put, "/api/company/logo", TinyPng[..20]);
     }
 
     [Fact]

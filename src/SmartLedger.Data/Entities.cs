@@ -108,6 +108,11 @@ public class CompanySettings
     public int FiscalYearStartMonth { get; set; } = 1;
     public bool CashBasis { get; set; } = true;
     public DateOnly? ClosingDate { get; set; }
+    public string SalesTaxName { get; set; } = "Sales tax";
+    /// <summary>Usual rate for new invoices, as a percent scaled by 10,000.  Zero when you don't charge it.</summary>
+    public long SalesTaxPercentE4 { get; set; }
+    /// <summary>Starting message for new invoices, such as how to pay.</summary>
+    public string InvoiceMessage { get; set; } = "";
     /// <summary>Kept in the database so that a backup is always one complete file.</summary>
     public byte[]? Logo { get; set; }
     public string? LogoContentType { get; set; }

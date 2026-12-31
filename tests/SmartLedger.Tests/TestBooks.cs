@@ -62,10 +62,10 @@ public sealed class TestBooks : IAsyncDisposable
     }
 
     /// <summary>Balances by account name.  Debits are positive.</summary>
-    public async Task<Dictionary<string, decimal>> BalancesAsync(string asOf)
+    public async Task<Dictionary<string, decimal>> BalancesAsync(string asOf, bool? cash = null)
     {
         await using var db = Open();
-        var report = await new ReportService(db).TrialBalanceAsync(DateOnly.Parse(asOf));
+        var report = await new ReportService(db).TrialBalanceAsync(DateOnly.Parse(asOf), cash);
         Assert.Equal(report.TotalDebit, report.TotalCredit);
         return report.Rows.ToDictionary(r => r.Name, r => r.Debit - r.Credit);
     }

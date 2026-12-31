@@ -1,0 +1,246 @@
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+
+namespace SmartLedger.Data;
+
+/// <summary>The customer-facing part of an invoice or credit memo.  Its money lives in the ledger.</summary>
+public class SalesDocument
+{
+    /// <summary>Same as the ledger transaction's Id.</summary>
+    public int Id { get; set; }
+    public LedgerTransaction Transaction { get; set; } = null!;
+    public int CustomerId { get; set; }
+    public Customer Customer { get; set; } = null!;
+    /// <summary>Name and address as they were when billed, so old invoices don't change when a customer moves.</summary>
+    public string BillTo { get; set; } = "";
+    public DateOnly DueDate { get; set; }
+    public string TermName { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string TaxName { get; set; } = "";
+    /// <summary>Percent, scaled by 10,000.</summary>
+    public long TaxPercentE4 { get; set; }
+    public long TaxCents { get; set; }
+    public long TotalCents { get; set; }
+    public DateTime? SentAt { get; set; }
+    public List<SalesLine> Lines { get; set; } = [];
+}
+
+public class SalesLine
+{
+    public int Id { get; set; }
+    public int DocumentId { get; set; }
+    public int LineNumber { get; set; }
+    public int? ServiceId { get; set; }
+    public Service? Service { get; set; }
+    public string Description { get; set; } = "";
+    public long QuantityE4 { get; set; }
+    public long RateE4 { get; set; }
+    public long Cents { get; set; }
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    public bool Taxable { get; set; }
+}
+
+/// <summary>Part of a payment or credit memo used to pay an invoice.</summary>
+public class Application
+{
+    public int Id { get; set; }
+    /// <summary>The payment or credit memo.</summary>
+    public int SourceId { get; set; }
+    public LedgerTransaction Source { get; set; } = null!;
+    public int InvoiceId { get; set; }
+    public SalesDocument Invoice { get; set; } = null!;
+    /// <summary>Never earlier than the invoice or its source.</summary>
+    public DateOnly Date { get; set; }
+    public long Cents { get; set; }
+}
+
+public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable);
+
+/// <param name="Number">Blank to use the next number.</param>
+public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
+    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null);
+
+/// <summary>Invoices and credit memos.  All money goes through <see cref="LedgerService"/>.</summary>
+public class SalesService(LedgerDb db, LedgerService ledger)
+{
+    public async Task<List<EffectLine>> PreviewAsync(TransactionType type, SalesInput input) =>
+        await ledger.PreviewAsync((await PrepareAsync(type, input, [])).Draft);
+
+    public Task<int> CreateAsync(TransactionType type, SalesInput input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var number = input.Number.Trim();
+        input = input with { Number = number == "" ? await NextNumberAsync(type) : number };
+        await CheckNumberAsync(type, input.Number, null);
+        var (draft, totals) = await PrepareAsync(type, input, []);
+        var document = new SalesDocument();
+        await FillAsync(document, input, totals);
+        var entry = await ledger.PostAsync(draft, user, input.OverrideReason, new(null, Describe(document)));
+        document.Id = entry.Id;
+        db.Sales.Add(document);
+        await db.SaveChangesAsync();
+        return entry.Id;
+    });
+
+    public Task<int> UpdateAsync(TransactionType type, int id, SalesInput input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var document = await LoadAsync(type, id);
+        input = input with { Number = input.Number.Trim() };
+        if (input.Number == "") throw new LedgerException("Enter a number.");
+        await CheckNumberAsync(type, input.Number, id);
+        var (draft, totals) = await PrepareAsync(type, input, [.. document.Lines.Select(l => l.AccountId)]);
+
+        var used = await UsesOf(id).ToListAsync();
+        if (used.Count > 0)
+        {
+            if (document.CustomerId != input.CustomerId) throw new LedgerException("The customer can't change once payments or credits are applied.  Remove those first.");
+            var applied = used.Sum(a => a.Cents);
+            if (totals.TotalCents < applied) throw new LedgerException($"{Money.Format(applied)} is already applied, so the total can't be less than that.  Remove the payment or credit first.");
+            if (used.Any(a => a.Date < input.Date)) throw new LedgerException($"A payment or credit was applied on {used.Min(a => a.Date):MMMM d, yyyy}, so the date can't be later than that.");
+        }
+
+        var before = Describe(document);
+        db.RemoveRange(document.Lines);
+        document.Lines = [];
+        await FillAsync(document, input, totals);
+        await ledger.UpdateAsync(id, input.Version, draft, user, input.OverrideReason, new(before, Describe(document)));
+        return id;
+    });
+
+    /// <summary>Voids the document.  Anything applied to it is released, so a payment stays on the books as unused credit.</summary>
+    public Task<int> VoidAsync(TransactionType type, int id, int version, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    {
+        var document = await LoadAsync(type, id);
+        var used = await UsesOf(id).ToListAsync();
+        await ledger.CheckPeriodAsync(overrideReason, [.. used.Select(a => a.Date)]);
+        var released = used.Select(a => new { a.SourceId, a.InvoiceId, a.Date, a.Cents }).ToList();
+        db.Applications.RemoveRange(used);
+        await ledger.VoidAsync(id, version, type, user, overrideReason, new(new { Document = Describe(document), Applied = released }, null));
+        return id;
+    });
+
+    public Task MarkSentAsync(int id, bool sent, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var document = await LoadAsync(TransactionType.Invoice, id);
+        if (document.Transaction.IsVoid) throw new LedgerException("This invoice is void.");
+        document.SentAt = sent ? DateTime.UtcNow : null;
+        Log(user, sent ? "Sent" : "Marked not sent", "Invoice", id, $"Invoice {document.Transaction.Number}", null);
+        return await db.SaveChangesAsync();
+    });
+
+    public Task ApplyCreditAsync(int creditId, int invoiceId, decimal amount, DateOnly date, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    {
+        var credit = await LoadAsync(TransactionType.CreditMemo, creditId);
+        var invoice = await LoadAsync(TransactionType.Invoice, invoiceId);
+        if (credit.Transaction.IsVoid || invoice.Transaction.IsVoid) throw new LedgerException("A void document can't be used.");
+        if (credit.CustomerId != invoice.CustomerId) throw new LedgerException("The credit and the invoice belong to different customers.");
+        if (date < credit.Transaction.Date || date < invoice.Transaction.Date) throw new LedgerException("The date can't be before the invoice or the credit memo.");
+        if (date > DateOnly.FromDateTime(DateTime.Today).AddYears(5)) throw new LedgerException("Check the date.  It's too far in the future.");
+        var cents = Money.ToCents(amount);
+        if (cents <= 0) throw new LedgerException("Enter an amount greater than zero.");
+        var left = credit.TotalCents - await UsesOf(creditId).SumAsync(a => a.Cents);
+        if (cents > left) throw new LedgerException($"This credit memo has only {Money.Format(left)} left.");
+        var owed = invoice.TotalCents - await UsesOf(invoiceId).SumAsync(a => a.Cents);
+        if (cents > owed) throw new LedgerException($"This invoice has only {Money.Format(owed)} left to pay.");
+        var reason = await ledger.CheckPeriodAsync(overrideReason, date);
+
+        db.Applications.Add(new Application { SourceId = creditId, InvoiceId = invoiceId, Date = date, Cents = cents });
+        Log(user, "Applied", "CreditMemo", creditId, $"{Money.Format(cents)} of credit memo {credit.Transaction.Number} applied to invoice {invoice.Transaction.Number}", reason);
+        return await db.SaveChangesAsync();
+    });
+
+    public Task RemoveCreditAsync(int applicationId, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    {
+        var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i.Transaction)
+            .SingleOrDefaultAsync(a => a.Id == applicationId && a.Source.Type == TransactionType.CreditMemo) ?? throw new RecordNotFoundException("applied credit");
+        var reason = await ledger.CheckPeriodAsync(overrideReason, application.Date);
+        db.Applications.Remove(application);
+        Log(user, "Unapplied", "CreditMemo", application.SourceId,
+            $"{Money.Format(application.Cents)} of credit memo {application.Source.Number} removed from invoice {application.Invoice.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
+        return await db.SaveChangesAsync();
+    });
+
+    public async Task<string> NextNumberAsync(TransactionType type)
+    {
+        var numbers = db.Transactions.Where(t => t.Type == type);
+        var last = await numbers.OrderByDescending(t => t.Id).Select(t => t.Number).FirstOrDefaultAsync();
+        var next = last is null ? (type == TransactionType.CreditMemo ? "CM-1001" : "1001") : SalesRules.NextNumber(last);
+        while (await numbers.AnyAsync(t => t.Number == next)) next = SalesRules.NextNumber(next);
+        return next;
+    }
+
+    private IQueryable<Application> UsesOf(int id) => db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id);
+
+    private async Task<SalesDocument> LoadAsync(TransactionType type, int id) =>
+        await db.Sales.Include(s => s.Transaction).Include(s => s.Lines).SingleOrDefaultAsync(s => s.Id == id && s.Transaction.Type == type)
+            ?? throw new RecordNotFoundException(type == TransactionType.Invoice ? "invoice" : "credit memo");
+
+    private async Task CheckNumberAsync(TransactionType type, string number, int? id)
+    {
+        if (number.Length > 40) throw new LedgerException("That number is too long.  Use 40 characters or fewer.");
+        if (await db.Transactions.AnyAsync(t => t.Type == type && t.Number == number && t.Id != id))
+            throw new LedgerException($"Number {number} is already used.  Each one must be different so customers and payments don't get mixed up.");
+    }
+
+    private async Task<(EntryDraft Draft, SalesTotals Totals)> PrepareAsync(TransactionType type, SalesInput input, HashSet<int> accountsInUse)
+    {
+        var what = type switch
+        {
+            TransactionType.Invoice => "invoice",
+            TransactionType.CreditMemo => "credit memo",
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
+        if (!await db.Customers.AnyAsync(c => c.Id == input.CustomerId)) throw new LedgerException("Choose a customer.");
+        if (input.Lines.Count == 0) throw new LedgerException($"Add at least one line to the {what}.");
+        if (type == TransactionType.Invoice && input.DueDate < input.Date) throw new LedgerException("The due date can't be before the invoice date.");
+
+        var ids = input.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToListAsync();
+        if (accounts.Count != ids.Count || accounts.Any(a => AccountRules.ClassOf(a.Type) != AccountClass.Income))
+            throw new LedgerException("Choose an income account for every line.");
+        var services = input.Lines.Where(l => l.ServiceId is not null).Select(l => l.ServiceId!.Value).Distinct().ToList();
+        if (await db.Services.CountAsync(s => services.Contains(s.Id)) != services.Count) throw new LedgerException("Choose services from the list.");
+
+        var totals = SalesRules.Calculate([.. input.Lines.Select(l => new SalesAmount(l.Quantity, l.Rate, l.Taxable))], input.TaxPercent);
+        if (totals.TotalCents <= 0)
+            throw new LedgerException(type == TransactionType.Invoice
+                ? "An invoice must total more than zero.  To give money back, use a credit memo." : "A credit memo must total more than zero.");
+
+        // An invoice raises what the customer owes (debit) and income (credit).  A credit memo is the reverse.
+        var sign = type == TransactionType.Invoice ? 1 : -1;
+        var roles = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable || a.Role == SystemRole.SalesTaxPayable).ToDictionaryAsync(a => a.Role, a => a.Id);
+        var posting = new List<PostingLine> { new(roles[SystemRole.AccountsReceivable], sign * totals.TotalCents) };
+        for (var i = 0; i < input.Lines.Count; i++)
+            if (totals.LineCents[i] != 0) posting.Add(new(input.Lines[i].AccountId, -sign * totals.LineCents[i], input.Lines[i].Description));
+        if (totals.TaxCents != 0) posting.Add(new(roles[SystemRole.SalesTaxPayable], -sign * totals.TaxCents, "Sales tax"));
+        return (new(type, input.Date, input.Number, "", posting), totals);
+    }
+
+    private async Task FillAsync(SalesDocument document, SalesInput input, SalesTotals totals)
+    {
+        document.CustomerId = input.CustomerId;
+        document.BillTo = input.BillTo.Trim();
+        document.DueDate = input.DueDate;
+        document.TermName = input.TermName.Trim();
+        document.Message = input.Message.Trim();
+        document.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
+        document.TaxPercentE4 = Money.ToE4(input.TaxPercent);
+        (document.TaxCents, document.TotalCents) = (totals.TaxCents, totals.TotalCents);
+        document.Lines.AddRange(input.Lines.Select((l, i) => new SalesLine
+        {
+            LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate),
+            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable,
+        }));
+    }
+
+    private static object Describe(SalesDocument d) => new
+    {
+        d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.TaxPercentE4, d.TaxCents, d.TotalCents,
+        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable }).ToList(),
+    };
+
+    private void Log(string user, string action, string type, int id, string summary, string? reason) => db.Audit.Add(new AuditEntry
+    {
+        At = DateTime.UtcNow, User = user, Action = action, EntityType = type, EntityId = id, Summary = summary, OverrideReason = reason,
+    });
+}

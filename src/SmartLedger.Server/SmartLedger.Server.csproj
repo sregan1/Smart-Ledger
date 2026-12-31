@@ -21,7 +21,10 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.5.1" />
+    <!-- Stay on 6.2.x, which is MIT.  From 6.5 on, PDFsharp is AGPL, which would rule out selling Smart Ledger commercially. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="[6.2.4]" />
+    <!-- Replaces the vulnerable version that PDFsharp 6.2.4 asks for. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
