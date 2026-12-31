@@ -49,6 +49,13 @@ export const pageHelp = {
     'Editing changes the original; the earlier version is kept in History.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
   ] },
+  recurring: { title: 'How recurring invoices work', points: [
+    'Set one up once, and Smart Ledger makes the invoice on each date.  Check it, then send it yourself.  None is ever emailed on its own.',
+    'If your PC was off, missed ones are made the next time it starts, with their proper dates.',
+    'Each date makes one invoice at most.  If you void one, it isn\'t made again.',
+    'Changes affect only later invoices.  The ones already made stay as they are.',
+    'For a retainer, choose its project on the line.  If you worked past the included hours, the next invoice offers to add them.',
+  ] },
   creditMemos: { title: 'How credit memos work', points: [
     'A credit memo is the opposite of an invoice: it lowers what a customer owes and takes back the income.',
     'After saving it, apply it to one or more of the customer\'s unpaid invoices.  You can use part now and the rest later.',

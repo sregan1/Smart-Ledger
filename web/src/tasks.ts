@@ -5,7 +5,9 @@ type Task = Schemas['BookTask']
 const many = (n: number, one: string, more: string) => (n === 1 ? `One ${one}` : `${n} ${more}`)
 
 /** How each task reads when it still needs doing, when it's done, and where to do it. */
-export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start'; todo: (t: Task) => string; why: string; done: string }> = {
+export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start' | '/recurring'; todo: (t: Task) => string; why: string; done: string }> = {
+  RecurringStuck: { to: '/recurring', todo: (t) => `${many(t.count, 'recurring invoice', 'recurring invoices')} couldn't be made`, why: 'Open it to see why.  It will be tried again by itself.', done: 'Recurring invoices are up to date' },
+  RecurringNew: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice was', 'invoices were')} made for you, ${formatMoney(t.amount)}`, why: 'Check them, then send them.', done: 'Recurring invoices were sent' },
   BankLines: { to: '/bank', todo: (t) => `${many(t.count, 'bank line', 'bank lines')} to review`, why: 'Say what each one was, so it counts in your books.', done: 'Bank lines reviewed' },
   Deposits: { to: '/deposits/new', todo: (t) => `${many(t.count, 'payment', 'payments')} waiting to be deposited, ${formatMoney(t.amount)}`, why: 'Record the deposit once the checks are at the bank.', done: 'Every payment is in the bank' },
   NotSent: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice', 'invoices')} not sent, ${formatMoney(t.amount)}`, why: 'Customers can\'t pay what they haven\'t seen.', done: 'Every invoice was sent' },

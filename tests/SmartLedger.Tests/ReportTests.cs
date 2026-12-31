@@ -102,7 +102,8 @@ public class ReportTests
         Assert.Equal((9m, "Checking"), (o.Tasks[3].Amount, o.Tasks[4].Names.Single()));
         var december = await reports.MonthEndAsync(2026, 12);
         Assert.False(december.Locked);
-        Assert.Equal((0, 0, 1, 600m), (december.Tasks[0].Count, december.Tasks[1].Count, december.Tasks[2].Count, december.Tasks[3].Amount));
+        BookTask Task(TaskKind kind) => december.Tasks.Single(t => t.Kind == kind);
+        Assert.Equal((0, 0, 1, 600m), (Task(TaskKind.BankLines).Count, Task(TaskKind.Deposits).Count, Task(TaskKind.NotSent).Count, Task(TaskKind.Overdue).Amount));
     }
 
     [Fact]

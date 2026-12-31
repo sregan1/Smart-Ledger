@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { Schemas } from '../api/client'
 import { formatDateTime } from '../format'
-import { docKinds, emailCalls, emailsQuery, type DocKind } from '../sales'
+import { docKinds, emailCalls, emailsQuery, type MailKind } from '../sales'
 import { Button, Dialog, ErrorNote, Field, Loading } from './ui'
 
 /** Shows the message before it goes, so nothing is ever sent unseen. */
-export function EmailDialog({ kind, id, onClose, onSent }: { kind: DocKind; id: number; onClose: () => void; onSent: (to: string) => void }) {
+export function EmailDialog({ kind, id, onClose, onSent }: { kind: MailKind; id: number; onClose: () => void; onSent: (to: string) => void }) {
   const draft = useQuery({
     queryKey: ['email-draft', kind, id], gcTime: 0, staleTime: Infinity,
     queryFn: () => emailCalls[kind].draft(id),
@@ -27,7 +27,7 @@ export function EmailDialog({ kind, id, onClose, onSent }: { kind: DocKind; id: 
   )
 }
 
-function Compose({ kind, id, draft, onClose, onSent }: { kind: DocKind; id: number; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
+function Compose({ kind, id, draft, onClose, onSent }: { kind: MailKind; id: number; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
   const client = useQueryClient()
   const [form, setForm] = useState({ to: draft.to, cc: '', subject: draft.subject, body: draft.body })
   const send = useMutation({
@@ -54,7 +54,7 @@ function Compose({ kind, id, draft, onClose, onSent }: { kind: DocKind; id: numb
 
 const outcome: Record<Schemas['EmailStatus'], string> = { Sending: 'Sending', Sent: 'Sent', Failed: 'Not sent', Unclear: 'May not have been sent' }
 
-export function EmailHistory({ kind, id }: { kind: DocKind; id: number }) {
+export function EmailHistory({ kind, id }: { kind: MailKind; id: number }) {
   const emails = useQuery(emailsQuery(kind, id))
   if (!emails.data?.length) return <ErrorNote error={emails.error} />
   return (

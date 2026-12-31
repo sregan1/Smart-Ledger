@@ -54,6 +54,7 @@ public static class Api
         api.MapTime();
         api.MapBilling();
         api.MapEstimates();
+        api.MapRecurring();
         PracticeSite.Map(api);
         api.MapEmail();
     }

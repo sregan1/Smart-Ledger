@@ -41,10 +41,13 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
     ...(invoice ? payments.data ?? [] : []).filter((p) => p.unapplied > 0).map((p) => ({ id: p.id, name: `${describePayment(p)} payment`, date: p.date, balance: p.unapplied, isPayment: true })),
   ]
 
+  const unbilled = useQuery({ queryKey: ['unbilled'], queryFn: () => unwrap(api.GET('/api/unbilled')), enabled: invoice })
+
   if (sale.isPending) return <Loading />
   if (sale.isError) return <><ErrorNote error={sale.error} /><Link to={k.list} className="underline">Back to the list</Link></>
   const s = sale.data
   const isVoid = s.status === 'Void'
+  const extras = s.sentAt || isVoid ? [] : unbilled.data?.find((w) => w.customerId === s.customerId)?.extras.filter((x) => x.isOver && s.lines.some((l) => l.projectId === x.projectId)) ?? []
   const refunded = s.applied.some((a) => a.otherType === 'Refund')
 
   return (
@@ -69,6 +72,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       {sentTo && <SuccessNote>Emailed to {sentTo}.</SuccessNote>}
       {s.estimateId && <p className="text-sm">From <Link className="underline underline-offset-2" to="/estimates/$id" params={{ id: String(s.estimateId) }}>estimate {s.estimateNumber}</Link></p>}
       {isVoid && <p className="card text-sm">This {k.name} is void.  It stays on file but no longer counts.</p>}
+      {extras.length > 0 && <SuccessNote>{extras.map((x) => x.projectName).join(' and ')} went past the included hours.  <Link className="font-semibold underline" to={k.edit} params={{ id: String(id) }}>Edit this invoice</Link> to add {formatMoney(extras.reduce((n, x) => n + x.amount, 0))}.</SuccessNote>}
       {!isVoid && s.balance > 0 && usable.length > 0 && (
         <SuccessNote>
           {invoice ? `${s.customerName} has unused credit you can put toward this invoice.` : `${s.customerName} has an unpaid invoice you can use this credit on.`}{' '}

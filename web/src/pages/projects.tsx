@@ -133,6 +133,7 @@ export function ProjectView({ id }: { id: number }) {
         <div><h1 className="text-2xl font-semibold">{p.name}</h1><p className="text-sm text-slate-600 dark:text-slate-400">{p.customerName}{!p.isActive && ', finished'}</p></div>
         <div className="ml-auto flex gap-2">
           {!p.inUse && <Button disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete ${p.name}?`)) remove.mutate() }}>Delete</Button>}
+          {p.billing === 'Retainer' && p.isActive && <Link to="/recurring/new" search={{ project: p.id }}><Button>Set up its invoice</Button></Link>}
           <Button onClick={() => setEditing(true)}>Edit</Button>
         </div>
       </header>

@@ -77,7 +77,10 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddSingleton<PracticeCompany>();
     builder.Services.AddSingleton<BooksGate>();
     builder.Services.AddSingleton<BackupService>();
-    if (!describingApi && !practice) builder.Services.AddHostedService<DailyBackup>();
+    if (!describingApi && !practice) {
+        builder.Services.AddHostedService<DailyBackup>();
+        builder.Services.AddHostedService<RecurringJob>();
+    }
     builder.Services.AddDbContext<AppDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.App)));
     builder.Services.AddDbContext<LedgerDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.Books)));
     builder.Services.AddScoped<LedgerService>();
@@ -95,6 +98,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<TimeService>();
     builder.Services.AddScoped<BillingService>();
     builder.Services.AddScoped<EstimateService>();
+    builder.Services.AddScoped<RecurringService>();
     builder.Services.AddScoped<TemplateService>();
     builder.Services.AddSingleton<EmailSecrets>();
     builder.Services.AddSingleton<PendingSignIns>();

@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { BankLines, Deposits, NotSent, Overdue, Uncategorized, Reconcile, StartingBalances }
+public enum TaskKind { RecurringStuck, RecurringNew, BankLines, Deposits, NotSent, Overdue, Uncategorized, Reconcile, StartingBalances }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -63,14 +63,15 @@ public partial class ReportService
         var bank = await db.BankLines.CountAsync(b => b.Status == BankLineStatus.ToReview && b.Date <= to);
         var waiting = await db.Payments.Where(p => !p.Transaction.IsVoid && p.Transaction.Date <= to && p.Account.Role == SystemRole.UndepositedFunds && (p.DepositId == null || p.Deposit!.Transaction.Date > to)).Select(p => p.Cents).ToListAsync();
         var open = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid && s.Transaction.Date <= to)
-            .Select(s => new { s.DueDate, s.SentAt, Owed = s.TotalCents - db.Applications.Where(a => a.InvoiceId == s.Id && a.Date <= to).Sum(a => a.Cents) }).Where(s => s.Owed > 0).ToListAsync();
+            .Select(s => new { s.DueDate, s.SentAt, IsNew = s.SentAt == null && db.RecurringRuns.Any(r => r.InvoiceId == s.Id), Owed = s.TotalCents - db.Applications.Where(a => a.InvoiceId == s.Id && a.Date <= to).Sum(a => a.Cents) }).Where(s => s.Owed > 0).ToListAsync();
         var unsorted = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to && (l.Account.Role == SystemRole.UncategorizedIncome || l.Account.Role == SystemRole.UncategorizedExpense)).Select(l => l.Cents).ToListAsync();
         var behind = await db.Accounts.Where(a => (a.Type == AccountType.Bank || a.Type == AccountType.CreditCard) && a.IsActive && db.Lines.Any(l => l.AccountId == a.Id && !l.Transaction.IsVoid && l.Transaction.Date <= reconciledSince)
             && !db.Reconciliations.Any(r => r.AccountId == a.Id && r.CompletedAt != null && r.StatementDate >= reconciledSince)).OrderBy(a => a.Number).Select(a => a.Name).ToListAsync();
         var starting = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.OpeningBalanceEquity && l.Transaction.Date <= to).SumAsync(l => l.Cents);
+        var stuck = (await db.Recurring.AsNoTracking().Include(r => r.Runs).Where(r => r.IsActive && r.Problem != "").OrderBy(r => r.Name).ToListAsync()).Where(r => RecurringService.WaitingOf(r, to).Any()).Select(r => $"{r.Name}: {r.Problem}").ToList();
         BookTask Make(TaskKind kind, int count, long cents = 0, IReadOnlyList<string>? names = null) => new(kind, count, Money.FromCents(Math.Abs(cents)), names ?? []);
-        var (late, unsent) = (open.Where(o => o.DueDate < overdueOn).ToList(), open.Where(o => o.SentAt is null).ToList());
-        return [Make(TaskKind.BankLines, bank), Make(TaskKind.Deposits, waiting.Count, waiting.Sum()), Make(TaskKind.NotSent, unsent.Count, unsent.Sum(o => o.Owed)), Make(TaskKind.Overdue, late.Count, late.Sum(o => o.Owed)),
+        var (late, unsent, made) = (open.Where(o => o.DueDate < overdueOn).ToList(), open.Where(o => o.SentAt is null && !o.IsNew).ToList(), open.Where(o => o.IsNew).ToList());
+        return [Make(TaskKind.RecurringStuck, stuck.Count, names: stuck), Make(TaskKind.RecurringNew, made.Count, made.Sum(o => o.Owed)), Make(TaskKind.BankLines, bank), Make(TaskKind.Deposits, waiting.Count, waiting.Sum()), Make(TaskKind.NotSent, unsent.Count, unsent.Sum(o => o.Owed)), Make(TaskKind.Overdue, late.Count, late.Sum(o => o.Owed)),
             Make(TaskKind.Uncategorized, unsorted.Count, unsorted.Sum(Math.Abs)), Make(TaskKind.Reconcile, behind.Count, names: behind), Make(TaskKind.StartingBalances, starting == 0 ? 0 : 1, starting)];
     }
 }

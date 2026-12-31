@@ -12,7 +12,11 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 
 - Setup with a starting chart of accounts for a services business taxed as an S corporation
 - Invoices and credit memos with your logo, PDFs, optional sales tax, and cash or accrual figures
-- Customer payments, partial payments, credit, and bank deposits
+- Estimates that become a project, one invoice, or staged invoices
+- Projects billed hourly, by fixed fee, or by monthly retainer, with a timer and a weekly timesheet
+- Invoices made from unbilled time and costs, with nothing billed twice
+- Recurring invoices, made on schedule for you to check and send
+- Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks

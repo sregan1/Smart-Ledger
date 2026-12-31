@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from './api/client'
+import { addDays } from './format'
 
 export type SaleKind = 'Invoice' | 'CreditMemo'
 export type Sale = Schemas['SaleInfo']
@@ -36,12 +37,17 @@ export const saleKinds = {
 
 export type EstimateInfo = Schemas['EstimateInfo']
 /** Everything the editor can write.  An estimate uses the same form as an invoice. */
-export type DocKind = SaleKind | 'Estimate'
-export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber'> & { applied: unknown[] }
+export type DocKind = SaleKind | 'Estimate' | 'Recurring'
+/** The kinds that can be emailed. */
+export type MailKind = Exclude<DocKind, 'Recurring'>
+/** When a recurring invoice repeats. */
+export type Repeat = Pick<Schemas['RecurringInput'], 'every' | 'lastDate' | 'isActive'>
+export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber'> & { applied: unknown[]; repeat?: Repeat }
 
 export const docKinds = {
   ...saleKinds,
   Estimate: { name: 'estimate', title: 'Estimate', list: '/estimates', create: '/estimates/new', view: '/estimates/$id', edit: '/estimates/$id/edit', api: '/api/estimates' },
+  Recurring: { name: 'recurring invoice', title: 'Recurring invoice', list: '/recurring', create: '/recurring/new', view: '/recurring/$id', edit: '/recurring/$id/edit', api: '/api/recurring' },
 } as const
 
 const editable = (e: EstimateInfo): Editable => ({
@@ -50,8 +56,26 @@ const editable = (e: EstimateInfo): Editable => ({
   lines: e.lines.map((l) => ({ ...l, projectId: null, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null })),
 })
 
+export type RecurringInfo = Schemas['RecurringInfo']
+const editableRecurring = (r: RecurringInfo): Editable => ({
+  id: r.summary.id, version: r.version, number: r.summary.name, date: r.firstDate, dueDate: addDays(r.firstDate, r.dueDays), termName: r.termName, customerId: r.summary.customerId, billTo: r.billTo, message: r.message,
+  taxPercent: r.taxPercent, tax: 0, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
+  lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null })),
+})
+/** The form's version of a saved one, for changing just the schedule. */
+export const recurringBody = (r: RecurringInfo, change: Partial<Repeat>): Schemas['RecurringInput'] => {
+  const e = editableRecurring(r)
+  return { ...e.repeat!, ...change, invoice: { ...e, overrideReason: null, tax: null } }
+}
+
 /** What the editor needs from each kind. */
-export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; next: () => Promise<Schemas['NextNumber']>; create: (body: SalesInput) => Promise<Editable>; update: (n: number, body: SalesInput) => Promise<Editable> }> = {
+export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; next: () => Promise<Schemas['NextNumber']>; create: (body: SalesInput, repeat: Repeat) => Promise<Editable>; update: (n: number, body: SalesInput, repeat: Repeat) => Promise<Editable> }> = {
+  Recurring: {
+    get: async (n) => editableRecurring(await unwrap(api.GET('/api/recurring/{id}', id(n)))),
+    next: async () => ({ number: '' }),
+    create: async (invoice, repeat) => editableRecurring(await unwrap(api.POST('/api/recurring', { body: { ...repeat, invoice } }))),
+    update: async (n, invoice, repeat) => editableRecurring(await unwrap(api.PUT('/api/recurring/{id}', { ...id(n), body: { ...repeat, invoice } }))),
+  },
   Invoice: saleCalls.Invoice,
   CreditMemo: saleCalls.CreditMemo,
   Estimate: {
@@ -62,6 +86,10 @@ export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; 
   },
 }
 
+export const recurringQuery = queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(api.GET('/api/recurring')) })
+export const recurringOneQuery = (n: number) => queryOptions({ queryKey: ['recurring', n], queryFn: () => unwrap(api.GET('/api/recurring/{id}', id(n))) })
+export const everyText: Record<Schemas['Every'], string> = { Week: 'Every week', Month: 'Every month', Quarter: 'Every three months', Year: 'Every year' }
+
 export const estimatesQuery = queryOptions({ queryKey: ['estimates'], queryFn: () => unwrap(api.GET('/api/estimates')) })
 export const estimateQuery = (n: number) => queryOptions({ queryKey: ['estimate', n], queryFn: () => unwrap(api.GET('/api/estimates/{id}', id(n))) })
 export const estimateStatus: Record<Schemas['EstimateStatus'], string> = { Draft: 'Not sent', Sent: 'Waiting for an answer', Accepted: 'Accepted', Declined: 'Declined', Expired: 'Expired', Invoiced: 'Invoiced' }
@@ -71,7 +99,7 @@ export const salesQuery = (kind: SaleKind, customerId?: number) =>
 export const saleQuery = (kind: SaleKind, n: number) => queryOptions({ queryKey: ['sale', kind, n], queryFn: () => saleCalls[kind].get(n) })
 
 /** Emailing works the same way for each kind of document. */
-export const emailCalls: Record<DocKind, { draft: (n: number) => Promise<Schemas['EmailDraft']>; send: (n: number, body: Schemas['EmailRequest']) => Promise<unknown>; history: (n: number) => Promise<Schemas['EmailInfo'][]> }> = {
+export const emailCalls: Record<MailKind, { draft: (n: number) => Promise<Schemas['EmailDraft']>; send: (n: number, body: Schemas['EmailRequest']) => Promise<unknown>; history: (n: number) => Promise<Schemas['EmailInfo'][]> }> = {
   Invoice: {
     draft: (n) => unwrap(api.GET('/api/invoices/{id}/email', id(n))), send: (n, body) => unwrap(api.POST('/api/invoices/{id}/email', { ...id(n), body })), history: (n) => unwrap(api.GET('/api/invoices/{id}/emails', id(n))),
   },
@@ -82,7 +110,7 @@ export const emailCalls: Record<DocKind, { draft: (n: number) => Promise<Schemas
     draft: (n) => unwrap(api.GET('/api/estimates/{id}/email', id(n))), send: (n, body) => unwrap(api.POST('/api/estimates/{id}/email', { ...id(n), body })), history: (n) => unwrap(api.GET('/api/estimates/{id}/emails', id(n))),
   },
 }
-export const emailsQuery = (kind: DocKind, n: number) => queryOptions({ queryKey: ['emails', kind, n], queryFn: () => emailCalls[kind].history(n) })
+export const emailsQuery = (kind: MailKind, n: number) => queryOptions({ queryKey: ['emails', kind, n], queryFn: () => emailCalls[kind].history(n) })
 
 export const statusText: Record<Schemas['SalesStatus'], string> = {
   NotSent: 'Not sent', Sent: 'Sent', PartlyPaid: 'Partly paid', Paid: 'Paid', Overdue: 'Overdue', Void: 'Void', Unused: 'Unused', PartlyUsed: 'Partly used', Used: 'Used',

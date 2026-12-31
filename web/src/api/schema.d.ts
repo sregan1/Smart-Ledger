@@ -6112,6 +6112,260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringSkip"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringDone"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    first: string;
+                    every: components["schemas"]["Every"];
+                    last?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6694,6 +6948,8 @@ export interface components {
             left: number;
             status: components["schemas"]["EstimateStatus"];
         };
+        /** @enum {unknown} */
+        Every: "Week" | "Month" | "Quarter" | "Year";
         ExpenseInfo: {
             /** Format: int32 */
             id: number;
@@ -7178,6 +7434,81 @@ export interface components {
             /** Format: date-time */
             completedAt: null | string;
         };
+        RecurringDone: {
+            /** Format: int32 */
+            made: number;
+        };
+        RecurringInfo: {
+            summary: components["schemas"]["RecurringSummary"];
+            /** Format: int32 */
+            version: number;
+            /** Format: date */
+            firstDate: string;
+            /** Format: date */
+            lastDate: null | string;
+            termName: string;
+            /** Format: int32 */
+            dueDays: number;
+            billTo: string;
+            message: string;
+            /** Format: double */
+            taxPercent: number;
+            lines: components["schemas"]["RecurringLineInfo"][];
+            made: components["schemas"]["RecurringMade"][];
+        };
+        RecurringInput: {
+            every: components["schemas"]["Every"];
+            /** Format: date */
+            lastDate: null | string;
+            isActive: boolean;
+            invoice: components["schemas"]["SalesInput"];
+        };
+        RecurringLineInfo: {
+            /** Format: int32 */
+            serviceId: null | number;
+            description: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            rate: number;
+            /** Format: int32 */
+            accountId: number;
+            taxable: boolean;
+            /** Format: int32 */
+            projectId: null | number;
+        };
+        RecurringMade: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            invoiceId: null | number;
+            number: string;
+            /** Format: double */
+            total: number;
+            isVoid: boolean;
+            isSent: boolean;
+        };
+        RecurringSkip: {
+            /** Format: date */
+            date: string;
+        };
+        RecurringSummary: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            every: components["schemas"]["Every"];
+            /** Format: date */
+            next: null | string;
+            /** Format: double */
+            total: number;
+            isActive: boolean;
+            /** Format: int32 */
+            waiting: number;
+            problem: string;
+        };
         RefundInfo: {
             /** Format: int32 */
             id: number;
@@ -7546,7 +7877,7 @@ export interface components {
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
         /** @enum {unknown} */
-        TaskKind: "BankLines" | "Deposits" | "NotSent" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "BankLines" | "Deposits" | "NotSent" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
         TemplateInfo: {
             /** Format: int32 */
             id: number;

@@ -55,6 +55,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<Estimate> Estimates => Set<Estimate>();
+    public DbSet<RecurringInvoice> Recurring => Set<RecurringInvoice>();
+    public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
@@ -285,6 +287,29 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             // Deleting an unused project hands the estimate back, so it can be billed here again.
             e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.EstimateId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<RecurringInvoice>(e =>
+        {
+            e.Property(r => r.Name).UseCollation("NOCASE");
+            e.Property(r => r.Every).HasConversion<string>();
+            e.Property(r => r.Version).IsConcurrencyToken();
+            e.HasIndex(r => r.Name).IsUnique();
+            e.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RecurringInvoiceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.Runs).WithOne(x => x.Recurring).HasForeignKey(x => x.RecurringInvoiceId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<RecurringLine>(e =>
+        {
+            e.HasOne(l => l.Service).WithMany().HasForeignKey(l => l.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Project).WithMany().HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<RecurringRun>(e =>
+        {
+            // The database itself refuses a second invoice for the same date.
+            e.HasKey(x => new { x.RecurringInvoiceId, x.Date });
+            e.HasIndex(x => x.InvoiceId).IsUnique();
+            e.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<EstimateLine>(e =>
         {

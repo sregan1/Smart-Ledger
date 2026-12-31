@@ -90,7 +90,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (await db.Projects.CountAsync(p => ids.Contains(p.Id) && (customerId == null || p.CustomerId == customerId)) != ids.Count) throw new LedgerException("Choose projects from the list.  They have to belong to this customer.");
     }
 
-    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId)).Union(db.BillableCosts.Where(c => c.ProjectId != null).Select(c => c.ProjectId!.Value));
+    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Set<RecurringLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId)).Union(db.BillableCosts.Where(c => c.ProjectId != null).Select(c => c.ProjectId!.Value));
     private Task<bool> UsedAsync(int id) => UsedIds().AnyAsync(x => x == id);
 
     private async Task<List<ProjectInfo>> InfoAsync(IQueryable<Project> projects)

@@ -14,6 +14,7 @@ import { EstimateList, EstimateView } from './pages/estimates'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { ProjectView, Projects } from './pages/projects'
+import { RecurringList, RecurringNew, RecurringView } from './pages/recurring'
 import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
@@ -39,7 +40,7 @@ const page = <P extends string>(path: P, component: () => React.ReactNode) => cr
 /** A page whose "new" form can be opened from the menu, or that can start on one customer. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number } => ({ ...(s.new ? { new: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number } => ({ ...(s.new ? { new: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -59,6 +60,10 @@ const router = createRouter({
     page('/credit-memos/new', () => <SaleEditor key="CreditMemo" kind="CreditMemo" />),
     byId('/credit-memos/$id', (id) => <SaleView kind="CreditMemo" id={id} />),
     byId('/credit-memos/$id/edit', (id) => <SaleEditor kind="CreditMemo" id={id} />),
+    page('/recurring', RecurringList),
+    formPage('/recurring/new', RecurringNew),
+    byId('/recurring/$id', (id) => <RecurringView id={id} />),
+    byId('/recurring/$id/edit', (id) => <SaleEditor kind="Recurring" id={id} />),
     page('/estimates', EstimateList),
     page('/estimates/new', () => <SaleEditor key="Estimate" kind="Estimate" />),
     byId('/estimates/$id', (id) => <EstimateView id={id} />),

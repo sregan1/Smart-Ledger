@@ -152,6 +152,25 @@ Set your usual message and sales tax rate in **Settings**.
 
 To fix an invoice, choose **Edit**.  To cancel it, choose **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
 
+## Recurring invoices
+
+If you bill someone the same amount every month, set it up once.  Smart Ledger makes each invoice on its date and tells you on **Home**.  You check it and send it.  None is ever emailed by itself.
+
+1. Choose **New**, then **Recurring invoice**.  For a retainer, open the project and choose **Set up its invoice** instead.
+2. Give it a name only you see, and pick the customer and the first invoice date.
+3. Choose how often it repeats, and a last date if there is one.  The next dates are shown.
+4. Add the lines.  Type `{Month}`, `{LastMonth}`, `{Quarter}`, or `{Year}` in a description, and each invoice fills in its own.  "Support, {Month}" becomes "Support, March 2027."
+
+Good to know:
+
+- An invoice on the 31st uses the last day of a shorter month, then goes back to the 31st.
+- If your PC was off, missed invoices are made the next time it starts, with their proper dates.
+- **Skip this date** leaves one out.  **Pause** stops them until you turn it back on, and doesn't fill in the gap.
+- Changes affect later invoices only.
+- If one can't be made, such as in a locked month, nothing is posted.  Home says why, and it's tried again by itself.
+
+**Retainers:** if you worked past the included hours, open the next invoice before you send it.  Once the month is over, it offers to add them.
+
 ## Email
 
 Set this up once under **Settings**, then **Set up email**.  Afterwards, use **Send test**.
