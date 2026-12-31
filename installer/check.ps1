@@ -26,6 +26,9 @@ $who = @((Get-Acl "$data\company.db").Access | ForEach-Object { $_.IdentityRefer
 Confirm-That "the same goes for the files ($who)" (($who -join '|') -eq 'BUILTIN\Administrators|NT AUTHORITY\SYSTEM|NT SERVICE\SmartLedger')
 Confirm-That 'nothing outside this PC can connect' (@(Get-NetTCPConnection -LocalPort 5185 -State Listen).LocalAddress.Where({ $_ -notin '127.0.0.1', '::1' }).Count -eq 0)
 
+for ($i = 0; $i -lt 60; $i++) { try { $practice = Invoke-RestMethod 'http://localhost:5186/api/practice'; break } catch { Start-Sleep -Milliseconds 500 } }
+Confirm-That 'practice company answers' ($practice.statementBalance -eq 21690.10)
+
 # Set up a company, so there's something to lose.
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 function Send-Json($method, $path, $body) {

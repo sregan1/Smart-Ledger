@@ -26,3 +26,18 @@
 24. **Starting balances** are one entry dated the day before the books begin.  Any difference goes to Opening Balance Equity, which should end at zero.  Last year's net income goes to Retained Earnings.
 25. **Uncleared items** at the start are separate entries on that account, and the main entry holds the rest, so together they equal the old book balance and the bank's own figure is reconciled first.
 26. **Old unpaid invoices** keep their original dates.  On accrual, their income falls in the old year and reaches Retained Earnings.  On the cash basis, it counts when paid.
+
+## Practice company
+
+The sample books cover the three months before the current one.  Dates move, but amounts don't, so these totals always hold before you change anything:
+
+| Total | Cash basis | Accrual basis |
+|---|---|---|
+| Checking | 15,725.50 | 15,725.50 |
+| Savings | 10,500.00 | 10,500.00 |
+| Customers owe | none | 8,625.00 |
+| Consulting income, all months | 18,500.00 | 24,725.00 |
+| Expenses, all months | 18,034.50 | 18,034.50 |
+| Profit, all months | 465.50 | 6,690.50 |
+
+Sorting the three waiting bank lines (6,000.00 received, 12.00 fee, 23.40 lunch) brings Checking to 21,690.10, which matches the made-up statement, and cash-basis profit to 6,430.10.

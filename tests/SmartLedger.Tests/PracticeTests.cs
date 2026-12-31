@@ -1,0 +1,66 @@
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+using SmartLedger.Data;
+
+namespace SmartLedger.Tests;
+
+public class PracticeTests
+{
+    private static async Task<TestBooks> BooksAsync(string today)
+    {
+        var b = await TestBooks.CreateAsync();
+        await new PracticeCompany(b.Paths, b.Backups).StartOverAsync(DateOnly.Parse(today));
+        return b;
+    }
+
+    /// <summary>The expected amounts were worked out by hand from the list of sample transactions.</summary>
+    [Fact]
+    public async Task Sample_books_have_the_documented_totals()
+    {
+        await using var b = await BooksAsync("2027-04-10");
+        var cash = await b.BalancesAsync("2027-04-10", cash: true);
+        Assert.Equal((15725.50m, 10500m, false), (cash["Checking"], cash["Savings"], cash.ContainsKey("Credit Card")));
+        Assert.Equal((-18500m, 12000m, 918m, 2550m, 1800m), (cash["Consulting Income"], cash["Officer Compensation"], cash["Payroll Taxes"], cash["Rent"], cash["Subcontractors"]));
+        Assert.Equal((267m, 360m, 139.50m, 2000m, -29560m), (cash["Telephone and Internet"], cash["Computer and Software"], cash["Meals"], cash["Shareholder Distributions"], cash["Retained Earnings"]));
+        var accrual = await b.BalancesAsync("2027-04-10", cash: false);
+        Assert.Equal((8625m, -24725m, -31960m), (accrual["Accounts Receivable"], accrual["Consulting Income"], accrual["Retained Earnings"]));
+        Assert.DoesNotContain("Opening Balance Equity", accrual.Keys);
+        Assert.DoesNotContain("Undeposited Funds", accrual.Keys);
+
+        // Then the exercises: sort the last three bank lines, and reconcile to the made-up statement.
+        await using var db = b.Open();
+        var ledger = new LedgerService(db);
+        var bank = new BankService(db, ledger, new SpendingService(db, ledger), new PaymentService(db, ledger));
+        var checking = (await db.Accounts.SingleAsync(a => a.Name == "Checking")).Id;
+        var before = await PracticeCompany.InfoAsync(db);
+        Assert.Equal((new DateOnly(2027, 3, 31), 3, false), (before.StatementDate, before.LinesToSort, before.IsReconciled));
+        foreach (var line in await bank.LinesAsync(checking, BankLineStatus.ToReview))
+        {
+            if (line.Suggestion == SuggestionKind.Payment) await bank.AddPaymentAsync(line.Id, new(line.Invoices[0].CustomerId, [new(line.Invoices[0].InvoiceId, 6000m)]), "t");
+            else await bank.AddAsync(line.Id, new(null, "", [new((await db.Accounts.SingleAsync(a => a.Name == (line.Amount == -12m ? "Bank and Processing Fees" : "Meals"))).Id, "", -line.Amount)]), "t");
+        }
+        var reconcile = new ReconcileService(db, ledger);
+        var work = await reconcile.StartAsync(new(checking, before.StatementDate, before.StatementBalance), "t");
+        Assert.True(work.Items.All(i => i.Cleared));
+        Assert.Equal(0m, work.Difference);
+        await reconcile.FinishAsync(work.Id, new(before.StatementDate, before.StatementBalance, [.. work.Items.Select(i => i.TransactionId)]), "t");
+        Assert.True((await PracticeCompany.InfoAsync(db)).IsReconciled);
+        cash = await b.BalancesAsync("2027-04-10", cash: true);
+        Assert.Equal((21690.10m, -24500m, 162.90m, 12m), (cash["Checking"], cash["Consulting Income"], cash["Meals"], cash["Bank and Processing Fees"]));
+    }
+
+    [Theory, InlineData("2026-01-01"), InlineData("2024-02-29"), InlineData("2024-05-31"), InlineData("2025-12-31")]
+    public async Task Starting_over_works_on_any_day(string today)
+    {
+        await using var b = await BooksAsync(today);
+        await using (var db = b.Open()) { db.Customers.Add(new Customer { Name = "Added by someone exploring" }); await db.SaveChangesAsync(); }
+        await new PracticeCompany(b.Paths, b.Backups).StartOverAsync(DateOnly.Parse(today));
+        await using var check = b.Open();
+        Assert.Equal(4, await check.Customers.CountAsync());
+        Assert.Equal(15725.50m, (await b.BalancesAsync(today))["Checking"]);
+        Assert.Equal(3, (await PracticeCompany.InfoAsync(check)).LinesToSort);
+        Assert.False(await check.Transactions.AnyAsync(t => t.Date > DateOnly.Parse(today)));
+        Assert.True((await new ReportService(check).VerifyAsync()).Passed);
+        Assert.Empty(Directory.GetDirectories(b.Paths.Root, "new-*"));
+    }
+}

@@ -5,7 +5,7 @@ export const pageHelp = {
     'The figures come from your books as of today.  "Needs your attention" lists what\'s left to do, so an empty list means you\'re up to date.',
     'Cash in the bank can differ from your bank\'s website, because recent checks and payments take time to clear.',
     'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, reconciling, and reports all work now.',
-    'Keep using your current accounting software until those are ready.',
+    'Run it beside your current accounting software for a few months, and compare the two, before you rely on it alone.',
   ] },
   start: { title: 'How starting balances work', points: [
     'Without these, your new books would think you began with nothing.',

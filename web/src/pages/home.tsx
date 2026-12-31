@@ -5,20 +5,22 @@ import { api, unwrap } from '../api/client'
 import { MonthsChart } from '../components/chart'
 import { GlossaryTip, PageHeader } from '../components/help'
 import { ErrorNote, Loading } from '../components/ui'
-import { formatMoney, today } from '../format'
+import { formatDate, formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
-import { backupsQuery, companyQuery, customersQuery, servicesQuery } from '../queries'
+import { backupsQuery, companyQuery, customersQuery, servicesQuery, sessionQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { taskText } from '../tasks'
 import { startQuery } from './start'
 
 export function Home() {
+  const session = useQuery(sessionQuery)
   const overview = useQuery({ queryKey: ['overview', today()], queryFn: () => unwrap(api.GET('/api/overview', { params: { query: { today: today() } } })) })
   const o = overview.data
   return (
     <>
       <PageHeader title="Home" plain="Where things stand, and what to do next." help={pageHelp.home} />
+      {session.data?.isPractice && <Exercises />}
       <ErrorNote error={overview.error} />
       {overview.isPending && <Loading />}
       {o && <>
@@ -39,7 +41,7 @@ export function Home() {
           </section>
         </div>
       </>}
-      <GettingStarted />
+      {session.data?.isPractice === false && <GettingStarted />}
     </>
   )
 }
@@ -90,17 +92,42 @@ function GettingStarted() {
   return (
     <section className="card">
       <div className="mb-3 flex justify-between"><h2 className="font-semibold">Getting started</h2><button type="button" className="text-sm underline underline-offset-2" onClick={() => setHidden('hide')}>Hide this list</button></div>
-      <ul className="space-y-3">
-        {steps.map((s) => (
-          <li key={s.label} className="flex gap-3">
-            {s.done ? <CircleCheck className="shrink-0 text-emerald-600" aria-label="Done" /> : <Circle className="shrink-0 text-slate-400" aria-label="Not done" />}
-            <div>
-              <Link to={s.to} className="font-medium underline-offset-2 hover:underline">{s.label}</Link>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{s.why}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Steps steps={steps} />
     </section>
+  )
+}
+
+/** Things to try in the practice company.  They match the sample data in PracticeCompany. */
+function Exercises() {
+  const practice = useQuery({ queryKey: ['practice'], queryFn: () => unwrap(api.GET('/api/practice')) })
+  const invoices = useQuery(salesQuery('Invoice'))
+  const p = practice.data
+  if (!p) return <ErrorNote error={practice.error} />
+  return (
+    <section className="card">
+      <h2 className="mb-3 font-semibold">Things to try</h2>
+      <Steps steps={[
+        { done: p.linesToSort === 0, label: 'Sort the new bank lines', to: '/bank', why: 'The $6,000.00 pays Summit Dental Group\'s invoice.  The other two are a bank fee and lunch.' },
+        { done: p.isReconciled, label: 'Reconcile Checking', to: '/reconcile', why: `Do this after sorting the bank lines.  The statement dated ${formatDate(p.statementDate)} ends at ${formatMoney(p.statementBalance)}.` },
+        { done: !!invoices.data?.some((i) => i.customerName === 'Riverside Arts Alliance' && i.balance === 0), label: 'Record a payment', to: '/payments/new', why: 'Riverside Arts Alliance sends a check for the $750.00 it still owes.' },
+        { done: !!invoices.data?.some((i) => i.customerName === 'Cedar & Stone Architects' && i.date > p.statementDate && i.status !== 'NotSent'), label: 'Finish an invoice', to: '/invoices', why: 'Open the newest one for Cedar & Stone Architects, look at its PDF, and mark it as sent.' },
+      ]} />
+    </section>
+  )
+}
+
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/start' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices'; why: string }[] }) {
+  return (
+    <ul className="space-y-3">
+      {steps.map((s) => (
+        <li key={s.label} className="flex gap-3">
+          {s.done ? <CircleCheck className="shrink-0 text-emerald-600" aria-label="Done" /> : <Circle className="shrink-0 text-slate-400" aria-label="Not done" />}
+          <div>
+            <Link to={s.to} className="font-medium underline-offset-2 hover:underline">{s.label}</Link>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{s.why}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }

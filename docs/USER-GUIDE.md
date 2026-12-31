@@ -28,6 +28,14 @@ You need to be an administrator on this computer.
 2. Choose a user name and a password of at least 12 characters.
 3. Follow the checklist on the Home page.
 
+## Try the practice company first
+
+Choose **Practice company** at the bottom of the menu.  It opens in its own tab at http://localhost:5186, with sample customers, invoices, and bank activity, plus a short list of things to try.
+
+- Nothing there touches your real books, and it can't send email.
+- It has no sign-in, so don't enter anything private.
+- **Start over** in the yellow bar brings back fresh sample data.
+
 ## Starting balances
 
 Moving from QuickBooks?  Once your old year is final, open **Settings**, then **Starting balances**.

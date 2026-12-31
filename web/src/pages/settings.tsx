@@ -10,6 +10,7 @@ import { usePreference } from '../preferences'
 import { companyQuery, emailQuery, sessionQuery, termsQuery } from '../queries'
 
 export function Settings() {
+  const isPractice = useQuery(sessionQuery).data?.isPractice
   const company = useQuery(companyQuery)
   const [tips, setTips] = usePreference('tips', 'on')
   return (
@@ -19,12 +20,12 @@ export function Settings() {
       {company.data ? <>
         <CompanyForm company={company.data} />
         <Invoicing company={company.data} />
-        <EmailCard />
+        {!isPractice && <EmailCard />}
         <Logo hasLogo={company.data.hasLogo} />
         <ClosingDate closingDate={company.data.closingDate} />
       </> : <Loading />}
       <Terms />
-      <Password />
+      {!isPractice && <Password />}
       <section className="card">
         <h2 className="mb-2 font-semibold">Help</h2>
         <label className="flex items-center gap-2 text-sm">

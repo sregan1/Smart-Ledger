@@ -1,0 +1,159 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+
+namespace SmartLedger.Data;
+
+/// <param name="StatementBalance">What the made-up bank statement says, for practicing a reconciliation.</param>
+public record PracticeInfo(DateOnly StatementDate, decimal StatementBalance, int LinesToSort, bool IsReconciled);
+
+/// <summary>
+/// A made-up company to explore.  The dates follow today's, but the amounts never change, so the
+/// totals are known: see "Practice company" in docs/accounting-rules.md.
+/// </summary>
+public class PracticeCompany(DataPaths paths, BackupService backups)
+{
+    public const string User = "Practice";
+    public const decimal StatementBalance = 21690.10m;
+
+    /// <summary>Three finished months, with the last one's bank lines and reconciliation left to do.</summary>
+    public static DateOnly FirstMonth(DateOnly today) => new DateOnly(today.Year, today.Month, 1).AddMonths(-3);
+    private static DateOnly EndOf(DateOnly month) => month.AddMonths(1).AddDays(-1);
+
+    /// <summary>Builds new books beside the old ones, checks them, and only then swaps them in.</summary>
+    public async Task StartOverAsync(DateOnly today)
+    {
+        var folder = Path.Combine(paths.Root, $"new-{Guid.NewGuid():N}");
+        try
+        {
+            var made = new DataPaths(folder);
+            Directory.CreateDirectory(folder);
+            await new BackupService(made, new BooksGate()).PrepareBooksAsync();
+            await FillAsync(made.Books, today);
+            await backups.RestoreAsync(made.Books, User);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    public static async Task<PracticeInfo> InfoAsync(LedgerDb db)
+    {
+        var date = EndOf((await db.Company.Select(c => c.BooksBegin).SingleAsync()).AddMonths(2));
+        return new(date, StatementBalance, await db.BankLines.CountAsync(l => l.Status == BankLineStatus.ToReview), await db.Reconciliations.AnyAsync(r => r.CompletedAt != null && r.StatementDate == date));
+    }
+
+    private static async Task FillAsync(string file, DateOnly today)
+    {
+        // Not pooled, so the file is let go of as soon as this is done.
+        await using var db = new LedgerDb(new DbContextOptionsBuilder<LedgerDb>().UseSqlite(DataPaths.ConnectionString(file) + ";Pooling=False").Options);
+        var ledger = new LedgerService(db);
+        var (lists, sales, payments, spending) = (new ListService(db), new SalesService(db, ledger), new PaymentService(db, ledger), new SpendingService(db, ledger));
+        var (bank, reconcile, starting) = (new BankService(db, ledger, spending, payments), new ReconcileService(db, ledger), new StartingService(db, ledger, sales));
+
+        var first = FirstMonth(today);
+        db.Company.Add(new CompanySettings { Name = "Harbor Lane Consulting (practice)", Address = "12 Harbor Lane\nPortland, ME 04101", Email = "hello@harborlane.example", Phone = "207-555-0100", BooksBegin = first, InvoiceMessage = "Thank you for your business." });
+        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account { Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description }));
+        await db.SaveChangesAsync();
+        var a = await db.Accounts.ToDictionaryAsync(x => x.Name, x => x.Id);
+        var (checking, card, income) = (a["Checking"], a["Credit Card"], a["Consulting Income"]);
+
+        async Task<int> Customer(string name, string contact, string address) => (await lists.SaveCustomerAsync(null, new(name, name, contact, $"{contact.Split(' ')[0].ToLowerInvariant()}@{name.Split(' ')[0].ToLowerInvariant()}.example", "207-555-0123", address, "", null), User)).Id;
+        var summit = await Customer("Summit Dental Group", "Dana Whitfield", "400 Summit Ave\nPortland, ME 04102");
+        var maple = await Customer("Maple Street Bakery", "Robin Ellis", "88 Maple St\nPortland, ME 04103");
+        var riverside = await Customer("Riverside Arts Alliance", "Jordan Pike", "5 River Rd\nWestbrook, ME 04092");
+        var cedar = await Customer("Cedar & Stone Architects", "Sam Okafor", "210 Cedar St\nSouth Portland, ME 04106");
+        var consulting = (await lists.SaveServiceAsync(null, new("Consulting", "Consulting, per hour", 150m, income, false), User)).Id;
+        var project = (await lists.SaveServiceAsync(null, new("Project management", "Project management, per hour", 125m, income, false), User)).Id;
+        var workshop = (await lists.SaveServiceAsync(null, new("Workshop", "Half-day team workshop", 1200m, income, false), User)).Id;
+
+        async Task<int> Vendor(string name, string category, bool is1099 = false) => (await lists.SaveVendorAsync(null, new(name, "", "", "", "", a[category], is1099), User)).Id;
+        var landlord = await Vendor("Lakeside Offices", "Rent");
+        var helper = await Vendor("Pat Rivera", "Subcontractors", is1099: true);
+        var internet = await Vendor("Citywide Internet", "Telephone and Internet");
+        var software = await Vendor("CloudDesk Software", "Computer and Software");
+        var cafe = await Vendor("Corner Cafe", "Meals");
+
+        // The old books, as of the day before these begin.
+        var before = first.AddDays(-1);
+        await starting.SaveAsync(new([new(checking, 18400m), new(a["Savings"], 10000m), new(a["Furniture and Equipment"], 4200m), new(a["Accumulated Depreciation"], -1400m),
+            new(card, 640m), new(a["Common Stock"], 1000m), new(a["Retained Earnings"], 29560m)], 0, [new(null, checking, before.AddDays(-3), "1041", "Bright Print Shop", -300m)]), User);
+        var old = await starting.AddInvoiceAsync(new(cedar, "1001", before.AddDays(-20), before.AddDays(10), 2400m, income), User);
+
+        // Everything the bank has seen, for its file.
+        var seen = new List<(DateOnly Date, string Text, decimal Amount, string Check)> { (first.AddDays(3), "CHECK 1041", -300m, "1041") };
+        async Task Spend(DateOnly date, int account, int? vendor, string category, decimal amount, string check = "", string text = "")
+        {
+            await spending.CreateAsync(new ExpenseInput(date, vendor, account, false, check, "", [new(a[category], "", amount)]), User);
+            if (account == checking) seen.Add((date, text == "" ? $"CHECK {check}" : text, -amount, check));
+        }
+        async Task Move(DateOnly date, int to, decimal amount, string text) { await spending.CreateAsync(new TransferInput(date, checking, to, amount, "", ""), User); seen.Add((date, text, -amount, "")); }
+        async Task<int> Bill(int customer, DateOnly date, int days, int service, string what, decimal quantity, decimal rate, bool sent = true)
+        {
+            var id = await sales.CreateAsync(TransactionType.Invoice, new(customer, "", date, date.AddDays(days), days == 0 ? "Due on receipt" : $"Net {days}", "", "Thank you for your business.", 0, [new(service, what, quantity, rate, income, false)]), User);
+            if (sent) await sales.MarkSentAsync(id, true, User);
+            return id;
+        }
+        async Task Ach(DateOnly date, int customer, int invoice, decimal amount, string text)
+        {
+            await payments.CreateAsync(new(customer, date, amount, PaymentMethod.Ach, "", checking, "", [new(invoice, amount)]), User);
+            seen.Add((date, text, amount, ""));
+        }
+
+        int? summitInvoice = null;
+        var check = 1042;
+        for (var i = 0; i < 3; i++)
+        {
+            var month = first.AddMonths(i);
+            var name = month.ToString("MMMM", CultureInfo.InvariantCulture);
+            DateOnly On(int day) => new(month.Year, month.Month, day);
+
+            await Spend(On(1), checking, landlord, "Rent", 850m, $"{check++}");
+            await Spend(On(3), card, internet, "Telephone and Internet", 89m);
+            await Spend(On(3), card, software, "Computer and Software", 120m);
+            if (summitInvoice is { } due) await Ach(On(4), summit, due, 6000m, "ACH CREDIT SUMMIT DENTAL GROUP");
+            summitInvoice = await Bill(summit, On(5), 30, consulting, $"Operations consulting, {name}", 40, 150m);
+            if (i == 0)
+            {
+                await Ach(On(9), cedar, old, 2400m, "ACH CREDIT CEDAR AND STONE");
+                await Move(On(10), card, 640m, "CARD PAYMENT");
+            }
+            var bakery = await Bill(maple, On(12), 0, workshop, "Customer service workshop", 1, 1200m);
+            await Spend(On(18), checking, helper, "Subcontractors", 600m, $"{check++}");
+
+            // Checks from customers wait in Undeposited Funds, then go to the bank together.
+            var checks = new List<int> { await payments.CreateAsync(new(maple, On(20), 1200m, PaymentMethod.Check, $"{3310 + i}", a["Undeposited Funds"], "", [new(bakery, 1200m)]), User) };
+            if (i == 1)
+            {
+                var part = await Bill(riverside, On(10), 30, project, "Festival planning", 10, 125m);
+                checks.Add(await payments.CreateAsync(new(riverside, On(20), 500m, PaymentMethod.Check, "772", a["Undeposited Funds"], "Part now, the rest later", [new(part, 500m)]), User));
+            }
+            await payments.CreateDepositAsync(new(On(22), checking, "", checks, []), User);
+            seen.Add((On(22), "DEPOSIT", i == 1 ? 1700m : 1200m, ""));
+            await Spend(On(22), card, cafe, "Meals", 46.50m);
+
+            // An outside payroll provider's monthly summary.
+            await ledger.PostAsync(new(TransactionType.Journal, On(25), $"PR-{i + 1}", $"{name} payroll", [new(a["Officer Compensation"], Money.ToCents(4000m), "Gross pay"), new(a["Payroll Taxes"], Money.ToCents(306m), "Employer's share"),
+                new(a["Payroll Liabilities"], -Money.ToCents(1206m), "Taxes withheld and owed"), new(checking, -Money.ToCents(3100m), "Take-home pay")]), User);
+            seen.Add((On(25), "PAYROLL DIRECT DEPOSIT", -3100m, ""));
+            await Spend(On(28), checking, null, "Payroll Liabilities", 1206m, text: "PAYROLL TAX PAYMENT");
+            await Move(On(28), card, 255.50m, "CARD PAYMENT");
+            if (i == 1) await Move(On(15), a["Savings"], 500m, "TRANSFER TO SAVINGS");
+            if (i == 2) await Spend(On(26), checking, null, "Shareholder Distributions", 2000m, text: "TRANSFER TO OWNER");
+        }
+        await Bill(cedar, new(today.Year, today.Month, 1), 30, project, "Office move planning", 15, 125m, sent: false);
+
+        // Three lines that aren't in the books yet, for the user to sort out.
+        var last = EndOf(first.AddMonths(2));
+        seen.AddRange([(last, "ACH CREDIT SUMMIT DENTAL GROUP", 6000m, ""), (last, "MONTHLY SERVICE FEE", -12m, ""), (last, "CORNER CAFE PORTLAND ME", -23.40m, "")]);
+        var csv = "Date,Description,Amount,Check Number\n" + string.Concat(seen.OrderBy(s => s.Date).Select(s => FormattableString.Invariant($"{s.Date:MM/dd/yyyy},{s.Text},{s.Amount:0.00},{s.Check}\n")));
+        await bank.ImportAsync(checking, new("checking.csv", csv, null, true), User);
+        var matches = (await bank.LinesAsync(checking, BankLineStatus.ToReview)).Where(l => l.Suggestion == SuggestionKind.Match).Select(l => l.Id).ToList();
+        await bank.AcceptAsync(checking, matches, User);
+
+        // The first two months are reconciled.  This refuses to finish unless every amount agrees.
+        foreach (var (month, ending) in new[] { (first, 15348.50m), (first.AddMonths(1), 16537.00m) })
+        {
+            var work = await reconcile.StartAsync(new(checking, EndOf(month), ending), User);
+            await reconcile.FinishAsync(work.Id, new(EndOf(month), ending, [.. work.Items.Select(i => i.TransactionId)]), User);
+        }
+    }
+}

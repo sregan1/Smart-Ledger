@@ -20,6 +20,7 @@ Open source accounting for small consulting businesses.  It runs on your own com
 - A closing date that locks finished periods
 - Profit & Loss, Balance Sheet, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Daily and on-demand backups, restore, and a "Verify books" health check
+- A practice company with sample data, kept apart from your real books
 - A Windows installer that updates in place and leaves your books alone when removed
 - Company details and logo, sign-in, light and dark themes
 

@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, CalendarCheck, ChartColumn, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
 import { accountsQuery, customersQuery, sessionQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
-import { Button } from './ui'
+import { Button, Dialog, ErrorNote } from './ui'
 
 const groups = [
   { title: '', items: [{ to: '/', label: 'Home', icon: Home }] },
@@ -78,20 +78,43 @@ export function Shell() {
                   </Link>
                 </li>
               ))}
+              {i === groups.length - 1 && session.data?.practiceUrl && <li><a href={session.data.practiceUrl} target="smart-ledger-practice" className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"><GraduationCap size={17} /> Practice company<span className="sr-only"> (opens in a new tab)</span></a></li>}
             </ul>
           ))}
         </div>
       </nav>
       <div className="min-w-0 flex-1">
+        {session.data?.isPractice && <PracticeBanner />}
         <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 print:hidden dark:border-slate-800 dark:bg-slate-900">
           <Search />
           <Button variant="ghost" className="ml-auto" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </Button>
-          <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>
+          {!session.data?.isPractice && <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>}
         </div>
         <main id="main" className="mx-auto max-w-5xl space-y-5 p-4 md:p-6"><Outlet /></main>
       </div>
+    </div>
+  )
+}
+
+function PracticeBanner() {
+  const client = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const reset = useMutation({ mutationFn: () => unwrap(api.POST('/api/practice/start-over')), onSuccess: async () => { setAsking(false); await client.invalidateQueries() } })
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-amber-200 px-4 py-2 text-sm text-amber-950 print:hidden">
+      <p><b>Practice company.</b>  None of this is real, so try anything.  Don't enter private details: there's no sign-in here.</p>
+      <button type="button" className="ml-auto font-semibold underline underline-offset-2" onClick={() => { reset.reset(); setAsking(true) }}>Start over</button>
+      {asking && (
+        <Dialog title="Start the practice company over?" onClose={() => setAsking(false)}>
+          <div className="space-y-4 text-sm text-slate-900 dark:text-slate-100">
+            <p>Everything you've done here will be replaced with fresh sample data.  Your own books aren't touched.</p>
+            <ErrorNote error={reset.error} />
+            <div className="flex justify-end gap-2"><Button onClick={() => setAsking(false)}>Cancel</Button><Button variant="primary" disabled={reset.isPending} onClick={() => reset.mutate()}>{reset.isPending ? 'Starting over…' : 'Start over'}</Button></div>
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

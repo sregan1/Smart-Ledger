@@ -1640,6 +1640,37 @@
         }
       }
     },
+    "/api/practice": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/start-over": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/email": {
       "get": {
         "tags": [
@@ -6671,6 +6702,32 @@
           }
         }
       },
+      "PracticeInfo": {
+        "required": [
+          "statementDate",
+          "statementBalance",
+          "linesToSort",
+          "isReconciled"
+        ],
+        "type": "object",
+        "properties": {
+          "statementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "statementBalance": {
+            "type": "number",
+            "format": "double"
+          },
+          "linesToSort": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isReconciled": {
+            "type": "boolean"
+          }
+        }
+      },
       "ReconcileItem": {
         "required": [
           "transactionId",
@@ -7470,7 +7527,9 @@
           "setupNeeded",
           "userName",
           "companyName",
-          "token"
+          "token",
+          "isPractice",
+          "practiceUrl"
         ],
         "type": "object",
         "properties": {
@@ -7491,6 +7550,15 @@
           },
           "token": {
             "type": "string"
+          },
+          "isPractice": {
+            "type": "boolean"
+          },
+          "practiceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

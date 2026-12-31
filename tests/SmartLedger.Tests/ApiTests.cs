@@ -13,7 +13,8 @@ public sealed class TestServer : WebApplicationFactory<Program>
     public const string Password = "correct horse battery";
     public string Root { get; } = Path.Combine(Path.GetTempPath(), "SmartLedger.Tests", Guid.NewGuid().ToString("N"));
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("SmartLedger:DataPath", Root);
+    // Tests run side by side, so they can't share the practice company's port.
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseSetting("SmartLedger:DataPath", Root).UseSetting("SmartLedger:PracticePort", "0");
 
     public async Task<ApiClient> SetUpAsync()
     {

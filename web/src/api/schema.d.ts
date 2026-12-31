@@ -1863,6 +1863,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PracticeInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/start-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/email": {
         parameters: {
             query?: never;
@@ -5397,6 +5465,15 @@ export interface components {
             waiting: boolean;
             isVoid: boolean;
         };
+        PracticeInfo: {
+            /** Format: date */
+            statementDate: string;
+            /** Format: double */
+            statementBalance: number;
+            /** Format: int32 */
+            linesToSort: number;
+            isReconciled: boolean;
+        };
         ReconcileItem: {
             /** Format: int32 */
             transactionId: number;
@@ -5640,6 +5717,8 @@ export interface components {
             userName: null | string;
             companyName: null | string;
             token: string;
+            isPractice: boolean;
+            practiceUrl: null | string;
         };
         SetupRequest: {
             userName: string;
