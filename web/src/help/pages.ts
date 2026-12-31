@@ -4,8 +4,14 @@ export const pageHelp = {
   home: { title: 'About this page', points: [
     'The figures come from your books as of today.  "Needs your attention" lists what\'s left to do, so an empty list means you\'re up to date.',
     'Cash in the bank can differ from your bank\'s website, because recent checks and payments take time to clear.',
-    'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, reconciling, and reports work now; guided starting balances and an installer are still to come.',
+    'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, reconciling, and reports all work now.',
     'Keep using your current accounting software until those are ready.',
+  ] },
+  start: { title: 'How starting balances work', points: [
+    'Without these, your new books would think you began with nothing.',
+    'Wait until your old books are final for the year.  If something changes later, come back and correct it here.',
+    'Use the cash-basis balance sheet.  Unpaid invoices are entered one by one instead, so Smart Ledger knows who owes what.',
+    'When you finish, the Balance Sheet here should match the old one, line for line.',
   ] },
   monthEnd: { title: 'Why do this every month?', points: [
     'Mistakes are easy to fix while you still remember what happened, and hard a year later.',

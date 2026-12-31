@@ -23,3 +23,6 @@
 21. **Reconciliations** run in date order, each beginning where the last ended, and finish only at a difference of zero.  Finished items can't be voided or change amount or account.  Only the latest can be reopened.
 22. **Profit & Loss** and **Balance Sheet** are added up from the ledger each time.  Profit for the current fiscal year is shown in equity on its own line until the next year begins.
 23. **Aging** is always as billed, and counts lateness from the due date.  Only payments and credits dated by the chosen day are counted, so a past date shows what was owed then.
+24. **Starting balances** are one entry dated the day before the books begin.  Any difference goes to Opening Balance Equity, which should end at zero.  Last year's net income goes to Retained Earnings.
+25. **Uncleared items** at the start are separate entries on that account, and the main entry holds the rest, so together they equal the old book balance and the bank's own figure is reconciled first.
+26. **Old unpaid invoices** keep their original dates.  On accrual, their income falls in the old year and reaches Retained Earnings.  On the cash basis, it counts when paid.

@@ -47,6 +47,7 @@ public static class Api
         api.MapSpending();
         api.MapBank();
         api.MapReconcile();
+        api.MapStarting();
         api.MapEmail();
     }
 

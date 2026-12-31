@@ -4500,6 +4500,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/starting-balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StartingInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartingInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StartingInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/starting-balances/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartingInvoiceInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StartingInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/starting-balances/date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BooksBeginUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StartingInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4710,6 +4846,10 @@ export interface components {
             name: string;
             passed: boolean;
             detail: string;
+        };
+        BooksBeginUpdate: {
+            /** Format: date */
+            booksBegin: string;
         };
         BooksReport: {
             passed: boolean;
@@ -5517,6 +5657,87 @@ export interface components {
             port: number;
             user: string;
             password?: null | string;
+        };
+        StartingAccount: {
+            /** Format: int32 */
+            accountId: number;
+            number: string;
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: double */
+            amount: number;
+        };
+        StartingBalance: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: double */
+            amount: number;
+        };
+        StartingInfo: {
+            /** Format: date */
+            booksBegin: string;
+            /** Format: date */
+            asOf: string;
+            isStarted: boolean;
+            isLocked: boolean;
+            midYear: boolean;
+            accounts: components["schemas"]["StartingAccount"][];
+            /** Format: double */
+            profit: number;
+            items: components["schemas"]["StartingItemInfo"][];
+            invoices: components["schemas"]["StartingInvoice"][];
+            /** Format: double */
+            difference: number;
+            /** Format: int32 */
+            version: number;
+        };
+        StartingInput: {
+            balances: components["schemas"]["StartingBalance"][];
+            /** Format: double */
+            profit: number;
+            items: components["schemas"]["StartingItemInfo"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        StartingInvoice: {
+            /** Format: int32 */
+            id: number;
+            number: string;
+            customerName: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+        };
+        StartingInvoiceInput: {
+            /** Format: int32 */
+            customerId: number;
+            number: string;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            accountId: number;
+            overrideReason?: null | string;
+        };
+        StartingItemInfo: {
+            /** Format: int32 */
+            id: null | number;
+            /** Format: int32 */
+            accountId: number;
+            /** Format: date */
+            date: string;
+            number: string;
+            description: string;
+            /** Format: double */
+            amount: number;
         };
         StartReconciliation: {
             /** Format: int32 */

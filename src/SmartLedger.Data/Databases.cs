@@ -42,6 +42,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<BankLine> BankLines => Set<BankLine>();
     public DbSet<BankRule> BankRules => Set<BankRule>();
     public DbSet<BankLayout> BankLayouts => Set<BankLayout>();
+    public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
     public DbSet<Application> Applications => Set<Application>();
@@ -153,6 +154,12 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Attachment>().HasOne(a => a.Transaction).WithMany().HasForeignKey(a => a.TransactionId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<StartingItem>(e =>
+        {
+            e.Property(i => i.Id).ValueGeneratedNever();
+            e.HasOne(i => i.Transaction).WithOne().HasForeignKey<StartingItem>(i => i.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<Reconciliation>(e =>
         {
             e.HasOne(r => r.Account).WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);

@@ -11,6 +11,7 @@ import { usePreference } from '../preferences'
 import { backupsQuery, companyQuery, customersQuery, servicesQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { taskText } from '../tasks'
+import { startQuery } from './start'
 
 export function Home() {
   const overview = useQuery({ queryKey: ['overview', today()], queryFn: () => unwrap(api.GET('/api/overview', { params: { query: { today: today() } } })) })
@@ -70,6 +71,7 @@ function GettingStarted() {
   const customers = useQuery(customersQuery)
   const services = useQuery(servicesQuery)
   const invoices = useQuery(salesQuery('Invoice'))
+  const start = useQuery(startQuery)
   const [reviewed] = usePreference('reviewedAccounts', 'no')
   const [hidden, setHidden] = usePreference('gettingStarted', 'show')
   const c = company.data
@@ -78,6 +80,7 @@ function GettingStarted() {
     { done: !!c?.address, label: 'Add your address and contact details', to: '/settings', why: 'These print on invoices.' },
     { done: !!c?.hasLogo, label: 'Upload your logo', to: '/settings', why: 'It will appear at the top of each invoice.' },
     { done: reviewed === 'yes', label: 'Look over your accounts', to: '/accounts', why: 'Rename any so they make sense to you.' },
+    { done: !!start.data?.isStarted, label: 'Bring over your starting balances', to: '/start', why: 'From your old books, once the year is final.  A brand-new business can skip this.' },
     { done: !!customers.data?.length, label: 'Add your customers', to: '/customers', why: 'Type them in, or import your QuickBooks list.' },
     { done: !!services.data?.length, label: 'Add the services you sell', to: '/services', why: 'With your usual rates.' },
     { done: !!invoices.data?.length, label: 'Create your first invoice', to: '/invoices/new', why: 'You can void it if you were just trying it out.' },

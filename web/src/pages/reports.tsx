@@ -116,6 +116,7 @@ function EntryLink({ row, children }: { row: Row; children: React.ReactNode }) {
     case 'Expense': return <Link to="/expenses/$id" params={params} className={link}>{children}</Link>
     case 'Transfer': return <Link to="/transfers" className={link}>{children}</Link>
     case 'Journal': return <Link to="/journal" className={link}>{children}</Link>
+    case 'OpeningBalance': return <Link to="/start" className={link}>{children}</Link>
     default: return children
   }
 }

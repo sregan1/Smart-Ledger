@@ -5,12 +5,12 @@ type Task = Schemas['BookTask']
 const many = (n: number, one: string, more: string) => (n === 1 ? `One ${one}` : `${n} ${more}`)
 
 /** How each task reads when it still needs doing, when it's done, and where to do it. */
-export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/journal'; todo: (t: Task) => string; why: string; done: string }> = {
+export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start'; todo: (t: Task) => string; why: string; done: string }> = {
   BankLines: { to: '/bank', todo: (t) => `${many(t.count, 'bank line', 'bank lines')} to review`, why: 'Say what each one was, so it counts in your books.', done: 'Bank lines reviewed' },
   Deposits: { to: '/deposits/new', todo: (t) => `${many(t.count, 'payment', 'payments')} waiting to be deposited, ${formatMoney(t.amount)}`, why: 'Record the deposit once the checks are at the bank.', done: 'Every payment is in the bank' },
   NotSent: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice', 'invoices')} not sent, ${formatMoney(t.amount)}`, why: 'Customers can\'t pay what they haven\'t seen.', done: 'Every invoice was sent' },
   Overdue: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice is', 'invoices are')} overdue, ${formatMoney(t.amount)}`, why: 'A friendly reminder usually does it.', done: 'Nothing is overdue' },
   Uncategorized: { to: '/reports', todo: (t) => `${many(t.count, 'entry', 'entries')} without a real category, ${formatMoney(t.amount)}`, why: 'Open Profit & Loss, choose the uncategorized amount, and give each entry a proper category.', done: 'Everything has a category' },
   Reconcile: { to: '/reconcile', todo: (t) => `Reconcile ${t.names.join(', ')}`, why: 'Check your books against the bank statement.', done: 'Every account is reconciled' },
-  StartingBalances: { to: '/journal', todo: (t) => `Starting balances are off by ${formatMoney(t.amount)}`, why: 'Something is missing or mistyped.', done: 'Starting balances add up' },
+  StartingBalances: { to: '/start', todo: (t) => `Starting balances are off by ${formatMoney(t.amount)}`, why: 'Something is missing or mistyped.', done: 'Starting balances add up' },
 }

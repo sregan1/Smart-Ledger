@@ -23,6 +23,7 @@ import { Home } from './pages/home'
 import { MonthEnd } from './pages/month-end'
 import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
+import { Start } from './pages/start'
 import { Transfers } from './pages/transfers'
 import { Vendors } from './pages/vendors'
 import { sessionQuery } from './queries'
@@ -83,6 +84,7 @@ const router = createRouter({
     page('/backups', Backups),
     page('/history', History),
     page('/glossary', Glossary),
+    page('/start', Start),
     page('/settings', Settings),
     page('/settings/email', EmailSettings),
     page('/email-connected', EmailConnected),

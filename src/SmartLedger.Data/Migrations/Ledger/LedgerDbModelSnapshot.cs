@@ -953,6 +953,24 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.StartingItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("StartingItems");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Transfer", b =>
                 {
                     b.Property<int>("Id")
@@ -1361,6 +1379,25 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("IncomeAccount");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.StartingItem", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.StartingItem", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Transaction");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Transfer", b =>

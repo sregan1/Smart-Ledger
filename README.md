@@ -11,6 +11,7 @@ Open source accounting for small consulting businesses.  It runs on your own com
 - Customer payments, partial payments, credit, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Bank and card imports from CSV, OFX, and QFX, with matching, duplicate detection, and rules
+- Guided starting balances from your old books, including unpaid invoices and uncashed checks
 - Reconciling against bank statements
 - A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording

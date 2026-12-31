@@ -8,6 +8,20 @@ This version covers your invoices, payments, deposits, credit memos, expenses, t
 2. Choose a user name and a password of at least 12 characters.  **There's no password reset yet**, so keep it somewhere safe.
 3. Follow the checklist on the Home page.
 
+## Starting balances
+
+Moving from QuickBooks?  Once your old year is final, open **Settings**, then **Starting balances**.
+
+1. In QuickBooks, print the **Balance Sheet** as of the day before your new books begin.  Choose the **Cash** basis.
+2. Type each balance as the report shows it.  Both sides should match.
+3. List checks that hadn't been cashed and deposits still on their way.
+4. Add each unpaid invoice with its original number and dates.
+5. Compare the Balance Sheet in Smart Ledger with the old one, then lock the old year.
+
+*Example:* a $2,000 invoice from November is paid in January.  On the cash basis, it's January income in your new books.
+
+Until then, you can already record new transactions.  Reconcile only after the starting balances are in.
+
 ## Home and the month-end checklist
 
 **Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.

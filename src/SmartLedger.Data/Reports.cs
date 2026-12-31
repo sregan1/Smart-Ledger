@@ -181,6 +181,9 @@ public partial class ReportService(LedgerDb db)
             }
         }
         add("Finished reconciliations still hold", badStatements.Count == 0, "Nothing ticked off on a statement has changed.", $"{badStatements.Count} reconciliations no longer agree with the books.");
+        var badItems = await db.StartingItems.CountAsync(i => i.Transaction.Lines.Where(l => l.AccountId == i.AccountId).Sum(l => l.Cents) != i.Cents);
+        var mains = await db.Transactions.CountAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id));
+        add("Starting balances were entered once", badItems == 0 && mains <= 1, "They agree with their entries.", mains > 1 ? $"There are {mains} sets of starting balances." : $"{badItems} items don't agree with their entries.");
         var waiting = payments.Where(p => !p.IsVoid && p.Role == SystemRole.UndepositedFunds && p.DepositId is null).Sum(p => p.Cents);
         var funds = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.UndepositedFunds).SumAsync(l => l.Cents);
         add("Undeposited Funds matches the checks you're holding", waiting == funds, $"Both come to {Money.Format(funds)}.", $"The ledger says {Money.Format(funds)}, but payments waiting come to {Money.Format(waiting)}.");

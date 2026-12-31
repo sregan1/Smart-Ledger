@@ -136,6 +136,7 @@ function Work({ info }: { info: Info }) {
           <Figure label="Beginning balance" value={info.beginning} /><Figure label="Ticked" value={cleared / 100} />
           <Figure label="Statement balance" value={target / 100} /><Figure label="Difference" value={difference / 100} strong={difference === 0 ? 'good' : 'bad'} />
         </div>
+        {info.beginning === 0 && info.items.some((i) => i.type === 'OpeningBalance') && <p className="text-slate-600 dark:text-slate-400">This is your first time reconciling this account, so the beginning balance on your statement is the "Starting balances" item in the list.</p>}
         {difference === 0 ? <p>Everything agrees.  Choose Finish.</p> : !Number.isNaN(difference) && ticked.size > 0 && <p className="text-slate-600 dark:text-slate-400">{hint(info.items, ticked, sign, difference)}</p>}
       </section>
       <div className="grid items-start gap-5 lg:grid-cols-2">

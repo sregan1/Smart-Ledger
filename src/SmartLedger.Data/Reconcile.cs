@@ -153,11 +153,11 @@ public class ReconcileService(LedgerDb db, LedgerService ledger)
             .OrderBy(t => t.Date).ThenBy(t => t.Id)
             .Select(t => new
             {
-                t.Id, t.Type, t.Date, t.Number, t.Memo, Cents = t.Lines.Where(l => l.AccountId == account).Sum(l => l.Cents), HasOthers = t.Lines.Count > 2,
+                t.Id, t.Type, t.Date, t.Number, t.Memo, Cents = t.Lines.Where(l => l.AccountId == account).Sum(l => l.Cents), IsMain = !db.StartingItems.Any(i => i.Id == t.Id),
                 BankDate = db.BankLines.Where(b => b.AccountId == account && b.TransactionId == t.Id).Select(b => (DateOnly?)b.Date).FirstOrDefault(),
             }).ToListAsync();
         var names = await EntryNames.ForAsync(db, [.. rows.Select(r => r.Id)]);
-        return [.. rows.Where(r => r.Cents != 0).Select(r => new Choice(r.Id, r.Type, r.Date, r.Number, EntryNames.Describe(names.GetValueOrDefault(r.Id), r.Memo), r.Cents, r.BankDate, r.Type == TransactionType.OpeningBalance && r.HasOthers))];
+        return [.. rows.Where(r => r.Cents != 0).Select(r => new Choice(r.Id, r.Type, r.Date, r.Number, EntryNames.Describe(names.GetValueOrDefault(r.Id), r.Memo), r.Cents, r.BankDate, r.Type == TransactionType.OpeningBalance && r.IsMain))];
     }
 
     private async Task<ReconciliationInfo> InfoAsync(Reconciliation work, List<Choice> choices)

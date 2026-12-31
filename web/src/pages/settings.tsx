@@ -57,7 +57,7 @@ function CompanyForm({ company }: { company: Schemas['CompanyInfo'] }) {
         <label className="mr-5 inline-flex gap-2"><input type="radio" name="basis" checked={form.cashBasis} onChange={() => setForm({ ...form, cashBasis: true })} /> Cash: when you're paid</label>
         <label className="inline-flex gap-2"><input type="radio" name="basis" checked={!form.cashBasis} onChange={() => setForm({ ...form, cashBasis: false })} /> Accrual: when you bill</label>
       </fieldset>
-      <p className="text-sm text-slate-500 dark:text-slate-400">Books begin {formatDate(company.booksBegin)}.</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">Books begin {formatDate(company.booksBegin)}.  <Link to="/start" className="underline">Starting balances</Link></p>
       <ErrorNote error={save.error} />
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save company</Button>
