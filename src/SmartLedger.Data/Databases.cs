@@ -11,6 +11,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
 {
     public DbSet<EmailSettings> Email => Set<EmailSettings>();
     public DbSet<BackupCopySettings> BackupCopy => Set<BackupCopySettings>();
+    public DbSet<UpdateCheck> Updates => Set<UpdateCheck>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -25,6 +26,11 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
         {
             e.Property(s => s.Id).ValueGeneratedNever();
             e.ToTable(t => t.HasCheckConstraint("CK_BackupCopy_Single", "Id = 1"));
+        });
+        model.Entity<UpdateCheck>(e =>
+        {
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.ToTable(t => t.HasCheckConstraint("CK_Updates_Single", "Id = 1"));
         });
     }
 }

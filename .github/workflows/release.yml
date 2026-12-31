@@ -15,6 +15,7 @@ jobs:
         run: |
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match version $version" }
+          if (!(Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))\s*$")) { throw "CHANGELOG.md doesn't say what's new in $version" }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -32,7 +33,10 @@ jobs:
           installer/check.ps1 (Get-Item installer/Output/*.exe).FullName -Previous "$env:RUNNER_TEMP/previous/SmartLedger-Setup.exe"
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: gh release create "$GITHUB_REF_NAME" installer/Output/*.exe --title "Smart Ledger $GITHUB_REF_NAME" --generate-notes
+      # Smart Ledger shows these notes to people who have an older version.
+      - run: |
+          sed -n "/^## ${GITHUB_REF_NAME#v}\r\?$/,/^## /p" CHANGELOG.md | grep -v '^## ' > notes.md
+          gh release create "$GITHUB_REF_NAME" installer/Output/*.exe --title "Smart Ledger $GITHUB_REF_NAME" --notes-file notes.md
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

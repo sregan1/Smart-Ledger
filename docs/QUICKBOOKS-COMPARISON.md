@@ -86,6 +86,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Backup, restore, and verify | Yes | |
 | Scheduled backups to another drive or OneDrive | Yes | Checked after each copy, and can be locked with a password |
 | Sample company | Yes | |
+| Update notices | Yes | Tells you, and leaves the installing to you |
 | Search | Yes | |
 
 ### Ours, not QuickBooks'
@@ -97,7 +98,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 
 | Feature | Priority | Why, and what it takes |
 |---|---|---|
-| Update notices | Now | Phase 4 |
 | Recurring expenses | Next | Rent and subscriptions.  Can reuse recurring invoices |
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |

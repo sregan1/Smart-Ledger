@@ -10,6 +10,7 @@ export const sessionQuery = queryOptions({
   },
   staleTime: Infinity,
 })
+export const updatesQuery = queryOptions({ queryKey: ['updates'], queryFn: () => unwrap(api.GET('/api/updates')), staleTime: 60 * 60 * 1000 })
 export const companyQuery = queryOptions({ queryKey: ['company'], queryFn: () => unwrap(api.GET('/api/company')) })
 export const accountsQuery = queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(api.GET('/api/accounts')) })
 export const customersQuery = queryOptions({ queryKey: ['customers'], queryFn: () => unwrap(api.GET('/api/customers')) })

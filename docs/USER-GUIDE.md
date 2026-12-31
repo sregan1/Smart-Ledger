@@ -14,6 +14,8 @@ That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it
 
 **Which version am I on?**  It's at the top of the menu, under your company name, with the day it was built.
 
+**Is there a newer one?**  Smart Ledger looks once a day, and says so under the version number.  **Settings**, then **Version and updates**, shows what changed.  Nothing is installed until you do it yourself.  The check asks GitHub for the latest version number, and sends nothing about you or your books.  You can turn it off there.
+
 **To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
 
 **Moving to another computer?**  Download a backup from **Backups**, install Smart Ledger there, and restore it.

@@ -9,7 +9,7 @@ import { forgetGuides, guides } from '../guided/saved'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
 import { projectsQuery } from '../projects'
-import { accountsQuery, customersQuery, sessionQuery } from '../queries'
+import { accountsQuery, customersQuery, sessionQuery, updatesQuery } from '../queries'
 import { estimatesQuery, salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
 import { TimerBox } from './timer'
@@ -59,6 +59,7 @@ const nav = groups.flatMap((g) => [...g.items])
 
 export function Shell() {
   const session = useQuery(sessionQuery)
+  const newer = useQuery({ ...updatesQuery, enabled: session.data?.isPractice === false }).data?.newer
   const client = useQueryClient()
   const [theme, setTheme] = usePreference('theme', initialTheme())
 
@@ -82,6 +83,7 @@ export function Shell() {
         <p className="px-2 text-lg font-bold text-emerald-700 dark:text-emerald-400">Smart Ledger</p>
         <p className="truncate px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.companyName}</p>
         <p className="mb-3 px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.version && <Link to="/settings" className="hover:underline" title="Version and updates">Version {session.data.version}{session.data.builtAt && `, ${formatDateTime(session.data.builtAt)}`}</Link>}</p>
+        {newer && <p className="mb-3 px-2 text-xs"><Link to="/settings" hash="updates" className="font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-400">Version {newer} is ready</Link></p>}
         <NewMenu />
         <div className="mt-3 flex flex-wrap gap-1 md:block md:space-y-3">
           {groups.map((g, i) => (

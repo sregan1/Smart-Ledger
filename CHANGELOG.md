@@ -1,0 +1,11 @@
+# What's new
+
+Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
+
+## 0.4.0
+
+- Move from QuickBooks with a dated checklist that compares both sets of totals.
+- Starting balances say which way each account's amount goes, and ask about any that look backward.
+- Keep a checked copy of your backups on another drive or in OneDrive, locked with a password if you like.
+- Drop in receipts, and Smart Ledger suggests the charge each one belongs to.
+- See which version you have at the top of the menu, and find out when a newer one is ready.

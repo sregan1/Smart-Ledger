@@ -78,9 +78,11 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddSingleton<BooksGate>();
     builder.Services.AddSingleton<BackupService>();
     builder.Services.AddScoped<BackupCopier>();
+    builder.Services.AddScoped<UpdateChecker>();
     if (!describingApi && !practice) {
         builder.Services.AddHostedService<DailyBackup>();
         builder.Services.AddHostedService<RecurringJob>();
+        builder.Services.AddHostedService<UpdateJob>();
     }
     builder.Services.AddDbContext<AppDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.App)));
     builder.Services.AddDbContext<LedgerDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.Books)));
@@ -114,6 +116,8 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<MicrosoftMail>();
     builder.Services.AddScoped<EmailSender>();
     builder.Services.AddHttpClient(MicrosoftMail.ClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
+    // GitHub wants a name for whoever asks.  This one is the same for everybody.
+    builder.Services.AddHttpClient(UpdateChecker.ClientName, c => { c.Timeout = TimeSpan.FromSeconds(15); c.MaxResponseContentBufferSize = 1 << 20; c.DefaultRequestHeaders.UserAgent.ParseAdd("SmartLedger"); });
 
     var keys = builder.Services.AddDataProtection().SetApplicationName("SmartLedger");
     if (!describingApi)

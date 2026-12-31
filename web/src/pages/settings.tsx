@@ -5,10 +5,10 @@ import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { linkButton } from '../components/styles'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
-import { formatDate, parseRate, today } from '../format'
+import { formatDate, formatDateTime, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
-import { companyQuery, emailQuery, sessionQuery, termsQuery } from '../queries'
+import { companyQuery, emailQuery, sessionQuery, termsQuery, updatesQuery } from '../queries'
 
 export function Settings() {
   const session = useQuery(sessionQuery).data
@@ -40,12 +40,26 @@ export function Settings() {
 }
 
 function Updates({ version }: { version: string }) {
+  const client = useQueryClient()
+  const updates = useQuery(updatesQuery)
+  const done = (data: Schemas['UpdateInfo']) => client.setQueryData(updatesQuery.queryKey, data)
+  const choose = useMutation({ mutationFn: (isOn: boolean) => unwrap(api.PUT('/api/updates', { body: { isOn } })), onSuccess: done })
+  const check = useMutation({ mutationFn: () => unwrap(api.POST('/api/updates/check')), onSuccess: done })
+  const u = updates.data
   return (
-    <section className="card space-y-3 text-sm">
-      <h2 className="font-semibold">Version and updates</h2>
-      <p>You have version <b>{version}</b>.  To update or reinstall, get the installer, open it, and approve the Windows prompt.  It replaces the program and nothing else, then opens Smart Ledger again.</p>
-      <p>Your books, attached files, settings, and backups stay where they are.  If a new version changes how your books are stored, they're backed up first.</p>
-      <a className={linkButton} href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Get the latest installer</a>
+    <section id="updates" className="card space-y-3 text-sm">
+      <h2 className="text-base font-semibold">Version and updates</h2>
+      <p>You have version <b>{version}</b>.{u?.isOn && !u.newer && u.checkedAt && <> That's the latest, as of {formatDateTime(u.checkedAt)}.</>}</p>
+      {u?.newer && <div className="space-y-2 rounded-md bg-emerald-50 px-4 py-3 dark:bg-emerald-950/40">
+        <p className="font-semibold">Version {u.newer} is ready</p>
+        {u.notes.length > 0 && <ul className="list-disc space-y-1 pl-5">{u.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+        <a className="underline underline-offset-2" href="https://github.com/sregan1/Smart-Ledger/releases" target="_blank" rel="noreferrer">See every version</a>
+      </div>}
+      <p>To update or reinstall, get the installer, open it, and approve the Windows prompt.  It replaces the program and nothing else, then opens Smart Ledger again.  Your books, attached files, settings, and backups stay where they are.  If a new version changes how your books are stored, they're backed up first.</p>
+      <div className="flex flex-wrap gap-2"><a className={linkButton} href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Get the latest installer</a>
+        <Button disabled={check.isPending} onClick={() => check.mutate()}>{check.isPending ? 'Checking…' : 'Check now'}</Button></div>
+      <ErrorNote error={updates.error ?? choose.error ?? check.error} />
+      {u && <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={u.isOn} disabled={choose.isPending} onChange={(e) => choose.mutate(e.target.checked)} /><span>Look for a newer version once a day<span className="block text-slate-600 dark:text-slate-400">This asks GitHub for the latest version number.  It sends nothing about you or your books, and nothing is installed by itself.</span></span></label>}
     </section>
   )
 }
