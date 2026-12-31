@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, Clock, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
 import { projectsQuery } from '../projects'
 import { accountsQuery, customersQuery, sessionQuery } from '../queries'
-import { salesQuery } from '../sales'
+import { estimatesQuery, salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
 import { TimerBox } from './timer'
 import { Button, Dialog, ErrorNote } from './ui'
@@ -15,6 +15,7 @@ import { Button, Dialog, ErrorNote } from './ui'
 const groups = [
   { title: '', items: [{ to: '/', label: 'Home', icon: Home }] },
   { title: 'Work', items: [
+    { to: '/estimates', label: 'Estimates', icon: ClipboardList },
     { to: '/time', label: 'Time', icon: Clock },
     { to: '/projects', label: 'Projects', icon: Briefcase },
     { to: '/unbilled', label: 'Unbilled work', icon: Hourglass },
@@ -136,7 +137,7 @@ function NewMenu() {
       <Button variant="primary" className="w-full" aria-expanded={open} onClick={() => setOpen(!open)}><Plus size={17} /> New</Button>
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-          {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new']] as const).map(([label, to]) => (
+          {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to }) }}>{label}</button>
           ))}
@@ -156,12 +157,14 @@ function Search() {
   const accounts = useQuery(accountsQuery)
   const customers = useQuery(customersQuery)
   const invoices = useQuery(salesQuery('Invoice'))
+  const estimates = useQuery(estimatesQuery)
   const vendors = useQuery(vendorsQuery)
   const projects = useQuery(projectsQuery)
   const q = text.trim().toLowerCase()
   const results = q === '' ? [] : [
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
     ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
+    ...(estimates.data ?? []).filter((e) => e.number.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),
     ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
     ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),
     ...(vendors.data ?? []).filter((v) => v.name.toLowerCase().includes(q)).map((v) => ({ label: v.name, kind: 'Vendor', to: '/vendors' as const })),

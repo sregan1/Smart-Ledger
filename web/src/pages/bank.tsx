@@ -37,7 +37,7 @@ export function Bank() {
           {accounts.data!.map((a) => <AccountCard key={a.id} account={a} selected={a.id === account.id} onSelect={() => { setChosen(a.id); setStatus('ToReview') }} />)}
         </div>
         {account.lastImport === null ? (
-          <EmptyState title={`Nothing imported for ${account.name}`} action={start}>Sign in to your bank's website, download your activity as a QFX, OFX, or CSV file, and import it here.  Nothing changes in your books until you review it.</EmptyState>
+          <EmptyState title={`Nothing imported for ${account.name}`} action={start}>Sign in to your bank's website, download your activity as a QFX, QBO, OFX, or CSV file, and import it here.  Nothing changes in your books until you review it.</EmptyState>
         ) : <>
           <div role="group" aria-label="Show" className="flex gap-2">{tabs.map((t) => (
             <Button key={t.status} variant={t.status === status ? 'primary' : 'secondary'} aria-pressed={t.status === status} onClick={() => setStatus(t.status)}>{t.label}{t.status === 'ToReview' && account.toReview > 0 && ` (${account.toReview})`}</Button>

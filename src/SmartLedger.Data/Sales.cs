@@ -24,6 +24,9 @@ public class SalesDocument
     public DateTime? SentAt { get; set; }
     /// <summary>Add a list of the time billed to the PDF.</summary>
     public bool ShowTime { get; set; }
+    /// <summary>The estimate this invoice bills all or part of.</summary>
+    public int? EstimateId { get; set; }
+    public Estimate? Estimate { get; set; }
     public List<SalesLine> Lines { get; set; } = [];
 }
 
@@ -45,6 +48,8 @@ public class SalesLine
     public Project? Project { get; set; }
     /// <summary>Part of a project's fixed fee.</summary>
     public bool IsFee { get; set; }
+    /// <summary>The line of the estimate this bills.  A line without one is extra work.</summary>
+    public int? EstimateLine { get; set; }
 }
 
 /// <summary>Part of a payment or credit memo used to pay an invoice, or given back as a refund.</summary>
@@ -68,11 +73,12 @@ public class Application
 /// <param name="TimeIds">The time entries this line bills for.  Leaving one out puts it back to unbilled.</param>
 /// <param name="CostIds">The billable costs this line passes on.</param>
 public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId = null,
-    bool IsFee = false, IReadOnlyList<int>? TimeIds = null, IReadOnlyList<int>? CostIds = null);
+    bool IsFee = false, IReadOnlyList<int>? TimeIds = null, IReadOnlyList<int>? CostIds = null, int? EstimateLine = null);
 
 /// <param name="Number">Blank to use the next number.</param>
+/// <param name="Tax">See <see cref="SalesRules.Calculate"/>.</param>
 public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
-    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false);
+    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false, int? EstimateId = null, decimal? Tax = null);
 
 /// <summary>Invoices and credit memos.  All money goes through <see cref="LedgerService"/>.</summary>
 public class SalesService(LedgerDb db, LedgerService ledger)
@@ -93,6 +99,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         db.Sales.Add(document);
         await db.SaveChangesAsync();
         await BillingService.AttachAsync(db, type, document, input);
+        await EstimateService.CheckInvoiceAsync(db, type, document);
         return entry.Id;
     });
 
@@ -119,6 +126,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         await FillAsync(document, input, totals);
         await ledger.UpdateAsync(id, input.Version, draft, user, input.OverrideReason, new(before, Describe(document)));
         await BillingService.AttachAsync(db, type, document, input);
+        await EstimateService.CheckInvoiceAsync(db, type, document);
         return id;
     });
 
@@ -216,16 +224,11 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         if (input.Lines.Count == 0) throw new LedgerException($"Add at least one line to the {what}.");
         if (type == TransactionType.Invoice && input.DueDate < input.Date) throw new LedgerException("The due date can't be before the invoice date.");
 
-        var ids = input.Lines.Select(l => l.AccountId).Distinct().ToList();
-        var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToListAsync();
-        if (accounts.Count != ids.Count || accounts.Any(a => AccountRules.ClassOf(a.Type) != AccountClass.Income))
-            throw new LedgerException("Choose an income account for every line.");
-        var services = input.Lines.Where(l => l.ServiceId is not null).Select(l => l.ServiceId!.Value).Distinct().ToList();
-        if (await db.Services.CountAsync(s => services.Contains(s.Id)) != services.Count) throw new LedgerException("Choose services from the list.");
-
+        await CheckLinesAsync(db, input.Lines);
+        if (input.EstimateId is { } estimate && !await db.Estimates.AnyAsync(e => e.Id == estimate)) throw new StaleRecordException();
         await ProjectService.CheckAsync(db, input.Lines.Select(l => l.ProjectId), input.CustomerId);
 
-        var totals = SalesRules.Calculate([.. input.Lines.Select(l => new SalesAmount(l.Quantity, l.Rate, l.Taxable))], input.TaxPercent);
+        var totals = SalesRules.Calculate([.. input.Lines.Select(l => new SalesAmount(l.Quantity, l.Rate, l.Taxable))], input.TaxPercent, input.Tax);
         if (totals.TotalCents <= 0)
             throw new LedgerException(type == TransactionType.Invoice
                 ? "An invoice must total more than zero.  To give money back, use a credit memo." : "A credit memo must total more than zero.");
@@ -240,6 +243,17 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         return (new(type, input.Date, input.Number, "", posting), totals);
     }
 
+    /// <summary>Checks that every line uses an income account and a real service.</summary>
+    internal static async Task CheckLinesAsync(LedgerDb db, IReadOnlyList<SalesLineInput> lines)
+    {
+        var ids = lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToListAsync();
+        if (accounts.Count != ids.Count || accounts.Any(a => AccountRules.ClassOf(a.Type) != AccountClass.Income))
+            throw new LedgerException("Choose an income account for every line.");
+        var services = lines.Where(l => l.ServiceId is not null).Select(l => l.ServiceId!.Value).Distinct().ToList();
+        if (await db.Services.CountAsync(s => services.Contains(s.Id)) != services.Count) throw new LedgerException("Choose services from the list.");
+    }
+
     private async Task FillAsync(SalesDocument document, SalesInput input, SalesTotals totals)
     {
         document.CustomerId = input.CustomerId;
@@ -247,14 +261,14 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.DueDate = input.DueDate;
         document.TermName = input.TermName.Trim();
         document.Message = input.Message.Trim();
-        document.ShowTime = input.ShowTime;
+        (document.ShowTime, document.EstimateId) = (input.ShowTime, input.EstimateId);
         document.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
         document.TaxPercentE4 = Money.ToE4(input.TaxPercent);
         (document.TaxCents, document.TotalCents) = (totals.TaxCents, totals.TotalCents);
         document.Lines.AddRange(input.Lines.Select((l, i) => new SalesLine
         {
             LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate),
-            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, IsFee = l.IsFee,
+            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, IsFee = l.IsFee, EstimateLine = l.EstimateLine,
         }));
     }
 

@@ -50,13 +50,17 @@ export function Projects() {
   )
 }
 
-export function ProjectForm({ project, customerId, onClose, onSaved }: { project?: Project; customerId?: number; onClose: () => void; onSaved?: (p: Project) => void }) {
+/** @param start Fills in a new project, and saves it in its own way. */
+export function ProjectForm({ project, start, onClose, onSaved }: {
+  project?: Project; onClose: () => void; onSaved?: (p: Project) => void
+  start?: { customerId: number; fee: number; rate: number | null; budget: number; create: (body: Schemas['ProjectInput']) => Promise<Schemas['ProjectDetails']> }
+}) {
   const client = useQueryClient()
   const customers = useQuery(customersQuery)
   const show = (n: number | null | undefined) => (n == null ? '' : String(n))
   const [form, setForm] = useState({
-    customerId: project?.customerId ?? customerId ?? 0, name: project?.name ?? '', billing: project?.billing ?? 'Hourly' as Billing, rate: show(project?.rate), fee: project?.fee == null ? '' : project.fee.toFixed(2),
-    included: show(project?.includedHours), budget: show(project?.budgetHours), notes: project?.notes ?? '', isActive: project?.isActive ?? true,
+    customerId: project?.customerId ?? start?.customerId ?? 0, name: project?.name ?? '', billing: project?.billing ?? (start ? 'Fixed' : 'Hourly') as Billing, rate: show(project?.rate ?? start?.rate), fee: (project?.fee ?? start?.fee)?.toFixed(2) ?? '',
+    included: show(project?.includedHours), budget: show(project?.budgetHours ?? (start?.budget || null)), notes: project?.notes ?? '', isActive: project?.isActive ?? true,
   })
   const save = useMutation({
     mutationFn: async () => {
@@ -65,6 +69,7 @@ export function ProjectForm({ project, customerId, onClose, onSaved }: { project
         customerId: form.customerId, name: form.name, billing: form.billing, rate: read(form.rate, 'rate'), fee: read(form.fee, 'fee', parseAmount), includedHours: read(form.included, 'number of included hours'),
         budgetHours: read(form.budget, 'hours budget'), notes: form.notes, isActive: form.isActive,
       }
+      if (start) return start.create(body)
       return unwrap(project ? api.PUT('/api/projects/{id}', { params: { path: { id: project.id } }, body }) : api.POST('/api/projects', { body }))
     },
     onSuccess: async (d) => { await client.invalidateQueries(); onClose(); onSaved?.(d.project) },
@@ -77,7 +82,7 @@ export function ProjectForm({ project, customerId, onClose, onSaved }: { project
         {customers.data?.length === 0 && <p className="text-sm">You need a customer first.  <Link className="font-medium underline" to="/customers" search={{ new: true }}>Add a customer</Link></p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Customer" hint={project?.inUse ? "Can't change once work is on the project." : undefined}>{(id) => (
-            <select id={id} className="input" required disabled={project?.inUse} value={form.customerId || ''} onChange={(e) => change({ customerId: Number(e.target.value) })}>
+            <select id={id} className="input" required disabled={project?.inUse || !!start} value={form.customerId || ''} onChange={(e) => change({ customerId: Number(e.target.value) })}>
               <option value="">Choose a customer</option>
               {(customers.data ?? []).filter((c) => c.isActive || c.id === form.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

@@ -10,7 +10,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-/// <summary>Draws an invoice or credit memo as a PDF.</summary>
+/// <summary>Draws the documents sent to customers as PDFs.  They all share one look.</summary>
 public static class SalesPdf
 {
     private static readonly Color Muted = Color.FromRgb(90, 100, 115);
@@ -37,13 +37,62 @@ public static class SalesPdf
         throw new LedgerException("That image can't be used on invoices.  Save it again as a regular PNG or JPEG and retry.");
     }
 
+    private sealed record Item(string Text, long QuantityE4, long RateE4, long Cents);
+    private sealed record Figure(string Label, long Cents, bool Strong = false);
+
     /// <param name="applied">Payments and credits so far.</param>
     /// <param name="time">Listed on their own page.  Leave empty for none.</param>
-    public static byte[] Create(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time)
+    public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time)
     {
         var invoice = sale.Transaction.Type == TransactionType.Invoice;
         var title = invoice ? "Invoice" : "Credit memo";
-        var document = new Document { Info = { Title = $"{title} {sale.Transaction.Number}", Author = company.Name } };
+        List<(string, string)> facts = [("Number", sale.Transaction.Number), ("Date", Date(sale.Transaction.Date))];
+        if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate))]);
+        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : "", invoice ? "Bill to" : "Credit to", sale.BillTo);
+        Items(section, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
+        List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents), new("Total", sale.TotalCents, applied == 0 && !invoice)];
+        if (applied != 0) figures.Add(new(invoice ? "Payments and credits" : "Used", -applied));
+        if (invoice || applied != 0) figures.Add(new(invoice ? "Balance due" : "Credit left", sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied, true));
+        Totals(section, figures);
+        Message(section, sale.Message);
+        if (time.Count > 0) TimePage(section, $"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}", time);
+        return Finish(document, section, company, $"{title} {sale.Transaction.Number}");
+    }
+
+    public static byte[] Estimate(CompanySettings company, Estimate estimate)
+    {
+        var (document, section) = Start(company, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
+        Items(section, estimate.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
+        Totals(section, [.. Tax(estimate.TaxName, estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents), new("Total", estimate.TotalCents, true)]);
+        Message(section, estimate.Message);
+        var sign = section.AddParagraph("To accept, sign and return this page, or reply to the email it came with.");
+        sign.Format.SpaceBefore = 24;
+        sign.Format.KeepWithNext = true;
+        sign.Format.Font.Color = Muted;
+        var lines = Columns(section, 3.4, 0.4, 1.6);
+        lines.Format.SpaceBefore = 26;
+        var row = lines.AddRow();
+        foreach (var (text, i) in new[] { ("Accepted by", 0), ("Date", 2) })
+        {
+            row.Cells[i].Borders.Bottom = new Border { Color = Muted, Width = 0.5 };
+            row.Cells[i].AddParagraph();
+        }
+        var labels = lines.AddRow();
+        row.KeepWith = 1;
+        labels.Format.SpaceBefore = 0;
+        labels.Format.Font.Color = Muted;
+        Cell(labels.Cells[0], "Accepted by", false);
+        Cell(labels.Cells[2], "Date", false);
+        return Finish(document, section, company, $"Estimate {estimate.Number}");
+    }
+
+    private static IEnumerable<Figure> Tax(string name, long percentE4, long tax, long total) =>
+        tax == 0 ? [] : [new("Subtotal", total - tax), new($"{name} ({Money.FromE4(percentE4):0.####}%)", tax)];
+
+    /// <summary>Starts a page with the company, the title, and who it's for.</summary>
+    private static (Document, Section) Start(CompanySettings company, string title, string number, IReadOnlyList<(string Label, string Value)> facts, string stampText, string toLabel, string to)
+    {
+        var document = new Document { Info = { Title = $"{title} {number}".Trim(), Author = company.Name } };
         var normal = document.Styles[StyleNames.Normal]!;
         normal.Font.Name = "Arial";
         normal.Font.Size = 9.5;
@@ -77,34 +126,30 @@ public static class SalesPdf
         heading.Format.Font.Size = 20;
         heading.Format.Font.Bold = true;
         heading.Format.SpaceAfter = 6;
-        void Fact(string label, string value)
+        foreach (var (label, value) in facts.Where(f => f.Value != ""))
         {
-            if (value == "") return;
             var p = row.Cells[1].AddParagraph();
             p.Format.Alignment = ParagraphAlignment.Right;
             p.AddFormattedText(label + "  ").Color = Muted;
             p.AddText(value);
         }
-        Fact("Number", sale.Transaction.Number);
-        Fact("Date", Date(sale.Transaction.Date));
-        if (invoice)
+        if (stampText != "")
         {
-            Fact("Terms", sale.TermName);
-            Fact("Due", Date(sale.DueDate));
-        }
-        if (sale.Transaction.IsVoid)
-        {
-            var stamp = row.Cells[1].AddParagraph("VOID");
+            var stamp = row.Cells[1].AddParagraph(stampText);
             stamp.Format.Alignment = ParagraphAlignment.Right;
             stamp.Format.Font = new Font { Size = 18, Bold = true, Color = Colors.Firebrick };
         }
 
-        var billTo = section.AddParagraph(invoice ? "Bill to" : "Credit to");
+        var billTo = section.AddParagraph(toLabel);
         billTo.Format.SpaceBefore = 16;
         billTo.Format.Font.Color = Muted;
-        Lines(section, sale.BillTo, null);
+        Lines(section, to, null);
         section.AddParagraph().Format.SpaceAfter = 4;
+        return (document, section);
+    }
 
+    private static void Items(Section section, IEnumerable<Item> items)
+    {
         var table = Columns(section, 3.9, 0.8, 1.1, 1.2);
         table.TopPadding = table.BottomPadding = 4;
         table.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
@@ -113,18 +158,21 @@ public static class SalesPdf
         header.Shading.Color = Shade;
         header.Format.Font.Bold = true;
         foreach (var (text, i) in new[] { "Description", "Quantity", "Rate", "Amount" }.Select((t, i) => (t, i))) Cell(header.Cells[i], text, i > 0);
-        foreach (var line in sale.Lines.OrderBy(l => l.LineNumber))
+        foreach (var line in items)
         {
             var r = table.AddRow();
-            Lines(r.Cells[0], line.Description == "" ? line.Service?.Name ?? "" : line.Description, null);
+            Lines(r.Cells[0], line.Text, null);
             Cell(r.Cells[1], Money.FromE4(line.QuantityE4).ToString("#,##0.####", CultureInfo.InvariantCulture), true);
             Cell(r.Cells[2], Rate(line.RateE4), true);
             Cell(r.Cells[3], Money.Format(line.Cents), true);
         }
+    }
 
+    private static void Totals(Section section, IEnumerable<Figure> figures)
+    {
         var totals = Columns(section, 4.2, 1.6, 1.2);
         totals.TopPadding = totals.BottomPadding = 3;
-        void Total(string label, long cents, bool strong = false)
+        foreach (var (label, cents, strong) in figures)
         {
             var r = totals.AddRow();
             r.KeepWith = strong ? 0 : 1;
@@ -133,51 +181,54 @@ public static class SalesPdf
             Cell(r.Cells[1], label, true);
             Cell(r.Cells[2], Money.Format(cents), true);
         }
-        if (sale.TaxCents != 0)
-        {
-            Total("Subtotal", sale.TotalCents - sale.TaxCents);
-            Total($"{sale.TaxName} ({Money.FromE4(sale.TaxPercentE4):0.####}%)", sale.TaxCents);
-        }
-        Total("Total", sale.TotalCents, applied == 0 && !invoice);
-        if (applied != 0) Total(invoice ? "Payments and credits" : "Used", -applied);
-        if (invoice || applied != 0) Total(invoice ? "Balance due" : "Credit left", sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied, strong: true);
+    }
 
-        if (sale.Message != "")
-        {
-            section.AddParagraph().Format.SpaceBefore = 10;
-            Lines(section, sale.Message, null);
-        }
+    private static void Message(Section section, string message)
+    {
+        if (message == "") return;
+        section.AddParagraph().Format.SpaceBefore = 10;
+        Lines(section, message, null);
+    }
 
-        if (time.Count > 0)
+    private static void TimePage(Section section, string title, IReadOnlyList<TimeEntry> time)
+    {
+        section.AddPageBreak();
+        var top = section.AddParagraph(title);
+        top.Format.Font.Size = 14;
+        top.Format.Font.Bold = true;
+        top.Format.SpaceAfter = 8;
+        var list = List(section, [1.1, 1.8, 3.2, 0.9], ["Date", "Project", "Work", "Hours"], rightFrom: 3);
+        foreach (var t in time)
         {
-            section.AddPageBreak();
-            var top2 = section.AddParagraph($"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}");
-            top2.Format.Font.Size = 14;
-            top2.Format.Font.Bold = true;
-            top2.Format.SpaceAfter = 8;
-            var list = Columns(section, 1.1, 1.8, 3.2, 0.9);
-            list.TopPadding = list.BottomPadding = 3;
-            list.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
-            var head = list.AddRow();
-            head.HeadingFormat = true;
-            head.Shading.Color = Shade;
-            head.Format.Font.Bold = true;
-            foreach (var (text, i) in new[] { "Date", "Project", "Work", "Hours" }.Select((t, i) => (t, i))) Cell(head.Cells[i], text, i == 3);
-            foreach (var t in time)
-            {
-                var r = list.AddRow();
-                Cell(r.Cells[0], t.Date.ToString("MMM d, yyyy", CultureInfo.GetCultureInfo("en-US")), false);
-                Cell(r.Cells[1], t.Project.Name, false);
-                Lines(r.Cells[2], string.Join("\n", new[] { t.Service?.Name ?? "", t.Notes }.Where(x => x != "")), null);
-                Cell(r.Cells[3], Hours.Format(t.BillMinutes), true);
-            }
-            var sum = list.AddRow();
-            sum.Format.Font.Bold = true;
-            Cell(sum.Cells[2], "Total", true);
-            Cell(sum.Cells[3], Hours.Format(time.Sum(t => t.BillMinutes)), true);
+            var r = list.AddRow();
+            Cell(r.Cells[0], Short(t.Date), false);
+            Cell(r.Cells[1], t.Project.Name, false);
+            Lines(r.Cells[2], string.Join("\n", new[] { t.Service?.Name ?? "", t.Notes }.Where(x => x != "")), null);
+            Cell(r.Cells[3], Hours.Format(t.BillMinutes), true);
         }
+        var sum = list.AddRow();
+        sum.Format.Font.Bold = true;
+        Cell(sum.Cells[2], "Total", true);
+        Cell(sum.Cells[3], Hours.Format(time.Sum(t => t.BillMinutes)), true);
+    }
 
-        var footer = section.Footers.Primary.AddParagraph($"{company.Name}  ·  {title} {sale.Transaction.Number}  ·  Page ");
+    /// <summary>A plain ruled list with a shaded heading that repeats on every page.</summary>
+    private static Table List(Section section, double[] inches, string[] headings, int rightFrom)
+    {
+        var list = Columns(section, inches);
+        list.TopPadding = list.BottomPadding = 3;
+        list.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
+        var head = list.AddRow();
+        head.HeadingFormat = true;
+        head.Shading.Color = Shade;
+        head.Format.Font.Bold = true;
+        for (var i = 0; i < headings.Length; i++) Cell(head.Cells[i], headings[i], i >= rightFrom);
+        return list;
+    }
+
+    private static byte[] Finish(Document document, Section section, CompanySettings company, string name)
+    {
+        var footer = section.Footers.Primary.AddParagraph($"{company.Name}  ·  {name}  ·  Page ");
         footer.AddPageField();
         footer.AddText(" of ");
         footer.AddNumPagesField();
@@ -220,5 +271,6 @@ public static class SalesPdf
     }
 
     private static string Date(DateOnly date) => date.ToString("MMMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
+    private static string Short(DateOnly date) => date.ToString("MMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
     private static string Rate(long e4) => (e4 < 0 ? "-$" : "$") + Math.Abs(Money.FromE4(e4)).ToString("#,##0.00##", CultureInfo.InvariantCulture);
 }

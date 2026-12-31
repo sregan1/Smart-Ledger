@@ -612,12 +612,18 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("DocumentVersion")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Error")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("EstimateId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -631,7 +637,7 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("TransactionId")
+                    b.Property<int?>("TransactionId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("User")
@@ -640,14 +646,21 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("EstimateId");
+
                     b.HasIndex("TransactionId");
 
-                    b.ToTable("Emails");
+                    b.ToTable("Emails", t =>
+                        {
+                            t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) = 1");
+                        });
                 });
 
             modelBuilder.Entity("SmartLedger.Data.EmailTemplate", b =>
                 {
-                    b.Property<string>("Type")
+                    b.Property<string>("Kind")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Body")
@@ -658,7 +671,7 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Type");
+                    b.HasKey("Kind");
 
                     b.ToTable("EmailTemplates");
                 });
@@ -717,6 +730,120 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("EntryTemplateId");
 
                     b.ToTable("EntryTemplateLine");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Estimate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("AnsweredOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BillTo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("TaxCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TaxName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("TaxPercentE4")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TotalCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("Estimates");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.EstimateLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EstimateId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("QuantityE4")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("RateE4")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Taxable")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("EstimateId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("EstimateLine");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Expense", b =>
@@ -1064,6 +1191,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("EstimateId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1095,6 +1225,8 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("EstimateId");
+
                     b.ToTable("Sales");
                 });
 
@@ -1115,6 +1247,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("EstimateLine")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsFee")
@@ -1571,11 +1706,24 @@ namespace SmartLedger.Data.Migrations.Ledger
 
             modelBuilder.Entity("SmartLedger.Data.EmailRecord", b =>
                 {
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Estimate", "Estimate")
+                        .WithMany()
+                        .HasForeignKey("EstimateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
                         .WithMany()
                         .HasForeignKey("TransactionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Estimate");
 
                     b.Navigation("Transaction");
                 });
@@ -1595,6 +1743,48 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Estimate", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.EstimateLine", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Estimate", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("EstimateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Expense", b =>
@@ -1740,6 +1930,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Estimate", "Estimate")
+                        .WithMany()
+                        .HasForeignKey("EstimateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
                         .WithOne()
                         .HasForeignKey("SmartLedger.Data.SalesDocument", "Id")
@@ -1747,6 +1942,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Customer");
+
+                    b.Navigation("Estimate");
 
                     b.Navigation("Transaction");
                 });
@@ -1882,6 +2079,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                 });
 
             modelBuilder.Entity("SmartLedger.Data.EntryTemplate", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Estimate", b =>
                 {
                     b.Navigation("Lines");
                 });

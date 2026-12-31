@@ -43,6 +43,7 @@ export function EmailSettings() {
         </section>
         <Wording kind="invoice" title="Invoice wording" />
         <Wording kind="credit-memo" title="Credit memo wording" />
+        <Wording kind="estimate" title="Estimate wording" />
       </>}
     </>
   )
@@ -128,6 +129,7 @@ function Smtp({ setup, name, email }: { setup: Setup; name: string; email: strin
 const templates = {
   invoice: { get: () => unwrap(api.GET('/api/email/templates/invoice')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/invoice', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/invoice')) },
   'credit-memo': { get: () => unwrap(api.GET('/api/email/templates/credit-memo')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/credit-memo', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/credit-memo')) },
+  estimate: { get: () => unwrap(api.GET('/api/email/templates/estimate')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/estimate', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/estimate')) },
 }
 
 function Wording({ kind, title }: { kind: keyof typeof templates; title: string }) {

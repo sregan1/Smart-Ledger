@@ -107,9 +107,9 @@ public class EmailTests
     {
         var filled = EmailTemplates.Fill(new("{Number}", "Dear {CustomerName}, {Total}"), new Dictionary<string, string> { ["Number"] = "1001", ["CustomerName"] = "{Total} Inc", ["Total"] = "$5.00" });
         Assert.Equal(new("1001", "Dear {Total} Inc, $5.00"), filled);
-        Assert.Contains("{Custmer}", Assert.Throws<LedgerException>(() => EmailTemplates.Check(new("Hi", "Dear {Custmer}"))).Message);
-        EmailTemplates.Check(EmailTemplates.Default(TransactionType.Invoice));
-        EmailTemplates.Check(EmailTemplates.Default(TransactionType.CreditMemo));
+        Assert.Contains("{Custmer}", Assert.Throws<LedgerException>(() => EmailTemplates.Check(new("Hi", "Dear {Custmer}"), EmailKind.Invoice)).Message);
+        foreach (var kind in Enum.GetValues<EmailKind>()) EmailTemplates.Check(EmailTemplates.Default(kind), kind);
+        Assert.Throws<LedgerException>(() => EmailTemplates.Check(new("Hi", "Due {DueDate}"), EmailKind.Estimate));
     }
 
     [Theory]

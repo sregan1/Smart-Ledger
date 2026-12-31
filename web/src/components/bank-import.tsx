@@ -31,7 +31,7 @@ export function BankImport({ account, onClose, onDone }: { account: BankAccount;
           <SuccessNote>{r.adding === 1 ? 'One line is' : `${r.adding} lines are`} ready to review.{r.skipping > 0 && `  Skipped ${r.skipping} you didn't need.`}</SuccessNote>
           <div className="flex justify-end"><Button variant="primary" onClick={onClose}>Review them</Button></div>
         </> : <>
-          <p>On your bank's website, look for <b>Download</b> or <b>Export</b>, and choose QFX (Quicken), OFX, or CSV.  Make sure it's for <b>{account.name}</b>.</p>
+          <p>On your bank's website, look for <b>Download</b> or <b>Export</b>, and choose QFX (Quicken), QBO (QuickBooks), OFX, or CSV.  Make sure it's for <b>{account.name}</b>.</p>
           <input type="file" accept=".csv,.ofx,.qfx,.qbo,.txt" aria-label="Choose a bank file" onChange={async (e) => {
             const chosen = e.target.files?.[0]
             e.target.value = ''

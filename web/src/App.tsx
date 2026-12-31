@@ -10,6 +10,7 @@ import { Bank, BankRules } from './pages/bank'
 import { Customers } from './pages/customers'
 import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
+import { EstimateList, EstimateView } from './pages/estimates'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { ProjectView, Projects } from './pages/projects'
@@ -58,6 +59,10 @@ const router = createRouter({
     page('/credit-memos/new', () => <SaleEditor key="CreditMemo" kind="CreditMemo" />),
     byId('/credit-memos/$id', (id) => <SaleView kind="CreditMemo" id={id} />),
     byId('/credit-memos/$id/edit', (id) => <SaleEditor kind="CreditMemo" id={id} />),
+    page('/estimates', EstimateList),
+    page('/estimates/new', () => <SaleEditor key="Estimate" kind="Estimate" />),
+    byId('/estimates/$id', (id) => <EstimateView id={id} />),
+    byId('/estimates/$id/edit', (id) => <SaleEditor kind="Estimate" id={id} />),
     page('/payments', Payments),
     page('/payments/new', () => <PaymentEditor />),
     byId('/invoices/$id/pay', (id) => <PaymentEditor invoice={id} />),

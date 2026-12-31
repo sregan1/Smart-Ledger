@@ -67,6 +67,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       </header>
       <ErrorNote error={sent.error} />
       {sentTo && <SuccessNote>Emailed to {sentTo}.</SuccessNote>}
+      {s.estimateId && <p className="text-sm">From <Link className="underline underline-offset-2" to="/estimates/$id" params={{ id: String(s.estimateId) }}>estimate {s.estimateNumber}</Link></p>}
       {isVoid && <p className="card text-sm">This {k.name} is void.  It stays on file but no longer counts.</p>}
       {!isVoid && s.balance > 0 && usable.length > 0 && (
         <SuccessNote>
@@ -130,6 +131,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
       {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>
         {s.lines.some((l) => l.isFee || l.timeIds.length + l.costIds.length > 0) && <p>The time, costs, and fees on it go back to Unbilled work, so you can bill them again.</p>}
+        {s.estimateId && <p>The part of estimate {s.estimateNumber} it billed can be invoiced again.</p>}
         {s.applied.length > 0 && <p className="font-medium">{invoice
           ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
           : 'The invoices this credit was used on will go back to being owed.'}</p>}

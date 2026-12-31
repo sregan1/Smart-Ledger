@@ -202,6 +202,16 @@ public partial class ReportService(LedgerDb db)
         var agreed = await db.Projects.Select(p => new { p.Id, p.FeeCents }).ToDictionaryAsync(p => p.Id, p => p.FeeCents);
         foreach (var (project, cents) in await BillingService.FeesBilledAsync(db)) if (cents > (agreed[project] ?? 0)) feesOver++;
         add("Billed work is on a live invoice", badWork + feesOver == 0, "Every billed hour and cost points to one invoice line, and no fee is over its total.", $"{badWork} time entries or costs, and {feesOver} fees, don't agree with their invoices.");
+        var estimated = await db.Estimates.AsNoTracking().Include(e => e.Lines).Include(e => e.Project).ToListAsync();
+        var badEstimates = 0;
+        var fromEstimates = (await db.Sales.Where(s => s.EstimateId != null && !s.Transaction.IsVoid).SelectMany(s => s.Lines.Where(l => l.EstimateLine != null), (s, l) => new { Id = s.EstimateId!.Value, s.CustomerId, Line = l.EstimateLine!.Value, l.Cents }).ToListAsync()).ToLookup(l => l.Id);
+        foreach (var e in estimated)
+        {
+            var byLine = fromEstimates[e.Id].GroupBy(l => l.Line).ToDictionary(g => g.Key, g => g.Sum(l => l.Cents));
+            if (e.Lines.Sum(l => l.Cents) + e.TaxCents != e.TotalCents || fromEstimates[e.Id].Any(l => l.CustomerId != e.CustomerId) || (e.ProjectId is not null && byLine.Count > 0)
+                || byLine.Any(b => e.Lines.SingleOrDefault(l => l.LineNumber == b.Key) is not { } line || b.Value * Math.Sign(line.Cents) < 0 || Math.Abs(b.Value) > Math.Abs(line.Cents))) badEstimates++;
+        }
+        add("Estimates aren't billed twice", badEstimates == 0, "No estimate has been invoiced for more than it says.", $"{badEstimates} estimates don't agree with their invoices.");
         var refunded = applications.Where(a => a.RefundId is not null).GroupBy(a => a.RefundId!.Value).ToDictionary(g => g.Key, g => g.Sum(a => a.Cents));
         var badRefunds = (await db.Refunds.AsNoTracking().Select(r => new { r.Id, r.Cents, r.Transaction.IsVoid, Paid = r.Transaction.Lines.Where(l => l.AccountId == r.AccountId).Sum(l => l.Cents), Receivable = r.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents) }).ToListAsync())
             .Count(r => r.Paid != -r.Cents || r.Receivable != r.Cents || refunded.GetValueOrDefault(r.Id) != (r.IsVoid ? 0 : r.Cents)) + await db.Transactions.CountAsync(t => t.Type == TransactionType.Refund && !db.Refunds.Any(r => r.Id == t.Id));

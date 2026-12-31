@@ -33,6 +33,9 @@
 31. **Fixed fees** can't be billed past their total.  A stage that would leave or exceed the fee by two cents or less is rounding, and bills exactly what's left.
 32. **Retainers:** extra hours in a month are the month's billable time beyond the included hours, less any extra already billed.
 33. **Billable costs** stay in their expense category.  What's billed goes to Reimbursed Expense Income, so profit changes only by the markup.
+34. **Estimates never touch the ledger.**  Only the invoices made from one do.
+35. **An estimate can't be billed past its own amounts.**  This is checked line by line, in the transaction that saves the invoice.  Lines added to the invoice for extra work don't count against it.
+36. **Stages add up to the estimate, to the cent.**  Each stage is split across the lines in proportion to what's left on each, and the last stage takes exactly what remains.  Sales tax is rounded on each invoice, so the last invoice's tax may differ by a cent or two to match the estimate.
 
 ## Practice company
 

@@ -29,7 +29,7 @@ public class EmailSettings
 /// <summary>Your own wording.  Without a row, the standard wording is used.</summary>
 public class EmailTemplate
 {
-    public TransactionType Type { get; set; }
+    public EmailKind Kind { get; set; }
     public string Subject { get; set; } = "";
     public string Body { get; set; } = "";
 }
@@ -41,8 +41,14 @@ public enum EmailStatus { Sending, Sent, Failed, Unclear }
 public class EmailRecord
 {
     public int Id { get; set; }
-    public int TransactionId { get; set; }
-    public LedgerTransaction Transaction { get; set; } = null!;
+    /// <summary>The invoice or credit memo it was about.  Exactly one of this, the estimate, and the customer is set.</summary>
+    public int? TransactionId { get; set; }
+    public LedgerTransaction? Transaction { get; set; }
+    public int? EstimateId { get; set; }
+    public Estimate? Estimate { get; set; }
+    /// <summary>For a statement, which covers everything for the customer.</summary>
+    public int? CustomerId { get; set; }
+    public Customer? Customer { get; set; }
     /// <summary>Which version of the document was attached.</summary>
     public int DocumentVersion { get; set; }
     public DateTime At { get; set; }

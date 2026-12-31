@@ -14,6 +14,7 @@ export const glossary: Term[] = [
   { term: 'Credit memo', plain: 'A document that lowers what a customer owes', detail: 'Use one after overcharging or cancelling work.  It is the opposite of an invoice.' },
   { term: 'Debit and credit', plain: 'The two sides of every entry', detail: 'They are not "good" and "bad."  A debit makes assets and expenses go up.  A credit makes income, debts, and the owners\' share go up.  The two sides of an entry are always equal.' },
   { term: 'Equity', plain: "The owners' share", detail: 'What would be left if you sold everything the business has and paid everything it owes.' },
+  { term: 'Estimate', plain: 'A price you offer before the work starts', detail: 'It isn\'t a bill, so it never changes your books.  Once the customer accepts, turn it into an invoice or a project.' },
   { term: 'Expense', plain: 'Money spent running the business', detail: 'Software, rent, travel, and wages.' },
   { term: 'General ledger', plain: 'Every entry in every account', detail: 'The full record that all other reports are added up from.' },
   { term: 'Income', plain: 'Money earned', detail: 'For a consulting business, mostly fees for your work.' },

@@ -14,7 +14,7 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 - Invoices and credit memos with your logo, PDFs, optional sales tax, and cash or accrual figures
 - Customer payments, partial payments, credit, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
-- Bank and card imports from CSV, OFX, and QFX, with matching, duplicate detection, and rules
+- Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
 - Reconciling against bank statements
 - A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist

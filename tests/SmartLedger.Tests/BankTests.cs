@@ -7,6 +7,21 @@ namespace SmartLedger.Tests;
 
 public class BankFileTests
 {
+    [Fact]
+    public void A_quickbooks_web_connect_file_reads_like_any_other_bank_file()
+    {
+        // QBO is OFX with a few extra tags that name the bank to QuickBooks.
+        const string text = "OFXHEADER:100\r\nDATA:OFXSGML\r\nVERSION:102\r\nSECURITY:NONE\r\nENCODING:USASCII\r\nCHARSET:1252\r\nCOMPRESSION:NONE\r\nOLDFILEUID:NONE\r\nNEWFILEUID:NONE\r\n\r\n"
+            + "<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0<SEVERITY>INFO</STATUS><DTSERVER>20270131120000<LANGUAGE>ENG<INTU.BID>3000<INTU.USERID>acme</SONRS></SIGNONMSGSRSV1>"
+            + "<CREDITCARDMSGSRSV1><CCSTMTTRNRS><TRNUID>0<CCSTMTRS><CURDEF>USD<CCACCTFROM><ACCTID>4111000022223333</CCACCTFROM><BANKTRANLIST><DTSTART>20270101<DTEND>20270131"
+            + "<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20270105120000[-5:EST]<TRNAMT>-54.10<FITID>A1<NAME>OFFICE STORE &amp; CO</STMTTRN>"
+            + "<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20270120<TRNAMT>1200.00<FITID>A2<NAME>PAYMENT THANK YOU</STMTTRN></BANKTRANLIST><LEDGERBAL><BALAMT>-310.55<DTASOF>20270131</LEDGERBAL></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>";
+        Assert.True(BankFiles.IsOfx(text));
+        var file = BankFiles.ReadOfx(text);
+        Assert.Equal([(new DateOnly(2027, 1, 5), -5410L, "OFFICE STORE & CO", "A1"), (new(2027, 1, 20), 120000, "PAYMENT THANK YOU", "A2")], file.Lines.Select(l => (l.Date, l.Cents, l.Description, l.BankId)));
+        Assert.Equal((0, "3333", -31055L), (file.Problems.Count, file.AccountEnding, file.BalanceCents!.Value));
+    }
+
     internal const string OldOfx = """
         OFXHEADER:100
         DATA:OFXSGML

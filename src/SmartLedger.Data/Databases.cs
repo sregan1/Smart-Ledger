@@ -54,6 +54,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+    public DbSet<Estimate> Estimates => Set<Estimate>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
@@ -116,6 +117,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.Property(s => s.Id).ValueGeneratedNever();
             e.HasOne(s => s.Transaction).WithOne().HasForeignKey<SalesDocument>(s => s.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(s => s.Estimate).WithMany().HasForeignKey(s => s.EstimateId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<SalesLine>(e =>
@@ -271,11 +273,29 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         });
         model.Entity<EmailTemplate>(e =>
         {
-            e.HasKey(t => t.Type);
-            e.Property(t => t.Type).HasConversion<string>();
+            e.HasKey(t => t.Kind);
+            e.Property(t => t.Kind).HasConversion<string>();
+        });
+        model.Entity<Estimate>(e =>
+        {
+            e.Property(x => x.Answer).HasConversion<string>();
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.HasIndex(x => x.Number).IsUnique();
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            // Deleting an unused project hands the estimate back, so it can be billed here again.
+            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.EstimateId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<EstimateLine>(e =>
+        {
+            e.HasOne(l => l.Service).WithMany().HasForeignKey(l => l.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<EmailRecord>(e =>
         {
+            e.HasOne(r => r.Estimate).WithMany().HasForeignKey(r => r.EstimateId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) = 1"));
             e.Property(r => r.Status).HasConversion<string>();
             e.HasOne(r => r.Transaction).WithMany().HasForeignKey(r => r.TransactionId).OnDelete(DeleteBehavior.Restrict);
         });

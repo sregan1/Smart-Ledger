@@ -53,6 +53,7 @@ public static class Api
         api.MapProjects();
         api.MapTime();
         api.MapBilling();
+        api.MapEstimates();
         PracticeSite.Map(api);
         api.MapEmail();
     }

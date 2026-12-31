@@ -32,7 +32,7 @@ public static partial class BankFiles
     [GeneratedRegex(@"<STMTTRN>(.*?)(?=</STMTTRN>|<STMTTRN>|</BANKTRANLIST>|</OFX>|\z)", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex Transactions();
 
-    /// <summary>Covers both OFX and QFX, in the old style without closing tags and the newer XML style.</summary>
+    /// <summary>Covers OFX, QFX (Quicken), and QBO (QuickBooks), in the old style without closing tags and the newer XML style.</summary>
     public static BankFile ReadOfx(string text)
     {
         var accounts = Values(text, "ACCTID").Distinct().ToList();
@@ -82,7 +82,7 @@ public static partial class BankFiles
         if (all.Count == 0) throw new LedgerException("That file is empty.");
         var header = all.Take(20).ToList().FindIndex(r => r.Any(c => c.Contains("date", StringComparison.OrdinalIgnoreCase)) && r.Length > 1 && !r.Any(c => ReadDate(c) is not null));
         if (header >= 0) return new(all[header], true, [.. all.Skip(header + 1).Select((r, i) => (header + i + 2, r))]);
-        if (!all[0].Any(c => ReadDate(c) is not null)) throw new LedgerException("No dates were found in that file.  Choose a CSV, OFX, or QFX file downloaded from your bank.");
+        if (!all[0].Any(c => ReadDate(c) is not null)) throw new LedgerException("No dates were found in that file.  Choose a QFX, QBO, OFX, or CSV file downloaded from your bank.");
         return new([.. Enumerable.Range(1, all.Max(r => r.Length)).Select(n => $"Column {n}")], false, [.. all.Select((r, i) => (i + 1, r))]);
     }
 

@@ -1,21 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { api, unwrap, type Schemas } from '../api/client'
+import type { Schemas } from '../api/client'
 import { formatDateTime } from '../format'
-import { emailsQuery, saleKinds, type SaleKind } from '../sales'
+import { docKinds, emailCalls, emailsQuery, type DocKind } from '../sales'
 import { Button, Dialog, ErrorNote, Field, Loading } from './ui'
 
-const path = (id: number) => ({ params: { path: { id } } })
-
 /** Shows the message before it goes, so nothing is ever sent unseen. */
-export function EmailDialog({ kind, id, onClose, onSent }: { kind: SaleKind; id: number; onClose: () => void; onSent: (to: string) => void }) {
+export function EmailDialog({ kind, id, onClose, onSent }: { kind: DocKind; id: number; onClose: () => void; onSent: (to: string) => void }) {
   const draft = useQuery({
     queryKey: ['email-draft', kind, id], gcTime: 0, staleTime: Infinity,
-    queryFn: () => unwrap(kind === 'Invoice' ? api.GET('/api/invoices/{id}/email', path(id)) : api.GET('/api/credit-memos/{id}/email', path(id))),
+    queryFn: () => emailCalls[kind].draft(id),
   })
   return (
-    <Dialog title={`Email ${saleKinds[kind].name}`} wide onClose={onClose}>
+    <Dialog title={`Email ${docKinds[kind].name}`} wide onClose={onClose}>
       <ErrorNote error={draft.error} />
       {draft.isPending && <Loading />}
       {draft.data && (draft.data.ready
@@ -29,11 +27,11 @@ export function EmailDialog({ kind, id, onClose, onSent }: { kind: SaleKind; id:
   )
 }
 
-function Compose({ kind, id, draft, onClose, onSent }: { kind: SaleKind; id: number; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
+function Compose({ kind, id, draft, onClose, onSent }: { kind: DocKind; id: number; draft: Schemas['EmailDraft']; onClose: () => void; onSent: (to: string) => void }) {
   const client = useQueryClient()
   const [form, setForm] = useState({ to: draft.to, cc: '', subject: draft.subject, body: draft.body })
   const send = useMutation({
-    mutationFn: () => unwrap(kind === 'Invoice' ? api.POST('/api/invoices/{id}/email', { ...path(id), body: form }) : api.POST('/api/credit-memos/{id}/email', { ...path(id), body: form })),
+    mutationFn: () => emailCalls[kind].send(id, form),
     onSuccess: () => onSent(form.to),
     // A failed try is recorded too, so refresh either way.
     onSettled: () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'email-draft' }),
@@ -56,7 +54,7 @@ function Compose({ kind, id, draft, onClose, onSent }: { kind: SaleKind; id: num
 
 const outcome: Record<Schemas['EmailStatus'], string> = { Sending: 'Sending', Sent: 'Sent', Failed: 'Not sent', Unclear: 'May not have been sent' }
 
-export function EmailHistory({ kind, id }: { kind: SaleKind; id: number }) {
+export function EmailHistory({ kind, id }: { kind: DocKind; id: number }) {
   const emails = useQuery(emailsQuery(kind, id))
   if (!emails.data?.length) return <ErrorNote error={emails.error} />
   return (

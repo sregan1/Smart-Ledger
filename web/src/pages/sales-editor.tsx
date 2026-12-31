@@ -12,30 +12,30 @@ import { addDays, formatMoney, parseNumber, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
 import { accountsQuery, companyQuery, customersQuery, servicesQuery, termsQuery } from '../queries'
-import { saleCalls, saleKinds, saleQuery, type Sale, type SaleKind, type SalesInput } from '../sales'
+import { docCalls, docKinds, saleCalls, type DocKind, type Editable, type SalesInput } from '../sales'
 
 type Customer = Schemas['CustomerInfo']
 
 /** Lines worked out somewhere else, to be checked here before saving. */
-export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean }
+export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null }
 
 /** Loads everything the form starts from, so it never opens half filled in. */
-export function SaleEditor({ kind, id, start, onBack }: { kind: SaleKind; id?: number; start?: SaleStart; onBack?: () => void }) {
+export function SaleEditor({ kind, id, start, onBack }: { kind: DocKind; id?: number; start?: SaleStart; onBack?: () => void }) {
   const customers = useQuery(customersQuery)
   const company = useQuery(companyQuery)
   const accounts = useQuery(accountsQuery)
   const services = useQuery(servicesQuery)
   const terms = useQuery(termsQuery)
   const projects = useQuery(projectsQuery)
-  const sale = useQuery({ ...saleQuery(kind, id ?? 0), enabled: id !== undefined })
+  const sale = useQuery({ queryKey: ['editing', kind, id], queryFn: () => docCalls[kind].get(id!), enabled: id !== undefined })
   const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? projects.error ?? sale.error
   if (error) return <ErrorNote error={error} />
   if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || !projects.data || (id !== undefined && !sale.data)) return <Loading />
   return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} start={start} onBack={onBack} />
 }
 
-interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; isFee: boolean; timeIds: number[]; costIds: number[] }
-const noWork = { projectId: 0, isFee: false, timeIds: [] as number[], costIds: [] as number[] }
+interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; isFee: boolean; timeIds: number[]; costIds: number[]; estimateLine: number | null }
+const noWork = { projectId: 0, isFee: false, timeIds: [] as number[], costIds: [] as number[], estimateLine: null as number | null }
 let lineKey = 0
 
 /** Name and address for the invoice, without repeating the name if the address already starts with it. */
@@ -46,15 +46,16 @@ function billToFor(c: Customer) {
 }
 
 function Form({ kind, sale, customers, company, accounts, services, terms, projects, start, onBack }: {
-  kind: SaleKind; sale?: Sale; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
+  kind: DocKind; sale?: Editable; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
   services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]; start?: SaleStart; onBack?: () => void
 }) {
-  const k = saleKinds[kind]
+  const k = docKinds[kind]
   const invoice = kind === 'Invoice'
+  const estimate = kind === 'Estimate'
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
-  const next = useQuery({ queryKey: ['next-number', kind], queryFn: () => saleCalls[kind].next(), enabled: !sale })
+  const next = useQuery({ queryKey: ['next-number', kind], queryFn: () => docCalls[kind].next(), enabled: !sale })
 
   const unbilled = useQuery({ queryKey: ['unbilled'], queryFn: () => unwrap(api.GET('/api/unbilled')), enabled: invoice && !sale && !start })
 
@@ -65,11 +66,12 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
     ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
-    : { customerId: starter?.id ?? 0, number: '', date: today(), dueDate: addDays(today(), terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(company.salesTaxPercent) })
+    : { customerId: starter?.id ?? 0, number: '', date: today(), dueDate: addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(start?.taxPercent ?? company.salesTaxPercent) })
   const [lines, setLines] = useState<Line[]>(() => sale ?? start
-    ? (sale ?? start)!.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0, isFee: l.isFee, timeIds: l.timeIds ?? [], costIds: l.costIds ?? [] }))
+    ? (sale ?? start)!.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0, isFee: l.isFee, timeIds: l.timeIds ?? [], costIds: l.costIds ?? [], estimateLine: l.estimateLine ?? null }))
     : [blank()])
   const [showTime, setShowTime] = useState(sale?.showTime ?? start?.showTime ?? false)
+  const [estimateId, setEstimateId] = useState(sale?.estimateId ?? start?.estimateId ?? null)
   const [version] = useState(sale?.version ?? 0)
   const [showTax, setShowTax] = useState(form.tax !== '0' || lines.some((l) => l.taxable))
   const dirty = useRef(!!start)
@@ -80,30 +82,34 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const amounts = used.map((l) => ({ quantity: parseNumber(l.quantity), rate: parseNumber(l.rate), taxable: showTax && l.taxable }))
   const taxPercent = showTax ? parseNumber(form.tax) : 0
   const readable = !Number.isNaN(taxPercent) && amounts.every((a) => !Number.isNaN(a.quantity) && !Number.isNaN(a.rate))
+  // Tax may have been set to make several invoices add up to an estimate.  That holds until an amount changes.
+  const taxedOn = JSON.stringify([amounts, taxPercent])
+  const [firstTaxedOn] = useState(taxedOn)
+  const tax = taxedOn === firstTaxedOn ? start?.tax ?? sale?.tax ?? null : null
   // The server does the arithmetic, so what you see is exactly what will be saved.
   const totals = useQuery({
-    queryKey: ['sales-totals', amounts, taxPercent], enabled: readable && used.length > 0, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000,
-    queryFn: () => unwrap(api.POST('/api/sales/totals', { body: { lines: amounts, taxPercent } })),
+    queryKey: ['sales-totals', amounts, taxPercent, tax], enabled: readable && used.length > 0, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000,
+    queryFn: () => unwrap(api.POST('/api/sales/totals', { body: { lines: amounts, taxPercent, tax } })),
   })
   const shown = readable && used.length > 0 ? totals.data : undefined
   const amountOf = (key: number) => { const at = used.findIndex((l) => l.key === key); return at < 0 || shown?.amounts.length !== used.length ? '' : formatMoney(shown.amounts[at]) }
 
   const body = (overrideReason: string | null): SalesInput => ({
-    ...form, taxPercent, version, overrideReason, showTime: showTime && lines.some((l) => l.timeIds.length > 0), dueDate: invoice ? form.dueDate : form.date, termName: invoice ? form.termName : '',
-    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, isFee: l.isFee, timeIds: l.timeIds, costIds: l.costIds, ...amounts[i] })),
+    ...form, tax, taxPercent, version, overrideReason, estimateId, showTime: showTime && lines.some((l) => l.timeIds.length > 0), dueDate: invoice || estimate ? form.dueDate : form.date, termName: invoice ? form.termName : '',
+    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, isFee: l.isFee, timeIds: l.timeIds, costIds: l.costIds, estimateLine: l.estimateLine, ...amounts[i] })),
   })
   const check = () => {
     if (!form.customerId) throw new Error('Choose a customer.')
     if (used.length === 0) throw new Error('Add at least one line, with a description and a rate.')
     if (!readable) throw new Error('A quantity, rate, or tax rate is blank or isn\'t a number.  Use digits, such as 1.5 or 185.00.')
   }
-  const preview = useMutation({ mutationFn: async () => { check(); return saleCalls[kind].preview(body(null)) } })
+  const preview = useMutation({ mutationFn: async () => { check(); return saleCalls[kind as 'Invoice' | 'CreditMemo'].preview(body(null)) } })
   const save = useMutation({
     mutationFn: async () => {
       check()
-      let saved: Sale | undefined
+      let saved: Editable | undefined
       await closed.run(
-        async (reason) => { saved = sale ? await saleCalls[kind].update(sale.id, body(reason)) : await saleCalls[kind].create(body(reason)) },
+        async (reason) => { saved = sale ? await docCalls[kind].update(sale.id, body(reason)) : await docCalls[kind].create(body(reason)) },
         () => {
           dirty.current = false
           void client.invalidateQueries()
@@ -121,10 +127,11 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const pickCustomer = (id: number) => {
     const c = customers.find((x) => x.id === id)
+    setEstimateId(null)
     if (!c) { change({ customerId: 0 }); setLines(lines.map((l) => ({ ...l, ...noWork }))); return }
     const termName = c.termName ?? ''
     setLines(lines.map((l) => ({ ...l, ...noWork })))
-    change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName ? dueFrom(form.date, termName) : form.dueDate })
+    change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName && !estimate ? dueFrom(form.date, termName) : form.dueDate })
   }
   const pickService = (key: number, id: number) => {
     const s = services.find((x) => x.id === id)
@@ -141,8 +148,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   return (
     <>
-      <PageHeader title={sale ? `Edit ${k.name} ${sale.number}` : `New ${k.name}`} help={invoice ? pageHelp.invoices : pageHelp.creditMemos}
-        plain={invoice ? 'Who to bill, and for what.' : 'Who gets the credit, and why.'} />
+      <PageHeader title={sale ? `Edit ${k.name} ${sale.number}` : `New ${k.name}`} help={estimate ? pageHelp.estimates : invoice ? pageHelp.invoices : pageHelp.creditMemos}
+        plain={estimate ? 'What you\'re offering, and for how much.' : invoice ? 'Who to bill, and for what.' : 'Who gets the credit, and why.'} />
       {customers.length === 0 && <p className="card text-sm">You need a customer first.  <Link className="font-medium underline" to="/customers" search={{ new: true }}>Add a customer</Link></p>}
       {waiting && waiting.total > 0 && <SuccessNote>{waiting.customerName} has {formatMoney(waiting.total)} of work waiting to be billed.{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: waiting.customerId }}>Bill it instead</Link></SuccessNote>}
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
@@ -159,7 +166,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
             {(id) => <input id={id} className="input" maxLength={40} required={!!sale} placeholder={next.data?.number} value={form.number} onChange={(e) => change({ number: e.target.value })} />}
           </Field>
           <Field label={invoice ? 'Invoice date' : 'Date'}>
-            {(id) => <input id={id} className="input" type="date" required value={form.date} onChange={(e) => change({ date: e.target.value, dueDate: dueFrom(e.target.value, form.termName) })} />}
+            {(id) => <input id={id} className="input" type="date" required value={form.date} onChange={(e) => change({ date: e.target.value, dueDate: estimate ? (e.target.value ? addDays(e.target.value, 30) : form.dueDate) : dueFrom(e.target.value, form.termName) })} />}
           </Field>
           {invoice && <div className="grid grid-cols-2 gap-3">
             <Field label="Payment terms">
@@ -173,16 +180,17 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
             </Field>
             <Field label="Due date">{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value, termName: '' })} />}</Field>
           </div>}
+          {estimate && <Field label="Good through" hint="The last day you'll honor this price.">{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value })} />}</Field>}
           <div className="sm:col-span-2">
-            <Field label={invoice ? 'Bill to' : 'Credit to'} hint="Filled in from the customer.  Changes here affect only this document.">
+            <Field label={estimate ? 'Prepared for' : invoice ? 'Bill to' : 'Credit to'} hint="Filled in from the customer.  Changes here affect only this document.">
               {(id) => <textarea id={id} className="input" rows={4} value={form.billTo} onChange={(e) => change({ billTo: e.target.value })} />}
             </Field>
           </div>
         </section>
 
         <section className="card space-y-4" aria-label="Lines">
-          <h2 className="font-semibold">{invoice ? 'What you\'re billing for' : 'What the credit is for'}
-            {invoice && <Tip>For a discount, add a line with a quantity of -1 and the discount as the rate.</Tip>}</h2>
+          <h2 className="font-semibold">{estimate ? 'What you\'re offering' : invoice ? 'What you\'re billing for' : 'What the credit is for'}
+            {kind !== 'CreditMemo' && <Tip>For a discount, add a line with a quantity of -1 and the discount as the rate.</Tip>}</h2>
           {lines.map((l, i) => (
             <fieldset key={l.key} className="space-y-2 border-b border-slate-200 pb-4 dark:border-slate-800">
               <legend className="sr-only">Line {i + 1}</legend>
@@ -206,10 +214,11 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
-                  {hasProjects && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
+                  {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
                   {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
                 </div>
               </div>
+              {l.estimateLine !== null && <p className="text-xs text-slate-600 dark:text-slate-400">Part of the estimate.  To charge for something extra, add a separate line.</p>}
               {hasWork(l) && <p className="text-xs text-slate-600 dark:text-slate-400">{l.isFee ? "Part of this project's fixed fee." : `Bills for ${[l.timeIds.length && `${l.timeIds.length} time ${l.timeIds.length === 1 ? 'entry' : 'entries'}`, l.costIds.length && `${l.costIds.length} ${l.costIds.length === 1 ? 'cost' : 'costs'}`].filter(Boolean).join(' and ')}.`}  Remove this line to put it back under Unbilled work.</p>}
             </fieldset>
           ))}
@@ -233,7 +242,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
         <section className="card space-y-3">
           {lines.some((l) => l.timeIds.length > 0) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showTime} onChange={(e) => { touched(); setShowTime(e.target.checked) }} /> Add a page listing the time to the PDF</label>}
-          <Field label="Message to the customer" hint="Printed at the bottom.  You can set a usual message in Settings.">
+          <Field label="Message to the customer" hint={estimate ? 'Printed at the bottom, such as what\'s included and what isn\'t.' : 'Printed at the bottom.  You can set a usual message in Settings.'}>
             {(id) => <textarea id={id} className="input" rows={3} value={form.message} onChange={(e) => change({ message: e.target.value })} />}
           </Field>
         </section>
@@ -243,7 +252,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
           : "On cash-basis reports, a credit changes your income only once it's applied to an invoice."} />}
         <ErrorNote error={preview.error ?? save.error} />
         <div className="flex flex-wrap justify-end gap-2">
-          <Button className="mr-auto" onClick={() => preview.mutate()} disabled={preview.isPending}>What will this do?</Button>
+          {estimate ? <p className="mr-auto self-center text-sm text-slate-600 dark:text-slate-400">Saving an estimate never changes your books.</p>
+            : <Button className="mr-auto" onClick={() => preview.mutate()} disabled={preview.isPending}>What will this do?</Button>}
           {onBack && <Button onClick={() => { if (window.confirm('Go back and lose any changes made here?')) { dirty.current = false; onBack() } }}>Back</Button>}
           {!onBack && <Button onClick={() => void navigate(sale ? { to: k.view, params: { id: String(sale.id) } } : { to: k.list })}>Cancel</Button>}
           <Button type="submit" variant="primary" disabled={save.isPending}>Save {k.name}</Button>

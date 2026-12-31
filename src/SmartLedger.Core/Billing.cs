@@ -20,4 +20,19 @@ public static class BillingRules
     /// <param name="total">All billable time in the month.</param>
     /// <param name="billed">The part of it that's already on an invoice.</param>
     public static int Extra(int total, int billed, int included) => Math.Max(0, total - included) - Math.Max(0, billed - included);
+
+    /// <summary>
+    /// Splits an amount across lines in proportion to what's left on each.  The shares add up to the amount exactly,
+    /// and none goes past what its line has left.
+    /// </summary>
+    public static long[] Split(IReadOnlyList<long> left, long amount)
+    {
+        var total = left.Sum();
+        if (total <= 0 || amount < 0 || amount > total) throw new LedgerException("That's more than is left to bill.");
+        decimal[] exact = [.. left.Select(l => (decimal)l * amount / total)];
+        long[] shares = [.. exact.Select(e => (long)Math.Floor(e))];
+        // Whole cents still to hand out go to the lines that lost the most to rounding.
+        foreach (var i in Enumerable.Range(0, shares.Length).OrderByDescending(i => exact[i] - shares[i]).Take((int)(amount - shares.Sum())).ToList()) shares[i]++;
+        return shares;
+    }
 }

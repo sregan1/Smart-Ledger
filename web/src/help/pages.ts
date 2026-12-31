@@ -31,6 +31,13 @@ export const pageHelp = {
     'For a fixed fee, bill it all or in stages.  "All that\'s left" always makes the stages add up to the fee.',
     'A retainer\'s monthly amount isn\'t here.  Only hours beyond what it includes are.',
   ] },
+  estimates: { title: 'How estimates work', points: [
+    'An estimate tells a customer what the work will cost before you do it.  It never changes your books.',
+    'Send it, then record the answer here.  If you change it afterward, the customer has to agree again.',
+    'Once it\'s accepted, bill it straight from here, all at once or in stages.  The stages always add up to the estimate, to the cent.',
+    'To track time and costs on the work, turn it into a project instead, and bill from there.  It can\'t be both, so nothing is billed twice.',
+    'For extra work, add a separate line to the invoice.  It doesn\'t count against the estimate.',
+  ] },
   projects: { title: 'How projects work', points: [
     'A project is one job for one customer.  Use it to see what a job brought in and what it cost.',
     'Projects never change your books by themselves.  Only invoices, payments, and expenses do.',
@@ -69,7 +76,7 @@ export const pageHelp = {
     'Bought something for a customer?  Tick "Bill to a customer" on its line.  It then waits with your unbilled work until you invoice it.',
   ] },
   bank: { title: 'How bank activity works', points: [
-    'Download your activity from the bank\'s website as a QFX, OFX, or CSV file, then import it here.  QFX or OFX is best: each line has its own ID.',
+    'Download your activity from the bank\'s website as a QFX, QBO, OFX, or CSV file, then import it here.  Any of the first three is best: each line has its own ID.',
     'Importing doesn\'t change your books.  Each line waits here until you say what it was.',
     'If you already entered it, match it.  That keeps it from being counted twice.  If not, add it from here.',
     'It\'s safe to import dates that overlap.  Lines you already have are skipped.',

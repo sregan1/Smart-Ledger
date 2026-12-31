@@ -16,7 +16,8 @@ public static partial class SalesRules
     private const decimal MaxNumber = 1_000_000_000m;
 
     /// <param name="taxPercent">For example, 6.25 for 6.25%.</param>
-    public static SalesTotals Calculate(IReadOnlyList<SalesAmount> lines, decimal taxPercent)
+    /// <param name="agreedTax">Tax worked out elsewhere, so that several invoices add up to an estimate.  Used only when it differs by rounding.</param>
+    public static SalesTotals Calculate(IReadOnlyList<SalesAmount> lines, decimal taxPercent, decimal? agreedTax = null)
     {
         if (taxPercent is < 0 or > 100 || decimal.Round(taxPercent, 4) != taxPercent)
             throw new LedgerException("The sales tax rate must be between 0 and 100, with at most four decimal places.");
@@ -30,6 +31,7 @@ public static partial class SalesRules
         // Tax is worked out once on the taxable total, not line by line, so rounding can't add up.
         var taxable = Money.FromCents(cents.Where((_, i) => lines[i].Taxable).Sum());
         var tax = Money.ToCents(decimal.Round(taxable * taxPercent / 100m, 2, MidpointRounding.AwayFromZero));
+        if (agreedTax is { } agreed && Math.Abs(Money.ToCents(agreed) - tax) <= 5) tax = Money.ToCents(agreed);
         return new(cents, cents.Sum(), tax);
     }
 

@@ -14,15 +14,22 @@ public sealed class TestBooks : IAsyncDisposable
 
     private TestBooks() => Backups = new(Paths, new BooksGate());
 
-    /// <summary>Building empty books takes seconds on a busy PC, so it's done once and copied.  The upgrade tests still run every step.</summary>
+    /// <summary>Building empty books takes seconds on a busy PC, so it's done once per build and copied.  The upgrade tests still run every step.</summary>
     private static readonly Lazy<Task<byte[]>> Blank = new(async () =>
     {
+        // The name changes with every build of the data project, so an old copy is never used.
+        var saved = Path.Combine(AppContext.BaseDirectory, $"blank-{typeof(LedgerDb).Assembly.ManifestModule.ModuleVersionId:N}.books");
+        if (File.Exists(saved)) return await File.ReadAllBytesAsync(saved);
         var paths = new DataPaths(Path.Combine(Path.GetTempPath(), "SmartLedger.Tests", Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(paths.Root);
         await new BackupService(paths, new BooksGate()).PrepareBooksAsync();
         SqliteConnection.ClearPool(new SqliteConnection(DataPaths.ConnectionString(paths.Books)));
         var bytes = await File.ReadAllBytesAsync(paths.Books);
         Directory.Delete(paths.Root, recursive: true);
+        // Moved into place whole, because other test runs may be looking for it.
+        var temporary = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.tmp");
+        await File.WriteAllBytesAsync(temporary, bytes);
+        File.Move(temporary, saved, overwrite: true);
         return bytes;
     });
     public static async Task CopyBlankAsync(string file) => await File.WriteAllBytesAsync(file, await Blank.Value);

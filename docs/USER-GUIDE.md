@@ -71,6 +71,23 @@ In Smart Ledger choose **Import list** and pick the file.  Check which column is
 
 Payment terms are managed in **Settings**.
 
+## Estimates
+
+An estimate tells a customer what the work will cost before you start.  It never changes your books.
+
+1. Choose **New**, then **Estimate**.  It's the same form as an invoice, with a **Good through** date instead of a due date.
+2. Email it, or download the PDF.  The PDF has a place for the customer to sign.
+3. When you hear back, open the estimate and choose **Accepted** or **Declined**.
+
+Once it's accepted, choose what happens next:
+
+- **Create an invoice** bills it straight from the estimate: all of it, a percentage, or an amount.  Come back for the next stage whenever you're ready.  For the last one, choose **All that's left**, and the invoices add up to the estimate exactly, including sales tax.
+- **Set up a project** lets you track time and costs on the work.  You then bill it from **Unbilled work**.
+
+An estimate can be one or the other, so the same work is never billed twice.  Once it's invoiced, it can't change; void its invoices first.  If you change an estimate the customer already accepted, it goes back to waiting for an answer.
+
+For extra work the customer adds later, put a separate line on the invoice.  It doesn't count against the estimate.
+
 ## Projects
 
 A project is one job for one customer.  Add one from **New**, then **Project**, and choose how it's billed:
@@ -220,7 +237,7 @@ Use a transfer to move money between your own accounts.  These are never expense
 
 Instead of typing everything, bring in what your bank already knows.
 
-1. On your bank's website, download your activity as **QFX**, **OFX**, or **CSV**.  QFX or OFX is best.
+1. On your bank's website, download your activity as **QFX**, **QBO**, **OFX**, or **CSV**.  Any of the first three is best.
 2. Open **Bank activity**, choose the account, and **Import bank file**.
 3. For a CSV, check that money out shows as negative.  If columns are wrong, open **Which column is which**.  Your choices are remembered.
 4. Work through **To review**.  Nothing affects your books until you do.
@@ -236,7 +253,7 @@ Instead of typing everything, bring in what your bank already knows.
 
 Tick **Suggest this next time** to make a rule.  Next month, that line needs only one click, and **Accept all** handles every suggestion at once.
 
-Importing the same dates twice is safe; lines you already have are skipped.  If you switch between CSV and QFX for the same dates, watch for the duplicate warning.  **Undo**, under **Done**, puts a line back to review.
+Importing the same dates twice is safe; lines you already have are skipped.  If you switch between CSV and another format for the same dates, watch for the duplicate warning.  **Undo**, under **Done**, puts a line back to review.
 
 ## Reconciling
 
