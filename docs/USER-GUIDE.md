@@ -104,6 +104,23 @@ You can type 1:30, 1.5, 1h 30m, or 90m.  They all mean the same thing.
 
 Give a project an **hours budget** to be warned when it reaches 80% and 100%.
 
+## Billing your work
+
+**Unbilled work** lists the time, costs, and fees waiting for each customer.
+
+1. Choose the customer.  Everything is ticked for you, except fixed fees and months that aren't over.
+2. To stop at a certain day, such as the end of last month, use **Tick everything through**.
+3. Choose how to show time on the invoice: one line per service, per project, or per entry.
+4. Choose **Continue to invoice**, check it, and save.
+
+**Fixed fees:** bill the whole fee, a percentage, an amount, or all that's left.  You can't bill more than the fee by accident.
+
+**Retainers:** hours beyond what the month includes are offered here at the project's rate.
+
+Once work is on an invoice, it's locked.  Remove the line, or void the invoice, and the work comes back to be billed again.
+
+*Example:* you worked 3 calls of 20 minutes at $150 an hour.  That's exactly 1 hour, so the invoice says $150.00.  Rounding each call first would have made it $149.99.
+
 ## Invoices
 
 1. Choose **New**, then **Invoice**.
@@ -179,6 +196,14 @@ Use a credit memo to lower what a customer owes after billing.  Create it from *
 For money that came back, such as a returned purchase, tick **This is a refund**.  Smart Ledger warns you if it looks like the same purchase was entered twice.
 
 **Vendors** are the people you pay.  Give each a usual category to save time.  You can import them from QuickBooks: Vendor Center, then **Excel**, then **Export Vendor List**.
+
+### Billing a cost to a customer
+
+When you buy something for a customer, tick **Bill to a customer** on that line of the expense, or while sorting it on the Bank activity page.  Choose who to bill, and add a markup if you charge one.
+
+The cost waits with your unbilled work until you put it on an invoice.  Once it's invoiced, its amount is locked.  To change it, take it off the invoice first.
+
+*Example:* a $200 train ticket for a client, with a 10% markup, bills as $220.  Your books show $200 of travel and, once invoiced, $220 of Reimbursed Expense Income.  Your profit goes up by $20.
 
 ## Transfers
 

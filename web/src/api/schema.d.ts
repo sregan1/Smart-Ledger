@@ -1958,6 +1958,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/unbilled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    customerId?: number;
+                    today?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnbilledWork"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/unbilled/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DraftRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalesLineInput"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice": {
         parameters: {
             query?: never;
@@ -5621,6 +5698,30 @@ export interface components {
             accountId: number;
             accountName: string;
         };
+        BillInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            /** Format: double */
+            markupPercent: number;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            invoiceId: null | number;
+            invoiceNumber: string;
+        };
+        /** @enum {unknown} */
+        BillingDetail: "Project" | "Service" | "Entry";
+        BillInput: {
+            /** Format: int32 */
+            id: null | number;
+            /** Format: int32 */
+            customerId: number;
+            /** Format: double */
+            markupPercent: number;
+        };
         BookCheck: {
             name: string;
             passed: boolean;
@@ -5791,6 +5892,15 @@ export interface components {
             paymentCount: number;
             isVoid: boolean;
         };
+        DraftRequest: {
+            /** Format: int32 */
+            customerId: number;
+            detail: components["schemas"]["BillingDetail"];
+            timeIds: number[];
+            costIds: number[];
+            fees: components["schemas"]["FeeShare"][];
+            extras: components["schemas"]["ExtraShare"][];
+        };
         EffectLine: {
             /** Format: int32 */
             accountId: number;
@@ -5907,6 +6017,7 @@ export interface components {
             /** Format: int32 */
             projectId: null | number;
             projectName: string;
+            bill: null | components["schemas"]["BillInfo"];
         };
         ExpenseLineInput: {
             /** Format: int32 */
@@ -5916,6 +6027,7 @@ export interface components {
             amount: number;
             /** Format: int32 */
             projectId?: null | number;
+            bill?: null | components["schemas"]["BillInput"];
         };
         ExpenseSummary: {
             /** Format: int32 */
@@ -5935,6 +6047,20 @@ export interface components {
             /** Format: int32 */
             files: number;
             isVoid: boolean;
+        };
+        ExtraShare: {
+            /** Format: int32 */
+            projectId: number;
+            /** Format: date */
+            month: string;
+        };
+        FeeShare: {
+            /** Format: int32 */
+            projectId: number;
+            /** Format: double */
+            amount: null | number;
+            /** Format: double */
+            percent: null | number;
         };
         ImportField: {
             key: string;
@@ -6241,6 +6367,10 @@ export interface components {
             costs: number;
             /** Format: int32 */
             minutes: number;
+            /** Format: double */
+            unbilled: number;
+            /** Format: double */
+            feeLeft: null | number;
             inUse: boolean;
         };
         ProjectInput: {
@@ -6437,6 +6567,7 @@ export interface components {
             sentAt: null | string;
             lines: components["schemas"]["SaleLineInfo"][];
             applied: components["schemas"]["AppliedInfo"][];
+            showTime: boolean;
         };
         SaleLineInfo: {
             /** Format: int32 */
@@ -6454,6 +6585,9 @@ export interface components {
             /** Format: int32 */
             projectId: null | number;
             projectName: string;
+            isFee: boolean;
+            timeIds: number[];
+            costIds: number[];
         };
         SalesAmount: {
             /** Format: double */
@@ -6482,6 +6616,8 @@ export interface components {
              */
             version: number;
             overrideReason?: null | string;
+            /** @default false */
+            showTime: boolean;
         };
         SalesLineInput: {
             /** Format: int32 */
@@ -6496,6 +6632,10 @@ export interface components {
             taxable: boolean;
             /** Format: int32 */
             projectId?: null | number;
+            /** @default false */
+            isFee: boolean;
+            timeIds?: null | number[];
+            costIds?: null | number[];
         };
         /** @enum {unknown} */
         SalesStatus: "NotSent" | "Sent" | "PartlyPaid" | "Paid" | "Overdue" | "Void" | "Unused" | "PartlyUsed" | "Used";
@@ -6854,6 +6994,79 @@ export interface components {
             debit: number;
             /** Format: double */
             credit: number;
+        };
+        UnbilledCost: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            expenseId: number;
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            projectId: null | number;
+            projectName: string;
+            description: string;
+            /** Format: double */
+            cost: number;
+            /** Format: double */
+            amount: number;
+        };
+        UnbilledExtra: {
+            /** Format: int32 */
+            projectId: number;
+            projectName: string;
+            /** Format: date */
+            month: string;
+            /** Format: int32 */
+            minutes: number;
+            /** Format: int32 */
+            includedMinutes: number;
+            /** Format: int32 */
+            extraMinutes: number;
+            /** Format: double */
+            rate: number;
+            /** Format: double */
+            amount: number;
+            isOver: boolean;
+        };
+        UnbilledFee: {
+            /** Format: int32 */
+            projectId: number;
+            projectName: string;
+            /** Format: double */
+            fee: number;
+            /** Format: double */
+            billed: number;
+            /** Format: double */
+            left: number;
+        };
+        UnbilledTime: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            projectId: number;
+            projectName: string;
+            serviceName: string;
+            notes: string;
+            /** Format: int32 */
+            minutes: number;
+            /** Format: double */
+            rate: number;
+            /** Format: double */
+            amount: number;
+        };
+        UnbilledWork: {
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            time: components["schemas"]["UnbilledTime"][];
+            costs: components["schemas"]["UnbilledCost"][];
+            fees: components["schemas"]["UnbilledFee"][];
+            extras: components["schemas"]["UnbilledExtra"][];
+            /** Format: double */
+            total: number;
         };
         UndoRequest: {
             overrideReason?: null | string;

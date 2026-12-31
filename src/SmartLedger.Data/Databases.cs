@@ -50,6 +50,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TimeEntry> Time => Set<TimeEntry>();
     public DbSet<RunningTimer> Timers => Set<RunningTimer>();
+    public DbSet<BillableCost> BillableCosts => Set<BillableCost>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -237,6 +238,15 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(t => t.Service).WithMany().HasForeignKey(t => t.ServiceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(t => t.Invoice).WithMany().HasForeignKey(t => t.InvoiceId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => { t.HasCheckConstraint("CK_Time_Minutes", "Minutes > 0 AND BillMinutes >= Minutes"); t.HasCheckConstraint("CK_Time_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)"); });
+        });
+        model.Entity<BillableCost>(e =>
+        {
+            e.HasIndex(c => new { c.ExpenseId, c.LineNumber });
+            e.HasOne(c => c.Expense).WithMany().HasForeignKey(c => c.ExpenseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.Customer).WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.Project).WithMany().HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.Invoice).WithMany().HasForeignKey(c => c.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => { t.HasCheckConstraint("CK_BillableCosts_Amounts", "CostCents > 0 AND BillCents >= CostCents"); t.HasCheckConstraint("CK_BillableCosts_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)"); });
         });
         model.Entity<RunningTimer>(e =>
         {

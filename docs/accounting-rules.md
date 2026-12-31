@@ -27,6 +27,12 @@
 25. **Uncleared items** at the start are separate entries on that account, and the main entry holds the rest, so together they equal the old book balance and the bank's own figure is reconciled first.
 26. **Old unpaid invoices** keep their original dates.  On accrual, their income falls in the old year and reaches Retained Earnings.  On the cash basis, it counts when paid.
 27. **Customer refunds** debit Accounts Receivable and credit the bank or card, and use up a payment's or credit memo's unused amount.  Returning unapplied money never changes profit.  Refunding a credit memo lowers cash-basis income on the refund date.  A refunded credit can't be voided, or edited below what was paid back.
+28. **Projects, time, and unbilled work** never touch the ledger.  Money moves only when an invoice is saved.
+29. **Billed once.**  Each time entry and billable cost belongs to at most one invoice line, set in the same database transaction that saves the invoice.  Voiding the invoice or removing the line releases it.  Billed work is locked.
+30. **Hours** are kept in whole minutes and added up before becoming hours with four decimal places.  The amount is always the hours shown times the rate shown.
+31. **Fixed fees** can't be billed past their total.  A stage that would leave or exceed the fee by two cents or less is rounding, and bills exactly what's left.
+32. **Retainers:** extra hours in a month are the month's billable time beyond the included hours, less any extra already billed.
+33. **Billable costs** stay in their expense category.  What's billed goes to Reimbursed Expense Income, so profit changes only by the markup.
 
 ## Practice company
 

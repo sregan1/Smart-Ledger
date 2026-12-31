@@ -77,7 +77,7 @@ public class Attachment
 }
 
 public record VendorInput(string Name, string Email, string Phone, string Address, string Notes, int? AccountId, bool Is1099, bool IsActive = true);
-public record ExpenseLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null);
+public record ExpenseLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null, BillInput? Bill = null);
 public record ExpenseInput(DateOnly Date, int? VendorId, int AccountId, bool IsRefund, string Reference, string Memo, IReadOnlyList<ExpenseLineInput> Lines, int Version = 0, string? OverrideReason = null);
 public record TransferInput(DateOnly Date, int FromAccountId, int ToAccountId, decimal Amount, string Reference, string Memo, int Version = 0, string? OverrideReason = null);
 
@@ -96,6 +96,7 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         Fill(expense, input);
         db.Expenses.Add(expense);
         await db.SaveChangesAsync();
+        await BillableCosts.SyncAsync(db, entry.Id, input);
         return entry.Id;
     });
 
@@ -108,10 +109,17 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         expense.Lines = [];
         Fill(expense, input);
         await ledger.UpdateAsync(id, input.Version, draft, user, input.OverrideReason, new(before, Describe(input)));
+        await BillableCosts.SyncAsync(db, id, input);
         return id;
     });
 
-    public async Task<int> VoidAsync(int id, int version, string user, string? overrideReason) => (await ledger.VoidAsync(id, version, TransactionType.Expense, user, overrideReason)).Id;
+    public Task<int> VoidAsync(int id, int version, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    {
+        var costs = await db.BillableCosts.Include(c => c.Invoice).ThenInclude(i => i!.Transaction).Where(c => c.ExpenseId == id).ToListAsync();
+        if (costs.FirstOrDefault(c => c.InvoiceId is not null) is { } billed) throw new LedgerException($"Part of this expense is on invoice {billed.Invoice!.Transaction.Number}.  Take it off the invoice first.");
+        db.BillableCosts.RemoveRange(costs);
+        return (await ledger.VoidAsync(id, version, TransactionType.Expense, user, overrideReason)).Id;
+    });
 
     public Task<int> CreateAsync(TransferInput input, string user) => ledger.InTransactionAsync(async () =>
     {
@@ -175,7 +183,7 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
     }
 
     private static object Describe(Expense e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() };
-    private static object Describe(ExpenseInput e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.Select(l => l.ProjectId).ToList() };
+    private static object Describe(ExpenseInput e) => new { e.VendorId, e.IsRefund, Projects = e.Lines.Select(l => l.ProjectId).ToList(), Billed = e.Lines.Select(l => l.Bill).ToList() };
 
     public async Task<int> AttachAsync(int transactionId, string name, byte[] data, string user)
     {

@@ -129,6 +129,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
 
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
       {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>
+        {s.lines.some((l) => l.isFee || l.timeIds.length + l.costIds.length > 0) && <p>The time, costs, and fees on it go back to Unbilled work, so you can bill them again.</p>}
         {s.applied.length > 0 && <p className="font-medium">{invoice
           ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
           : 'The invoices this credit was used on will go back to being owed.'}</p>}

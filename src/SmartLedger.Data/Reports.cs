@@ -192,6 +192,16 @@ public partial class ReportService(LedgerDb db)
         var badItems = await db.StartingItems.CountAsync(i => i.Transaction.Lines.Where(l => l.AccountId == i.AccountId).Sum(l => l.Cents) != i.Cents);
         var mains = await db.Transactions.CountAsync(t => t.Type == TransactionType.OpeningBalance && !t.IsVoid && !db.StartingItems.Any(i => i.Id == t.Id));
         add("Starting balances were entered once", badItems == 0 && mains <= 1, "They agree with their entries.", mains > 1 ? $"There are {mains} sets of starting balances." : $"{badItems} items don't agree with their entries.");
+        var live = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid).SelectMany(s => s.Lines, (s, l) => new { s.Id, s.CustomerId, l.LineNumber, l.ProjectId, l.IsFee }).ToListAsync();
+        var liveLines = live.ToDictionary(l => (l.Id, l.LineNumber));
+        var billedTime = await db.Time.Where(t => t.InvoiceId != null).Select(t => new { Key = new { Id = t.InvoiceId!.Value, Line = t.InvoiceLine!.Value }, ProjectId = (int?)t.ProjectId, t.IsBillable }).ToListAsync();
+        var allCosts = await db.BillableCosts.Select(c => new { c.InvoiceId, c.InvoiceLine, c.ProjectId, c.CustomerId, c.CostCents, c.LineNumber, Voided = c.Expense.Transaction.IsVoid, Actual = c.Expense.Lines.Where(l => l.LineNumber == c.LineNumber).Select(l => (long?)l.Cents).FirstOrDefault() }).ToListAsync();
+        var badWork = billedTime.Count(t => !t.IsBillable || !liveLines.TryGetValue((t.Key.Id, t.Key.Line), out var l) || l.ProjectId != t.ProjectId)
+            + allCosts.Count(c => c.Voided || c.Actual != c.CostCents || (c.InvoiceId is { } i && (!liveLines.TryGetValue((i, c.InvoiceLine!.Value), out var l) || l.ProjectId != c.ProjectId || l.CustomerId != c.CustomerId)));
+        var feesOver = 0;
+        var agreed = await db.Projects.Select(p => new { p.Id, p.FeeCents }).ToDictionaryAsync(p => p.Id, p => p.FeeCents);
+        foreach (var (project, cents) in await BillingService.FeesBilledAsync(db)) if (cents > (agreed[project] ?? 0)) feesOver++;
+        add("Billed work is on a live invoice", badWork + feesOver == 0, "Every billed hour and cost points to one invoice line, and no fee is over its total.", $"{badWork} time entries or costs, and {feesOver} fees, don't agree with their invoices.");
         var refunded = applications.Where(a => a.RefundId is not null).GroupBy(a => a.RefundId!.Value).ToDictionary(g => g.Key, g => g.Sum(a => a.Cents));
         var badRefunds = (await db.Refunds.AsNoTracking().Select(r => new { r.Id, r.Cents, r.Transaction.IsVoid, Paid = r.Transaction.Lines.Where(l => l.AccountId == r.AccountId).Sum(l => l.Cents), Receivable = r.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents) }).ToListAsync())
             .Count(r => r.Paid != -r.Cents || r.Receivable != r.Cents || refunded.GetValueOrDefault(r.Id) != (r.IsVoid ? 0 : r.Cents)) + await db.Transactions.CountAsync(t => t.Type == TransactionType.Refund && !db.Refunds.Any(r => r.Id == t.Id));

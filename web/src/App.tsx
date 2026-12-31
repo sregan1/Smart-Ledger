@@ -28,16 +28,17 @@ import { Settings } from './pages/settings'
 import { Start } from './pages/start'
 import { Time } from './pages/time'
 import { Transfers } from './pages/transfers'
+import { Unbilled } from './pages/unbilled'
 import { Vendors } from './pages/vendors'
 import { sessionQuery } from './queries'
 
 const root = createRootRoute({ component: Shell, notFoundComponent: () => <p>That page doesn't exist.  Choose one from the menu.</p> })
 const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component })
 
-/** A page whose "new" form can be opened from the menu. */
+/** A page whose "new" form can be opened from the menu, or that can start on one customer. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean } => (s.new ? { new: true } : {}),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number } => ({ ...(s.new ? { new: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -83,6 +84,7 @@ const router = createRouter({
     formPage('/services', Services),
     formPage('/journal', Journal),
     formPage('/time', Time),
+    formPage('/unbilled', Unbilled),
     formPage('/projects', Projects),
     byId('/projects/$id', (id) => <ProjectView id={id} />),
     page('/reports', Reports),

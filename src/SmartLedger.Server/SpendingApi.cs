@@ -8,7 +8,9 @@ namespace SmartLedger.Server;
 public record VendorInfo(int Id, string Name, string Email, string Phone, string Address, string Notes, int? AccountId, string? AccountName, bool Is1099, bool IsActive);
 /// <param name="Category">The category, or "Split" when there are several.</param>
 public record ExpenseSummary(int Id, DateOnly Date, int? VendorId, string VendorName, string AccountName, string Category, string Reference, string Memo, bool IsRefund, decimal Total, int Files, bool IsVoid);
-public record ExpenseLineInfo(int AccountId, string AccountName, string Description, decimal Amount, int? ProjectId, string ProjectName);
+public record ExpenseLineInfo(int AccountId, string AccountName, string Description, decimal Amount, int? ProjectId, string ProjectName, BillInfo? Bill);
+/// <summary>How a line is being passed on to a customer.</summary>
+public record BillInfo(int Id, int CustomerId, string CustomerName, decimal MarkupPercent, decimal Amount, int? InvoiceId, string InvoiceNumber);
 public record ExpenseInfo(int Id, int Version, DateOnly Date, int? VendorId, string VendorName, int AccountId, string AccountName, bool IsRefund, string Reference, string Memo, decimal Total, bool IsVoid, IReadOnlyList<ExpenseLineInfo> Lines);
 public record TransferInfo(int Id, int Version, DateOnly Date, int FromAccountId, string FromName, int ToAccountId, string ToName, decimal Amount, string Reference, string Memo, bool IsVoid);
 public record AttachmentInfo(int Id, string Name, string ContentType, long Size, DateTime AddedAt);
@@ -77,8 +79,10 @@ public static class SpendingApi
     {
         var e = await db.Expenses.AsNoTracking().Include(e => e.Transaction).Include(e => e.Vendor).Include(e => e.Account).Include(e => e.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Account).Include(e => e.Lines).ThenInclude(l => l.Project)
             .SingleOrDefaultAsync(e => e.Id == id) ?? throw new RecordNotFoundException("expense");
+        var bills = (await db.BillableCosts.AsNoTracking().Where(c => c.ExpenseId == id).Select(c => new { c.LineNumber, c.Id, c.CustomerId, c.Customer.Name, c.MarkupE4, c.BillCents, c.InvoiceId, Number = c.Invoice == null ? "" : c.Invoice.Transaction.Number }).ToListAsync())
+            .ToDictionary(c => c.LineNumber, c => new BillInfo(c.Id, c.CustomerId, c.Name, Money.FromE4(c.MarkupE4), Money.FromCents(c.BillCents), c.InvoiceId, c.Number));
         return new(e.Id, e.Transaction.Version, e.Transaction.Date, e.VendorId, e.Vendor?.Name ?? "", e.AccountId, e.Account.Name, e.IsRefund, e.Transaction.Number, e.Transaction.Memo, Money.FromCents(e.Cents),
-            e.Transaction.IsVoid, [.. e.Lines.Select(l => new ExpenseLineInfo(l.AccountId, l.Account.Name, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.Project?.Name ?? ""))]);
+            e.Transaction.IsVoid, [.. e.Lines.Select(l => new ExpenseLineInfo(l.AccountId, l.Account.Name, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.Project?.Name ?? "", bills.GetValueOrDefault(l.LineNumber)))]);
     }
 
     private static IQueryable<Transfer> Transfers(LedgerDb db) => db.Transfers.AsNoTracking().Include(t => t.Transaction).Include(t => t.From).Include(t => t.To);

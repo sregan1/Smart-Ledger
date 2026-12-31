@@ -28,7 +28,7 @@ public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, 
 
 /// <param name="Invoiced">Before sales tax, less credit memos.</param>
 public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive,
-    decimal Invoiced, decimal Costs, int Minutes, bool InUse);
+    decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
 public record ProjectCost(int ExpenseId, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
 public record ProjectDetails(ProjectInfo Project, IReadOnlyList<ProjectSale> Sales, IReadOnlyList<ProjectCost> Costs);
@@ -59,6 +59,8 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (input.Rate is < 0 or > 1_000_000 || input.Rate is { } r && decimal.Round(r, 4) != r) throw new LedgerException("Enter an hourly rate of zero or more, with up to four decimal places.");
         if (input.Fee is < 0) throw new LedgerException("The fee can't be below zero.");
         if (input.Billing == ProjectBilling.Fixed && input.Fee is null or 0) throw new LedgerException("Enter the fee you agreed on.");
+        var feeBilled = (await BillingService.FeesBilledAsync(db, id ?? 0)).GetValueOrDefault(project.Id);
+        if (feeBilled > 0 && (input.Billing != ProjectBilling.Fixed || Money.ToCents(input.Fee ?? 0) < feeBilled)) throw new LedgerException($"{Money.Format(feeBilled)} of the fee has been invoiced, so it has to stay a fixed fee of at least that much.");
         (project.CustomerId, project.Name, project.Billing, project.Notes, project.IsActive) = (input.CustomerId, name, input.Billing, input.Notes.Trim(), input.IsActive);
         project.RateE4 = input.Rate is { } rate && input.Billing is ProjectBilling.Hourly or ProjectBilling.Retainer ? Money.ToE4(rate) : null;
         project.FeeCents = input.Fee is { } fee && input.Billing == ProjectBilling.Fixed ? Money.ToCents(fee) : null;
@@ -88,7 +90,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (await db.Projects.CountAsync(p => ids.Contains(p.Id) && (customerId == null || p.CustomerId == customerId)) != ids.Count) throw new LedgerException("Choose projects from the list.  They have to belong to this customer.");
     }
 
-    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId));
+    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId)).Union(db.BillableCosts.Where(c => c.ProjectId != null).Select(c => c.ProjectId!.Value));
     private Task<bool> UsedAsync(int id) => UsedIds().AnyAsync(x => x == id);
 
     private async Task<List<ProjectInfo>> InfoAsync(IQueryable<Project> projects)
@@ -100,8 +102,10 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         var spent = await db.Expenses.Where(e => !e.Transaction.IsVoid).SelectMany(e => e.Lines.Where(l => l.ProjectId != null), (e, l) => new { Id = l.ProjectId!.Value, Cents = e.IsRefund ? -l.Cents : l.Cents })
             .GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToDictionaryAsync(g => g.Key, g => g.Cents);
         var worked = await db.Time.GroupBy(t => t.ProjectId).Select(g => new { g.Key, Minutes = g.Sum(t => t.Minutes) }).ToDictionaryAsync(g => g.Key, g => g.Minutes);
+        var unbilled = await BillingService.ByProjectAsync(db, DateOnly.FromDateTime(DateTime.Today));
+        var fees = await BillingService.FeesBilledAsync(db);
         return [.. list.Select(p => new ProjectInfo(p.Id, p.CustomerId, p.Customer.Name, p.Name, p.Billing, p.RateE4 is { } r ? Money.FromE4(r) : null, p.FeeCents is { } f ? Money.FromCents(f) : null,
             p.IncludedMinutes is { } i ? Hours.FromMinutes(i) : null, p.BudgetMinutes is { } b ? Hours.FromMinutes(b) : null, p.Notes, p.IsActive,
-            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), used.Contains(p.Id)))];
+            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), Money.FromCents(unbilled.GetValueOrDefault(p.Id)), p.FeeCents is { } whole ? Money.FromCents(whole - fees.GetValueOrDefault(p.Id)) : null, used.Contains(p.Id)))];
     }
 }

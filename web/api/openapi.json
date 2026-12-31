@@ -1725,6 +1725,78 @@
         }
       }
     },
+    "/api/unbilled": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnbilledWork"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/unbilled/draft": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SalesLineInput"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice": {
       "get": {
         "tags": [
@@ -5455,6 +5527,81 @@
           }
         }
       },
+      "BillInfo": {
+        "required": [
+          "id",
+          "customerId",
+          "customerName",
+          "markupPercent",
+          "amount",
+          "invoiceId",
+          "invoiceNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "markupPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "invoiceId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "BillingDetail": {
+        "enum": [
+          "Project",
+          "Service",
+          "Entry"
+        ]
+      },
+      "BillInput": {
+        "required": [
+          "id",
+          "customerId",
+          "markupPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "customerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "markupPercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "BookCheck": {
         "required": [
           "name",
@@ -6036,6 +6183,52 @@
           }
         }
       },
+      "DraftRequest": {
+        "required": [
+          "customerId",
+          "detail",
+          "timeIds",
+          "costIds",
+          "fees",
+          "extras"
+        ],
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/BillingDetail"
+          },
+          "timeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "costIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "fees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeeShare"
+            }
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtraShare"
+            }
+          }
+        }
+      },
       "EffectLine": {
         "required": [
           "accountId",
@@ -6414,7 +6607,8 @@
           "description",
           "amount",
           "projectId",
-          "projectName"
+          "projectName",
+          "bill"
         ],
         "type": "object",
         "properties": {
@@ -6441,6 +6635,16 @@
           },
           "projectName": {
             "type": "string"
+          },
+          "bill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BillInfo"
+              }
+            ]
           }
         }
       },
@@ -6469,6 +6673,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "bill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BillInput"
+              }
+            ]
           }
         }
       },
@@ -6532,6 +6746,51 @@
           },
           "isVoid": {
             "type": "boolean"
+          }
+        }
+      },
+      "ExtraShare": {
+        "required": [
+          "projectId",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "FeeShare": {
+        "required": [
+          "projectId",
+          "amount",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "percent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -7467,6 +7726,8 @@
           "invoiced",
           "costs",
           "minutes",
+          "unbilled",
+          "feeLeft",
           "inUse"
         ],
         "type": "object",
@@ -7533,6 +7794,17 @@
           "minutes": {
             "type": "integer",
             "format": "int32"
+          },
+          "unbilled": {
+            "type": "number",
+            "format": "double"
+          },
+          "feeLeft": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           },
           "inUse": {
             "type": "boolean"
@@ -8126,7 +8398,8 @@
           "status",
           "sentAt",
           "lines",
-          "applied"
+          "applied",
+          "showTime"
         ],
         "type": "object",
         "properties": {
@@ -8212,6 +8485,9 @@
             "items": {
               "$ref": "#/components/schemas/AppliedInfo"
             }
+          },
+          "showTime": {
+            "type": "boolean"
           }
         }
       },
@@ -8225,7 +8501,10 @@
           "accountId",
           "taxable",
           "projectId",
-          "projectName"
+          "projectName",
+          "isFee",
+          "timeIds",
+          "costIds"
         ],
         "type": "object",
         "properties": {
@@ -8267,6 +8546,23 @@
           },
           "projectName": {
             "type": "string"
+          },
+          "isFee": {
+            "type": "boolean"
+          },
+          "timeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "costIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -8349,6 +8645,10 @@
               "null",
               "string"
             ]
+          },
+          "showTime": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8394,6 +8694,30 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "isFee": {
+            "type": "boolean",
+            "default": false
+          },
+          "timeIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "costIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -9589,6 +9913,233 @@
             "format": "double"
           },
           "credit": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "UnbilledCost": {
+        "required": [
+          "id",
+          "expenseId",
+          "date",
+          "projectId",
+          "projectName",
+          "description",
+          "cost",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expenseId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "UnbilledExtra": {
+        "required": [
+          "projectId",
+          "projectName",
+          "month",
+          "minutes",
+          "includedMinutes",
+          "extraMinutes",
+          "rate",
+          "amount",
+          "isOver"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "includedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "extraMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "isOver": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UnbilledFee": {
+        "required": [
+          "projectId",
+          "projectName",
+          "fee",
+          "billed",
+          "left"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "left": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "UnbilledTime": {
+        "required": [
+          "id",
+          "date",
+          "projectId",
+          "projectName",
+          "serviceName",
+          "notes",
+          "minutes",
+          "rate",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "UnbilledWork": {
+        "required": [
+          "customerId",
+          "customerName",
+          "time",
+          "costs",
+          "fees",
+          "extras",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "time": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnbilledTime"
+            }
+          },
+          "costs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnbilledCost"
+            }
+          },
+          "fees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnbilledFee"
+            }
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnbilledExtra"
+            }
+          },
+          "total": {
             "type": "number",
             "format": "double"
           }

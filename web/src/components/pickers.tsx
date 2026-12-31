@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { formatMoney } from '../format'
 import { billingText, type Project } from '../projects'
 import { categoryGroups, isCategory } from '../spending'
 
@@ -19,16 +20,56 @@ export function CategorySelect({ accounts, value, onChange, id, className = 'inp
 }
 
 /** Current projects, plus the one already chosen.  Pass a customer to show only theirs. */
-export function ProjectSelect({ projects, value, onChange, customerId, id, className = 'input', empty = 'No project', required, 'aria-label': label }: {
-  projects: Project[]; value: number | null; onChange: (id: number) => void; customerId?: number; id?: string; className?: string; empty?: string; required?: boolean; 'aria-label'?: string
+export function ProjectSelect({ projects, value, onChange, customerId, id, className = 'input', empty = 'No project', required, disabled, 'aria-label': label }: {
+  projects: Project[]; value: number | null; onChange: (id: number) => void; customerId?: number; id?: string; className?: string; empty?: string; required?: boolean; disabled?: boolean; 'aria-label'?: string
 }) {
   const shown = projects.filter((p) => (p.isActive || p.id === value) && (customerId === undefined || p.customerId === customerId))
   const customers = [...new Set(shown.map((p) => p.customerName))]
   return (
-    <select id={id} aria-label={label} className={className} required={required} value={value || ''} onChange={(e) => onChange(Number(e.target.value))}>
+    <select id={id} aria-label={label} className={className} required={required} disabled={disabled} value={value || ''} onChange={(e) => onChange(Number(e.target.value))}>
       <option value="">{empty}</option>
       {customerId !== undefined ? shown.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)
         : customers.map((c) => <optgroup key={c} label={c}>{shown.filter((p) => p.customerName === c).map((p) => <option key={p.id} value={p.id}>{p.name}{p.billing === 'NotBillable' ? ` (${billingText.NotBillable.toLowerCase()})` : ''}</option>)}</optgroup>)}
     </select>
+  )
+}
+
+export interface BillChoice { id: number | null; customerId: number; markup: string }
+/** The project and customer a cost belongs to. */
+export interface CostExtras { projectId: number; bill: BillChoice | null }
+
+const billed = (cents: number, markup: string) => { const percent = markup.trim() === '' ? 0 : Number(markup); return Number.isNaN(cents) || Number.isNaN(percent) || percent < 0 ? null : Math.round(cents * (100 + percent) / 100) / 100 }
+/** For the server.  A markup that can't be read is reported instead of being dropped. */
+export const billInput = (bill: BillChoice | null): Schemas['BillInput'] | null => {
+  if (!bill) return null
+  const markupPercent = bill.markup.trim() === '' ? 0 : Number(bill.markup)
+  if (Number.isNaN(markupPercent)) throw new Error("The markup isn't a number.  Use digits, such as 10.")
+  if (!bill.customerId) throw new Error('Choose the customer to bill for this cost.')
+  return { id: bill.id, customerId: bill.customerId, markupPercent }
+}
+
+/** Puts a cost on a project, or marks it to be billed to a customer. */
+export function CostFields({ value, onChange, projects, customers, cents, invoice }: {
+  value: CostExtras; onChange: (v: CostExtras) => void; projects: Project[]; customers: Schemas['CustomerInfo'][]; cents: number; invoice?: string
+}) {
+  const owner = projects.find((p) => p.id === value.projectId)?.customerId
+  const amount = value.bill && billed(cents, value.bill.markup)
+  if (customers.length === 0) return null
+  return (
+    <div className="grid gap-2 text-xs font-medium sm:grid-cols-4 sm:items-end">
+      {projects.length > 0 && <label>Project (optional)<ProjectSelect className="input mt-1" projects={projects} value={value.projectId} onChange={(projectId) => {
+        const customerId = projects.find((p) => p.id === projectId)?.customerId
+        onChange({ projectId, bill: value.bill && { ...value.bill, customerId: customerId ?? value.bill.customerId } })
+      }} /></label>}
+      <label className="flex items-center gap-2 py-2 text-sm font-normal"><input type="checkbox" checked={!!value.bill} disabled={!!invoice} onChange={(e) => onChange({ ...value, bill: e.target.checked ? { id: null, customerId: owner ?? 0, markup: '' } : null })} /> Bill to a customer</label>
+      {value.bill && <>
+        <label>Customer to bill<select className="input mt-1" disabled={owner !== undefined || !!invoice} value={value.bill.customerId || ''} onChange={(e) => onChange({ ...value, bill: { ...value.bill!, customerId: Number(e.target.value) } })}>
+          <option value="">Choose a customer</option>
+          {customers.filter((c) => c.isActive || c.id === value.bill!.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select></label>
+        <label>Markup % (optional)<input className="input mt-1 text-right" inputMode="decimal" disabled={!!invoice} value={value.bill.markup} onChange={(e) => onChange({ ...value, bill: { ...value.bill!, markup: e.target.value } })} /></label>
+        <p className="text-sm font-normal text-slate-600 sm:col-span-4 dark:text-slate-400">{invoice ? `On invoice ${invoice}, so it can't change here.` : amount !== null && `${formatMoney(amount)} will wait under Unbilled work until you invoice it.`}</p>
+      </>}
+    </div>
   )
 }

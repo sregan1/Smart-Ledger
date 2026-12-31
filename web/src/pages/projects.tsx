@@ -5,7 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { DataTable } from '../components/table'
-import { Button, Dialog, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
+import { Button, Dialog, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatMoney, formatRate, parseAmount, parseRate } from '../format'
 import { pageHelp } from '../help/pages'
 import { formatTime, timeQuery } from '../time'
@@ -18,6 +18,7 @@ const columns: ColumnDef<Project>[] = [
   { accessorKey: 'customerName', header: 'Customer' },
   { id: 'billing', header: 'Billed', accessorFn: (p) => billingText[p.billing] },
   { accessorKey: 'minutes', header: 'Hours', meta: { right: true }, cell: ({ row: { original: p } }) => <span className={budgetUsed(p) >= 80 ? 'font-semibold text-amber-700 dark:text-amber-400' : ''}>{formatTime(p.minutes)}{budgetUsed(p) >= 80 && ` (${budgetUsed(p)}% of budget)`}</span> },
+  { accessorKey: 'unbilled', header: 'Unbilled', meta: { right: true }, cell: ({ row: { original: p } }) => (p.unbilled ? formatMoney(p.unbilled) : '') },
   { accessorKey: 'invoiced', header: 'Invoiced', meta: { right: true }, cell: ({ row: { original: p } }) => formatMoney(p.invoiced) },
   { accessorKey: 'costs', header: 'Costs', meta: { right: true }, cell: ({ row: { original: p } }) => formatMoney(p.costs) },
 ]
@@ -135,9 +136,10 @@ export function ProjectView({ id }: { id: number }) {
       <div className="grid gap-3 sm:grid-cols-4">
         <Figure label={billingText[p.billing]} value={p.fee != null ? formatMoney(p.fee) : p.rate != null ? `${formatRate(p.rate)} an hour` : p.billing === 'Hourly' ? "Each service's rate" : p.billing === 'NotBillable' ? 'No charge' : 'Same each month'} note={p.includedHours != null ? `${p.includedHours} hours included each month` : undefined} />
         <Figure label="Hours worked" value={formatTime(p.minutes)} note={p.budgetHours != null ? `${budgetUsed(p)}% of the ${p.budgetHours}-hour budget` : undefined} />
-        <Figure label="Invoiced" value={formatMoney(p.invoiced)} note={p.fee != null ? `${formatMoney(p.fee - p.invoiced)} of the fee is left` : 'Before sales tax'} />
+        <Figure label="Invoiced" value={formatMoney(p.invoiced)} note={p.feeLeft != null ? `${formatMoney(p.feeLeft)} of the fee is left to bill` : 'Before sales tax'} />
         <Figure label="Costs" value={formatMoney(p.costs)} note="Expenses marked for this project" />
       </div>
+      {(p.unbilled > 0 || (p.feeLeft ?? 0) > 0) && p.isActive && <SuccessNote>{p.unbilled > 0 ? `${formatMoney(p.unbilled)} of work is waiting to be billed.` : `${formatMoney(p.feeLeft!)} of the fee is left to bill.`}{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: p.customerId }}>Bill it</Link></SuccessNote>}
       {p.notes && <p className="card text-sm whitespace-pre-line">{p.notes}</p>}
       <section className="card">
         <h2 className="mb-2 font-semibold">Recent time</h2>

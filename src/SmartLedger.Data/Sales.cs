@@ -22,6 +22,8 @@ public class SalesDocument
     public long TaxCents { get; set; }
     public long TotalCents { get; set; }
     public DateTime? SentAt { get; set; }
+    /// <summary>Add a list of the time billed to the PDF.</summary>
+    public bool ShowTime { get; set; }
     public List<SalesLine> Lines { get; set; } = [];
 }
 
@@ -41,6 +43,8 @@ public class SalesLine
     public bool Taxable { get; set; }
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
+    /// <summary>Part of a project's fixed fee.</summary>
+    public bool IsFee { get; set; }
 }
 
 /// <summary>Part of a payment or credit memo used to pay an invoice, or given back as a refund.</summary>
@@ -60,11 +64,15 @@ public class Application
     public long Cents { get; set; }
 }
 
-public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId = null);
+/// <param name="IsFee">Bills part of the project's fixed fee.</param>
+/// <param name="TimeIds">The time entries this line bills for.  Leaving one out puts it back to unbilled.</param>
+/// <param name="CostIds">The billable costs this line passes on.</param>
+public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId = null,
+    bool IsFee = false, IReadOnlyList<int>? TimeIds = null, IReadOnlyList<int>? CostIds = null);
 
 /// <param name="Number">Blank to use the next number.</param>
 public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
-    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null);
+    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false);
 
 /// <summary>Invoices and credit memos.  All money goes through <see cref="LedgerService"/>.</summary>
 public class SalesService(LedgerDb db, LedgerService ledger)
@@ -84,6 +92,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.Id = entry.Id;
         db.Sales.Add(document);
         await db.SaveChangesAsync();
+        await BillingService.AttachAsync(db, type, document, input);
         return entry.Id;
     });
 
@@ -109,6 +118,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.Lines = [];
         await FillAsync(document, input, totals);
         await ledger.UpdateAsync(id, input.Version, draft, user, input.OverrideReason, new(before, Describe(document)));
+        await BillingService.AttachAsync(db, type, document, input);
         return id;
     });
 
@@ -121,6 +131,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         await ledger.CheckPeriodAsync(overrideReason, [.. used.Select(a => a.Date)]);
         var released = used.Select(a => new { a.SourceId, a.InvoiceId, a.Date, a.Cents }).ToList();
         db.Applications.RemoveRange(used);
+        await BillingService.ReleaseAsync(db, id);
         await ledger.VoidAsync(id, version, type, user, overrideReason, new(new { Document = Describe(document), Applied = released }, null));
         return id;
     });
@@ -236,20 +247,21 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.DueDate = input.DueDate;
         document.TermName = input.TermName.Trim();
         document.Message = input.Message.Trim();
+        document.ShowTime = input.ShowTime;
         document.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
         document.TaxPercentE4 = Money.ToE4(input.TaxPercent);
         (document.TaxCents, document.TotalCents) = (totals.TaxCents, totals.TotalCents);
         document.Lines.AddRange(input.Lines.Select((l, i) => new SalesLine
         {
             LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate),
-            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId,
+            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, IsFee = l.IsFee,
         }));
     }
 
     private static object Describe(SalesDocument d) => new
     {
         d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.TaxPercentE4, d.TaxCents, d.TotalCents,
-        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId }).ToList(),
+        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId, l.IsFee }).ToList(),
     };
 
     private void Log(string user, string action, string type, int id, string summary, string? reason) => db.Audit.Add(new AuditEntry

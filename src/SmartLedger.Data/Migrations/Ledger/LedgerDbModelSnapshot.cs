@@ -315,6 +315,57 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("BankRules");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BillableCost", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("BillCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CostCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExpenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("InvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("InvoiceLine")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MarkupE4")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ExpenseId", "LineNumber");
+
+                    b.ToTable("BillableCosts", t =>
+                        {
+                            t.HasCheckConstraint("CK_BillableCosts_Amounts", "CostCents > 0 AND BillCents >= CostCents");
+
+                            t.HasCheckConstraint("CK_BillableCosts_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.CompanySettings", b =>
                 {
                     b.Property<int>("Id")
@@ -1020,6 +1071,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ShowTime")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("TaxCents")
                         .HasColumnType("INTEGER");
 
@@ -1061,6 +1115,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DocumentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsFee")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("LineNumber")
@@ -1370,6 +1427,39 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BillableCost", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Expense", "Expense")
+                        .WithMany()
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.SalesDocument", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Expense");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Customer", b =>

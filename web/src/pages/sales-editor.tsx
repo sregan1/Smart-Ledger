@@ -7,7 +7,7 @@ import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
 import { ProjectSelect } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
-import { Button, ErrorNote, Field, Loading } from '../components/ui'
+import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { addDays, formatMoney, parseNumber, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
@@ -16,8 +16,11 @@ import { saleCalls, saleKinds, saleQuery, type Sale, type SaleKind, type SalesIn
 
 type Customer = Schemas['CustomerInfo']
 
+/** Lines worked out somewhere else, to be checked here before saving. */
+export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean }
+
 /** Loads everything the form starts from, so it never opens half filled in. */
-export function SaleEditor({ kind, id }: { kind: SaleKind; id?: number }) {
+export function SaleEditor({ kind, id, start, onBack }: { kind: SaleKind; id?: number; start?: SaleStart; onBack?: () => void }) {
   const customers = useQuery(customersQuery)
   const company = useQuery(companyQuery)
   const accounts = useQuery(accountsQuery)
@@ -28,10 +31,11 @@ export function SaleEditor({ kind, id }: { kind: SaleKind; id?: number }) {
   const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? projects.error ?? sale.error
   if (error) return <ErrorNote error={error} />
   if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || !projects.data || (id !== undefined && !sale.data)) return <Loading />
-  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} />
+  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} start={start} onBack={onBack} />
 }
 
-interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number }
+interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; isFee: boolean; timeIds: number[]; costIds: number[] }
+const noWork = { projectId: 0, isFee: false, timeIds: [] as number[], costIds: [] as number[] }
 let lineKey = 0
 
 /** Name and address for the invoice, without repeating the name if the address already starts with it. */
@@ -41,9 +45,9 @@ function billToFor(c: Customer) {
   return (first === name.toLowerCase() || first === c.name.toLowerCase() ? [c.billingAddress] : [name, c.billingAddress]).filter(Boolean).join('\n')
 }
 
-function Form({ kind, sale, customers, company, accounts, services, terms, projects }: {
+function Form({ kind, sale, customers, company, accounts, services, terms, projects, start, onBack }: {
   kind: SaleKind; sale?: Sale; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
-  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]
+  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]; projects: Project[]; start?: SaleStart; onBack?: () => void
 }) {
   const k = saleKinds[kind]
   const invoice = kind === 'Invoice'
@@ -52,19 +56,23 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const closed = useClosedPeriod()
   const next = useQuery({ queryKey: ['next-number', kind], queryFn: () => saleCalls[kind].next(), enabled: !sale })
 
+  const unbilled = useQuery({ queryKey: ['unbilled'], queryFn: () => unwrap(api.GET('/api/unbilled')), enabled: invoice && !sale && !start })
+
   const income = accounts.filter((a) => a.type === 'Income' || a.type === 'OtherIncome')
   const usualAccount = (income.find((a) => a.isActive && a.name === 'Consulting Income') ?? income.find((a) => a.isActive))?.id ?? 0
-  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, projectId: 0 })
+  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, ...noWork })
 
+  const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
     ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
-    : { customerId: 0, number: '', date: today(), dueDate: today(), termName: '', billTo: '', message: invoice ? company.invoiceMessage : '', tax: String(company.salesTaxPercent) })
-  const [lines, setLines] = useState<Line[]>(() => sale
-    ? sale.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0 }))
+    : { customerId: starter?.id ?? 0, number: '', date: today(), dueDate: addDays(today(), terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(company.salesTaxPercent) })
+  const [lines, setLines] = useState<Line[]>(() => sale ?? start
+    ? (sale ?? start)!.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0, isFee: l.isFee, timeIds: l.timeIds ?? [], costIds: l.costIds ?? [] }))
     : [blank()])
+  const [showTime, setShowTime] = useState(sale?.showTime ?? start?.showTime ?? false)
   const [version] = useState(sale?.version ?? 0)
   const [showTax, setShowTax] = useState(form.tax !== '0' || lines.some((l) => l.taxable))
-  const dirty = useRef(false)
+  const dirty = useRef(!!start)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm(`Leave without saving this ${k.name}?`), enableBeforeUnload: () => dirty.current })
 
   // Lines nobody has filled in are ignored.
@@ -81,8 +89,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const amountOf = (key: number) => { const at = used.findIndex((l) => l.key === key); return at < 0 || shown?.amounts.length !== used.length ? '' : formatMoney(shown.amounts[at]) }
 
   const body = (overrideReason: string | null): SalesInput => ({
-    ...form, taxPercent, version, overrideReason, dueDate: invoice ? form.dueDate : form.date, termName: invoice ? form.termName : '',
-    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, ...amounts[i] })),
+    ...form, taxPercent, version, overrideReason, showTime: showTime && lines.some((l) => l.timeIds.length > 0), dueDate: invoice ? form.dueDate : form.date, termName: invoice ? form.termName : '',
+    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, isFee: l.isFee, timeIds: l.timeIds, costIds: l.costIds, ...amounts[i] })),
   })
   const check = () => {
     if (!form.customerId) throw new Error('Choose a customer.')
@@ -113,9 +121,9 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const pickCustomer = (id: number) => {
     const c = customers.find((x) => x.id === id)
-    if (!c) { change({ customerId: 0 }); setLines(lines.map((l) => ({ ...l, projectId: 0 }))); return }
+    if (!c) { change({ customerId: 0 }); setLines(lines.map((l) => ({ ...l, ...noWork }))); return }
     const termName = c.termName ?? ''
-    setLines(lines.map((l) => ({ ...l, projectId: 0 })))
+    setLines(lines.map((l) => ({ ...l, ...noWork })))
     change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName ? dueFrom(form.date, termName) : form.dueDate })
   }
   const pickService = (key: number, id: number) => {
@@ -125,6 +133,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
     if (s.taxable && company.salesTaxPercent > 0) setShowTax(true)
   }
 
+  const hasWork = (l: Line) => l.isFee || l.timeIds.length + l.costIds.length > 0
+  const waiting = !sale && !start && unbilled.data?.find((w) => w.customerId === form.customerId)
   const hasProjects = projects.some((p) => p.customerId === form.customerId)
   const locked = (sale?.applied.length ?? 0) > 0
   const customerChoices = customers.filter((c) => c.isActive || c.id === sale?.customerId)
@@ -134,6 +144,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
       <PageHeader title={sale ? `Edit ${k.name} ${sale.number}` : `New ${k.name}`} help={invoice ? pageHelp.invoices : pageHelp.creditMemos}
         plain={invoice ? 'Who to bill, and for what.' : 'Who gets the credit, and why.'} />
       {customers.length === 0 && <p className="card text-sm">You need a customer first.  <Link className="font-medium underline" to="/customers" search={{ new: true }}>Add a customer</Link></p>}
+      {waiting && waiting.total > 0 && <SuccessNote>{waiting.customerName} has {formatMoney(waiting.total)} of work waiting to be billed.{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: waiting.customerId }}>Bill it instead</Link></SuccessNote>}
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <section className="card grid gap-4 sm:grid-cols-2" aria-label="Details">
           <Field label="Customer" hint={locked ? "Can't change while payments or credits are applied." : undefined}>
@@ -195,10 +206,11 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
-                  {hasProjects && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
+                  {hasProjects && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId })} /></label>}
                   {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
                 </div>
               </div>
+              {hasWork(l) && <p className="text-xs text-slate-600 dark:text-slate-400">{l.isFee ? "Part of this project's fixed fee." : `Bills for ${[l.timeIds.length && `${l.timeIds.length} time ${l.timeIds.length === 1 ? 'entry' : 'entries'}`, l.costIds.length && `${l.costIds.length} ${l.costIds.length === 1 ? 'cost' : 'costs'}`].filter(Boolean).join(' and ')}.`}  Remove this line to put it back under Unbilled work.</p>}
             </fieldset>
           ))}
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -219,7 +231,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
           <ErrorNote error={readable ? totals.error : null} />
         </section>
 
-        <section className="card">
+        <section className="card space-y-3">
+          {lines.some((l) => l.timeIds.length > 0) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showTime} onChange={(e) => { touched(); setShowTime(e.target.checked) }} /> Add a page listing the time to the PDF</label>}
           <Field label="Message to the customer" hint="Printed at the bottom.  You can set a usual message in Settings.">
             {(id) => <textarea id={id} className="input" rows={3} value={form.message} onChange={(e) => change({ message: e.target.value })} />}
           </Field>
@@ -231,7 +244,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
         <ErrorNote error={preview.error ?? save.error} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button className="mr-auto" onClick={() => preview.mutate()} disabled={preview.isPending}>What will this do?</Button>
-          <Button onClick={() => void navigate(sale ? { to: k.view, params: { id: String(sale.id) } } : { to: k.list })}>Cancel</Button>
+          {onBack && <Button onClick={() => { if (window.confirm('Go back and lose any changes made here?')) { dirty.current = false; onBack() } }}>Back</Button>}
+          {!onBack && <Button onClick={() => void navigate(sale ? { to: k.view, params: { id: String(sale.id) } } : { to: k.list })}>Cancel</Button>}
           <Button type="submit" variant="primary" disabled={save.isPending}>Save {k.name}</Button>
         </div>
       </form>

@@ -5,11 +5,12 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { ruleText, typeText, type BankAccount, type BankLine } from '../bank'
 import { formatDate, formatMoney, parseAmount, parseNumber, toCents } from '../format'
 import { availableQuery, openInvoices, spreadOldestFirst } from '../payments'
+import { projectsQuery } from '../projects'
 import { customersQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { isPaidFrom, vendorsQuery } from '../spending'
 import { useClosedPeriod } from './override'
-import { CategorySelect } from './pickers'
+import { billInput, CategorySelect, CostFields, type BillChoice } from './pickers'
 import { Button, ErrorNote, Field, Loading } from './ui'
 
 type Choice = 'match' | 'payment' | 'category' | 'transfer' | 'exclude'
@@ -108,11 +109,13 @@ let nextKey = 0
 
 function Category({ line, account, accounts, onDone }: FormProps) {
   const vendors = useQuery(vendorsQuery)
+  const projects = useQuery(projectsQuery)
+  const customers = useQuery(customersQuery)
   const total = toCents(Math.abs(line.amount))
   const moneyIn = line.amount > 0
   const [vendorId, setVendorId] = useState(line.vendorId ?? 0)
   const [memo, setMemo] = useState('')
-  const [lines, setLines] = useState([{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2) }])
+  const [lines, setLines] = useState([{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2), projectId: 0, bill: null as BillChoice | null }])
   const [remember, setRemember] = useState(false)
   const [text, setText] = useState(ruleText(line.description))
   const typeOf = (id: number) => accounts.find((a) => a.id === id)?.type ?? ''
@@ -123,7 +126,7 @@ function Category({ line, account, accounts, onDone }: FormProps) {
     if (Number.isNaN(left) || lines.some((l) => !l.amount.trim())) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")
     if (left !== 0) throw new Error(`The lines must add up to ${formatMoney(total / 100)}.`)
     return unwrap(api.POST('/api/bank/lines/{id}/add', { params: { path: { id: line.id } }, body: {
-      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount) })), rememberText: remember && lines.length === 1 ? text : null, overrideReason,
+      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount), projectId: l.projectId || null, bill: billInput(l.bill) })), rememberText: remember && lines.length === 1 ? text : null, overrideReason,
     } }))
   }, onDone)
   const change = (key: number, patch: Partial<(typeof lines)[0]>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
@@ -146,21 +149,24 @@ function Category({ line, account, accounts, onDone }: FormProps) {
         <Field label="Note (optional)">{(id) => <input id={id} className="input" placeholder={line.description} value={memo} onChange={(e) => setMemo(e.target.value)} />}</Field>
       </div>
       {lines.map((l, i) => (
-        <div key={l.key} className="flex gap-3">
+        <div key={l.key} className="space-y-2">
+        <div className="flex gap-3">
           <CategorySelect aria-label={`Category ${i + 1}`} accounts={accounts} value={l.accountId} onChange={(accountId) => change(l.key, { accountId })} />
           {lines.length > 1 && <>
             <input className="input max-w-32 text-right" inputMode="decimal" aria-label={`Amount ${i + 1}`} value={l.amount} onChange={(e) => change(l.key, { amount: e.target.value })} />
             <Button variant="ghost" aria-label={`Remove line ${i + 1}`} onClick={() => { const rest = lines.filter((x) => x.key !== l.key); setLines(rest.length === 1 ? [{ ...rest[0], amount: (total / 100).toFixed(2) }] : rest) }}>Remove</Button>
           </>}
         </div>
+        {!moneyIn && projects.data && customers.data && <CostFields value={l} onChange={({ projectId, bill }) => change(l.key, { projectId, bill })} projects={projects.data} customers={customers.data} cents={toCents(parseNumber(l.amount))} />}
+        </div>
       ))}
-      <button type="button" className="underline underline-offset-2" onClick={() => setLines([...lines, { key: ++nextKey, accountId: 0, amount: left > 0 ? (left / 100).toFixed(2) : '' }])}>Split into another category</button>
+      <button type="button" className="underline underline-offset-2" onClick={() => setLines([...lines, { key: ++nextKey, accountId: 0, amount: left > 0 ? (left / 100).toFixed(2) : '', projectId: 0, bill: null }])}>Split into another category</button>
       {lines.length > 1 && left !== 0 && !Number.isNaN(left) && <p className="text-red-700 dark:text-red-400">{left > 0 ? `${formatMoney(left / 100)} still to sort.` : `${formatMoney(-left / 100)} too much.`}</p>}
       {lines.length === 1 && <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Suggest this next time a line contains</label>
         <input className="input max-w-56" aria-label="Words to look for" disabled={!remember} value={text} onChange={(e) => setText(e.target.value)} />
       </div>}
-      <ErrorNote error={vendors.error ?? run.error} />
+      <ErrorNote error={vendors.error ?? projects.error ?? customers.error ?? run.error} />
       <Button type="submit" variant="primary" disabled={run.isPending}>Add to my books</Button>
       {dialog}
     </form>

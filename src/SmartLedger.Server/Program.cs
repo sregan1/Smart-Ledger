@@ -93,6 +93,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<RefundService>();
     builder.Services.AddScoped<ProjectService>();
     builder.Services.AddScoped<TimeService>();
+    builder.Services.AddScoped<BillingService>();
     builder.Services.AddScoped<TemplateService>();
     builder.Services.AddSingleton<EmailSecrets>();
     builder.Services.AddSingleton<PendingSignIns>();

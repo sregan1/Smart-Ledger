@@ -24,6 +24,13 @@ export const pageHelp = {
     'The rate comes from the project.  If the project has none, it comes from the service.',
     'Once time is on an invoice it is locked, so your records always match what you billed.',
   ] },
+  unbilled: { title: 'How billing your work goes', points: [
+    'Tick what to bill, and Smart Ledger writes the invoice lines.  You can still change anything before you save.',
+    'Each hour and cost can be on only one invoice.  Void the invoice, or remove the line, and it comes back here.',
+    'Hours are added up in minutes first, so rounding never costs you or your customer.',
+    'For a fixed fee, bill it all or in stages.  "All that\'s left" always makes the stages add up to the fee.',
+    'A retainer\'s monthly amount isn\'t here.  Only hours beyond what it includes are.',
+  ] },
   projects: { title: 'How projects work', points: [
     'A project is one job for one customer.  Use it to see what a job brought in and what it cost.',
     'Projects never change your books by themselves.  Only invoices, payments, and expenses do.',
@@ -59,6 +66,7 @@ export const pageHelp = {
     'If one purchase covers several categories, split it.',
     'Attach the receipt as a PDF or photo.  It\'s stored in your books, so your backups include it.',
     'Not sure of the category?  Use Uncategorized Expense and ask your accountant later.',
+    'Bought something for a customer?  Tick "Bill to a customer" on its line.  It then waits with your unbilled work until you invoice it.',
   ] },
   bank: { title: 'How bank activity works', points: [
     'Download your activity from the bank\'s website as a QFX, OFX, or CSV file, then import it here.  QFX or OFX is best: each line has its own ID.',
