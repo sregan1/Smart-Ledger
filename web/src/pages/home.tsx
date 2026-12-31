@@ -124,12 +124,14 @@ function Exercises() {
         { done: p.isWorkBilled, label: 'Bill your hours', to: '/unbilled', why: 'You worked 6 hours for Cedar & Stone Architects last month, at $150.00 an hour.  Turn them into a $900.00 invoice.' },
         { done: p.isEstimateAnswered, label: 'Answer an estimate', to: '/estimates', why: 'Riverside Arts Alliance said yes to the volunteer program.  Mark it as accepted, then set up its project.' },
         { done: p.isBudgetFixed, label: 'Fix the budget', to: '/budgets', why: 'Software costs $120.00 a month, but only $100.00 was planned.  Open Computer and Software, and change each month that has a budget.' },
+        { done: p.isBillPaid, label: 'Pay a bill', to: '/bills', why: 'Tidewater Printing is owed $450.00 for brochures.  Open the bill, choose Pay this bill, and compare Profit & Loss on both bases before and after.' },
+        { done: p.isWrittenOff, label: 'Record depreciation', to: '/equipment', why: 'The office furniture is used up a little each year.  Choose Record it beside the year that\'s over.' },
       ]} />
     </section>
   )
 }
 
-function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/move' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets'; why: string }[] }) {
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/move' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets' | '/bills' | '/equipment'; why: string }[] }) {
   return (
     <ul className="space-y-3">
       {steps.map((s) => (

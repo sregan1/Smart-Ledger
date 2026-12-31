@@ -11364,6 +11364,8 @@ export interface components {
             isWorkBilled: boolean;
             isEstimateAnswered: boolean;
             isBudgetFixed: boolean;
+            isBillPaid: boolean;
+            isWrittenOff: boolean;
         };
         /** @enum {unknown} */
         ProjectBilling: "Hourly" | "Fixed" | "Retainer" | "NotBillable";

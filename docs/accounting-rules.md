@@ -57,6 +57,18 @@
 52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.
 53. **Removing an import deletes its entries**, the one exception to voiding.  It's refused if anything entered later depends on them.
 
+## Bills, payroll, and equipment
+
+54. **Bills** debit their categories and credit Accounts Payable on the bill's date.  A vendor credit does the reverse.  Paying one debits Accounts Payable and credits the bank or card.
+55. **Bills on the cash basis** count when they're paid, the same way invoices do.  A part payment is spread across the bill's lines in proportion, worked from the running total, so a fully paid bill gives every line exactly its amount.
+56. **Using a vendor credit** counts that part of the bill's cost and takes off the same amount of the credit's own lines, so the net is zero.
+57. **Unpaid Bills by Age** is always as billed, and its total equals Accounts Payable from bills.  Verify Books checks this.
+58. **Recurring expenses** are ordinary expenses.  Each due date is met by at most one, whether it was recorded for you, typed, or added from the bank.
+59. **Pay runs** debit wages, the company's share of taxes, and its contributions.  They credit the bank for take-home pay and Payroll Liabilities for everything still to be paid, or the bank for all of it if the provider takes it in one withdrawal.  Take-home pay must equal gross pay less what was held back, to the cent.  Tax payments are taken to cover the oldest payday first.
+60. **Depreciation** is one adjusting entry on the last day of a fiscal year, and only once that year is over.  The suggestion spreads what's left evenly over the months left, so the total always comes out to exactly the cost.
+61. **Selling or removing equipment** takes its cost and its accumulated depreciation off the books.  The gain or loss is what you received, less what hadn't been written off.
+62. **1099 totals** count money sent from a bank account to marked vendors, by payment date, on either basis.  Refunds are taken off.  Card payments and costs from imported history are shown apart.  Journal entries aren't included.
+
 ## Practice company
 
 The sample books cover the 15 months before the current one: a plain year, then three busier months with work left for you to do.  Dates move, but amounts don't, so these totals always hold before you change anything.
@@ -69,8 +81,9 @@ The last three months:
 | Savings | 10,500.00 | 10,500.00 |
 | Customers owe | none | 8,625.00 |
 | Consulting income | 18,500.00 | 24,725.00 |
-| Expenses | 18,034.50 | 18,034.50 |
-| Profit | 465.50 | 6,690.50 |
+| You owe vendors: one bill for brochures | none | 450.00 |
+| Expenses | 18,034.50 | 18,484.50 |
+| Profit | 465.50 | 6,240.50 |
 
 The year before them:
 
@@ -92,6 +105,16 @@ Its projects cover each kind of billing.  None of this is in the totals above un
 | Maple Street Bakery, retainer with 8 hours a month | 25:00, with 2 extra hours to bill: 300.00 |
 | Cedar & Stone Architects, hourly | 6:00 to bill: 900.00 |
 | Open estimate for Riverside Arts Alliance | 4,200.00 |
+
+Payroll, contractor, and equipment totals are the same on both bases:
+
+| Total | The year before | The last three months |
+|---|---|---|
+| Gross pay | 42,000.00 | 12,000.00 |
+| Take-home pay | 32,553.00 | 9,300.00 |
+| Pat Rivera, who may need a 1099 | 6,000.00 | 1,800.00 |
+
+The office furniture cost 4,200.00, and 1,400.00 of it was written off before these books.  The remaining 2,800.00 is spread over the four years left, which is 700.00 for each full year.
 
 Its budget is the same each month: 8,000.00 of income and 5,996.00 of spending.  In the last month, spending is 6,011.50 before the bank lines are sorted, with software 20.00 over.
 

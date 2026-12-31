@@ -13869,7 +13869,9 @@
           "isReconciled",
           "isWorkBilled",
           "isEstimateAnswered",
-          "isBudgetFixed"
+          "isBudgetFixed",
+          "isBillPaid",
+          "isWrittenOff"
         ],
         "type": "object",
         "properties": {
@@ -13895,6 +13897,12 @@
             "type": "boolean"
           },
           "isBudgetFixed": {
+            "type": "boolean"
+          },
+          "isBillPaid": {
+            "type": "boolean"
+          },
+          "isWrittenOff": {
             "type": "boolean"
           }
         }

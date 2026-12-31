@@ -361,6 +361,8 @@ Reading happens on your computer, and nothing is sent anywhere.  It isn't always
 
 Use a bill for something you'll pay later.  If you pay right away, or by card, record an expense instead.
 
+![A bill for $450.00, with its due date and what's left to pay](images/bill.png)
+
 1. Open **Bills**, then **New bill**.
 2. Choose the vendor, the bill's date, and its due date.  Add the vendor's bill number so you can't enter it twice.
 3. Say what it was for, and save.
@@ -410,6 +412,8 @@ The cost waits with your unbilled work until you put it on an invoice.  Once it'
 
 Keep your payroll service: it pays people, works out the taxes, and files the forms.  Smart Ledger records what it did, so your wages and taxes are right in your books.
 
+![A new pay run, with wages, what's taken out, and take-home pay filled in from last time](images/payroll.png)
+
 1. After each payday, open the summary from your provider.
 2. Open **Payroll**, then **New pay run**.  From the second time on, last time's amounts are filled in.
 3. Copy the amounts.  It can't be saved until wages, what's taken out, and take-home pay agree.
@@ -428,6 +432,8 @@ A shareholder who works in an S corporation is usually paid through payroll.  As
 ## Equipment
 
 A computer or desk helps your business for years, so its cost usually counts a part at a time.  Each year's part is called **depreciation**.  **Equipment** lists what you own, and how much of each cost has been written off.
+
+![The equipment list, with the cost, what's been written off, and what's left](images/equipment.png)
 
 **To add something:**
 

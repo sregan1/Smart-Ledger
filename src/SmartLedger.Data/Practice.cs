@@ -5,7 +5,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <param name="StatementBalance">What the made-up bank statement says, for practicing a reconciliation.</param>
-public record PracticeInfo(DateOnly StatementDate, decimal StatementBalance, int LinesToSort, bool IsReconciled, bool IsWorkBilled, bool IsEstimateAnswered, bool IsBudgetFixed);
+public record PracticeInfo(DateOnly StatementDate, decimal StatementBalance, int LinesToSort, bool IsReconciled, bool IsWorkBilled, bool IsEstimateAnswered, bool IsBudgetFixed, bool IsBillPaid, bool IsWrittenOff);
 
 /// <summary>
 /// A made-up company to explore.  The dates follow today's, but the amounts never change, so the
@@ -43,7 +43,8 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var date = EndOf((await db.Company.Select(c => c.BooksBegin).SingleAsync()).AddMonths(MonthsBefore + 2));
         return new(date, StatementBalance, await db.BankLines.CountAsync(l => l.Status == BankLineStatus.ToReview), await db.Reconciliations.AnyAsync(r => r.CompletedAt != null && r.StatementDate == date),
             !await db.Time.AnyAsync(t => t.InvoiceId == null && t.Project.Name == ZoningProject), !await db.Estimates.AnyAsync(e => e.Answer == EstimateAnswer.Waiting),
-            !await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software" && x.Cents < 12000 && x.Month <= date) && await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software"));
+            !await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software" && x.Cents < 12000 && x.Month <= date) && await db.Budgets.AnyAsync(x => x.Account.Name == "Computer and Software"),
+            (await BillService.OpenAsync(db)).All(b => b.IsCredit), await db.Transactions.AnyAsync(t => t.Type == TransactionType.WriteOff && !t.IsVoid));
     }
 
     private static async Task FillAsync(string file, DateOnly today)
@@ -81,12 +82,13 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var project = (await lists.SaveServiceAsync(null, new("Project management", "Project management, per hour", 125m, income, false), User)).Id;
         var workshop = (await lists.SaveServiceAsync(null, new("Workshop", "Half-day team workshop", 1200m, income, false), User)).Id;
 
-        async Task<int> Vendor(string name, string category, bool is1099 = false) => (await lists.SaveVendorAsync(null, new(name, "", "", "", "", a[category], is1099), User)).Id;
+        async Task<int> Vendor(string name, string category, bool is1099 = false, string address = "") => (await lists.SaveVendorAsync(null, new(name, "", "", address, "", a[category], is1099), User)).Id;
         var landlord = await Vendor("Lakeside Offices", "Rent");
-        var helper = await Vendor("Pat Rivera", "Subcontractors", is1099: true);
+        var helper = await Vendor("Pat Rivera", "Subcontractors", is1099: true, "17 Pine St\nPortland, ME 04101");
         var internet = await Vendor("Citywide Internet", "Telephone and Internet");
         var software = await Vendor("CloudDesk Software", "Computer and Software");
         var cafe = await Vendor("Corner Cafe", "Meals");
+        var printer = await Vendor("Tidewater Printing", "Advertising and Marketing");
 
         // One project of each kind.
         Task<int> Project(int customer, string name, ProjectBilling billing, decimal? rate = null, decimal? fee = null, decimal? included = null, decimal? budget = null) => projects.SaveAsync(null, new(customer, name, billing, rate, fee, included, budget, ""), User);
@@ -104,6 +106,14 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         // The old books, as of the day before these begin.
         await starting.SaveAsync(new([new(checking, 21273m), new(a["Savings"], 8000m), new(a["Furniture and Equipment"], 4200m), new(a["Accumulated Depreciation"], -1400m),
             new(card, 220m), new(a["Common Stock"], 1000m), new(a["Retained Earnings"], 30853m)], 0, []), User);
+        // Bought two years earlier and spread over six, so 1,400.00 of it is already written off.
+        var furniture = (await EquipmentService.UnlistedAsync(db)).Single();
+        await new EquipmentService(db, ledger).SaveAsync(null, new("Office furniture", first.AddMonths(-MonthsBefore - 24), 4200m, furniture.SourceId, furniture.AssetAccountId, a["Accumulated Depreciation"], a["Depreciation"], 6, 0, 1400m, ""), User);
+
+        // An outside payroll provider's summary for one payday.
+        var payroll = new PayrollService(db, ledger);
+        var payAccounts = new PayRunAccounts(a["Officer Compensation"], null, a["Payroll Taxes"], null, a["Payroll Liabilities"]);
+        Task<int> Payday(DateOnly date, string number, string memo, decimal gross, decimal withheld, decimal employer) => payroll.CreateAsync(new(date, checking, gross, 0, withheld, 0, employer, 0, gross - withheld, false, payAccounts, number, memo), User);
 
         // A year of steady months.  It leaves 18,400.00 in Checking, 10,000.00 in Savings, and 640.00 owed on the card.
         var before = first.AddDays(-1);
@@ -137,8 +147,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
             await Shift(12, card, 220m);
             await Buy(18, checking, helper, "Subcontractors", 500m);
             await Buy(22, card, cafe, "Meals", 40m);
-            await ledger.PostAsync(new(TransactionType.Journal, On(25), "", $"{name} payroll", [new(a["Officer Compensation"], Money.ToCents(3500m), "Gross pay"), new(a["Payroll Taxes"], Money.ToCents(267.75m), "Employer's share"),
-                new(a["Payroll Liabilities"], -Money.ToCents(1055m), "Taxes withheld and owed"), new(checking, -Money.ToCents(2712.75m), "Take-home pay")]), User);
+            await Payday(On(25), "", $"{name} payroll", 3500m, 787.25m, 267.75m);
             atBank -= 2712.75m;
             await Buy(28, checking, null, "Payroll Liabilities", 1055m);
             if (i % 3 == 2) { await Shift(27, a["Savings"], 500m); await Buy(27, checking, null, "Shareholder Distributions", 1000m); }
@@ -210,9 +219,7 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
             seen.Add((On(22), "DEPOSIT", i == 1 ? 1700m : 1200m, ""));
             await Spend(On(22), card, cafe, "Meals", 46.50m);
 
-            // An outside payroll provider's monthly summary.
-            await ledger.PostAsync(new(TransactionType.Journal, On(25), $"PR-{i + 1}", $"{name} payroll", [new(a["Officer Compensation"], Money.ToCents(4000m), "Gross pay"), new(a["Payroll Taxes"], Money.ToCents(306m), "Employer's share"),
-                new(a["Payroll Liabilities"], -Money.ToCents(1206m), "Taxes withheld and owed"), new(checking, -Money.ToCents(3100m), "Take-home pay")]), User);
+            await Payday(On(25), $"PR-{i + 1}", $"{name} payroll", 4000m, 900m, 306m);
             seen.Add((On(25), "PAYROLL DIRECT DEPOSIT", -3100m, ""));
             await Spend(On(28), checking, null, "Payroll Liabilities", 1206m, text: "PAYROLL TAX PAYMENT");
             await Move(On(28), card, 255.50m, "CARD PAYMENT");
@@ -226,6 +233,14 @@ public class PracticeCompany(DataPaths paths, BackupService backups)
         var estimate = await estimates.SaveAsync(null, new(riverside, "", started, started.AddDays(30), "", billTo[riverside], "Thank you for considering us.", 0, [new(project, "Volunteer program setup", 24, 125m, income, false), new(workshop, "Volunteer training workshop", 1, 1200m, income, false)]), User);
         await estimates.MarkSentAsync(estimate, true, User);
         await new RecurringService(db, ledger, sales).SaveAsync(null, new(Every.Month, null, true, new(maple, "Maple Street monthly support", started.AddMonths(1).AddDays(11), started.AddMonths(1).AddDays(11), "Due on receipt", billTo[maple], "Thank you for your business.", 0, [new(null, "Monthly support, {Month}", 1, 1200m, income, false, support)])), User);
+
+        // One bill waiting to be paid.  The rest of what's bought every month is set up to come next month.
+        await new BillService(db, ledger).CreateAsync(new(printer, false, "TP-208", started, started.AddDays(20), "", [new(a["Advertising and Marketing"], "Brochures", 450m)]), User);
+        var repeating = new RecurringExpenseService(db, ledger, spending);
+        async Task Repeat(string what, int vendor, int from, bool wait, int day, string category, decimal amount) => await repeating.SaveAsync(null, new(what, vendor, from, "", wait, Every.Month, started.AddMonths(1).AddDays(day - 1), null, true, [new(a[category], "", amount)]), User);
+        await Repeat("Office rent", landlord, checking, false, 1, "Rent", 850m);
+        await Repeat("CloudDesk Software", software, card, true, 3, "Computer and Software", 120m);
+        await new SavedReportService(db, new(db)).SaveAsync(null, new("Last quarter, by month", ReportKind.ProfitAndLoss, ReportDates.LastQuarter, null, null, true, ReportCompare.ByMonth, false, null, []), User);
 
         // The same plan for each month.  Software goes over it.
         foreach (var (category, amount) in new[] { ("Consulting Income", 8000m), ("Subcontractors", 600m), ("Officer Compensation", 4000m), ("Payroll Taxes", 306m), ("Computer and Software", 100m), ("Meals", 50m), ("Rent", 850m), ("Telephone and Internet", 90m) })

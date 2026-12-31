@@ -25,6 +25,8 @@ public class PracticeTests
         Assert.Equal((267m, 360m, 139.50m, 6000m, -33560m), (cash["Telephone and Internet"], cash["Computer and Software"], cash["Meals"], cash["Shareholder Distributions"], cash["Retained Earnings"]));
         var accrual = await b.BalancesAsync("2027-04-10", cash: false);
         Assert.Equal((8625m, -24725m, -35960m), (accrual["Accounts Receivable"], accrual["Consulting Income"], accrual["Retained Earnings"]));
+        // One unpaid bill for 450.00, which counts only on the accrual basis.
+        Assert.Equal((450m, -450m, false, false), (accrual["Advertising and Marketing"], accrual["Accounts Payable"], cash.ContainsKey("Advertising and Marketing"), cash.ContainsKey("Accounts Payable")));
         Assert.DoesNotContain("Opening Balance Equity", accrual.Keys);
         Assert.DoesNotContain("Undeposited Funds", accrual.Keys);
 
@@ -43,12 +45,25 @@ public class PracticeTests
                 var year = await reports.CreateAsync(ReportKind.ProfitAndLoss, new(new(2026, 12, 31), new(2026, 1, 1), isCash));
                 Assert.Equal([came, 6000m, 58173m, profit], new[] { "Total income", "Total cost of services", "Total expenses", "Net income (profit)" }.Select(n => year.Rows.Single(r => r.Texts[0] == n).Values[0]));
             }
+            // Payroll: 12 paydays of 3,500.00 less 787.25, then 3 of 4,000.00 less 900.00.  The contractor: 12 months of 500.00, then 3 of 600.00.
+            foreach (var (y, from, to, gross, home, contractor) in new[] { (2026, 1, 12, 42000m, 32553m, 6000m), (2027, 1, 3, 12000m, 9300m, 1800m) })
+            {
+                var pay = await reports.CreateAsync(ReportKind.Payroll, new(new DateOnly(y, to, 1).AddMonths(1).AddDays(-1), new(y, from, 1)));
+                Assert.Contains(gross, pay.Rows[^1].Values);
+                Assert.Contains(home, pay.Rows[^1].Values);
+                var forms = await reports.CreateAsync(ReportKind.Form1099, new(new(y, 12, 31), new(y, 1, 1)));
+                Assert.Equal([contractor, 0m], forms.Rows[^1].Values);
+            }
+            // The furniture: 4,200.00 less 1,400.00, over the four years left, is 700.00 a year.
+            Assert.Empty(await EquipmentService.UnlistedAsync(look));
+            Assert.True((await EquipmentService.TotalsAsync(look)) is { ListCost: 4200m, BooksCost: 4200m, ListWrittenOff: 1400m, BooksWrittenOff: 1400m });
+            Assert.Equal(700m, (await new EquipmentService(look, new(look)).YearAsync(2026, new(2027, 4, 10))).Rows.Single().Suggested);
             // The last month: 6,000 and 1,200 came in.  Software was 120 against a plan of 100, phone 89 of 90, and lunch 46.50 of 50.
             var budget = await reports.CreateAsync(ReportKind.Budget, new(new(2027, 3, 31), new(2027, 3, 1), true));
             Assert.Equal([120m, 100m, -20m, 120m], budget.Rows.Single(r => r.Texts[0] == "Computer and Software").Values);
             Assert.Equal([7200m, 8000m, 6011.50m, 5996m, 1188.50m, 2004m], new[] { "Total income", "Total spending", "Net income (profit)" }.SelectMany(n => budget.Rows.Single(r => r.Texts[0] == n).Values.Take(2)));
             Assert.DoesNotContain((await reports.OverviewAsync(new(2027, 4, 10))).Tasks, t => t.Kind == TaskKind.OverBudget);
-            Assert.Equal((false, false), ((await PracticeCompany.InfoAsync(look)).IsWorkBilled, (await PracticeCompany.InfoAsync(look)).IsEstimateAnswered));
+            Assert.True(await PracticeCompany.InfoAsync(look) is { IsWorkBilled: false, IsEstimateAnswered: false, IsBillPaid: false, IsWrittenOff: false });
             Assert.Equal((2, 1200m), (await reports.OverviewAsync(new(2027, 4, 10))).Tasks.Where(t => t.Kind == TaskKind.Unbilled).Select(t => (t.Count, t.Amount)).Single());
         }
 

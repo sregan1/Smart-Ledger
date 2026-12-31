@@ -53,6 +53,9 @@ try {
   if (!only.length || only.includes('invoice-pdf')) { execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, 'pdf-page.ps1'), '-Pdf', pdf, '-Png', join(out, 'invoice-pdf.png')], { stdio: ['ignore', 'inherit', 'inherit'] }); console.log('invoice-pdf.png') }
 
   await go('/bank', 'MONTHLY SERVICE FEE'); await take('bank')
+  await go('/bills', 'Tidewater Printing'); await press('Tidewater Printing'); await see('Left to pay'); await take('bill')
+  await go('/payroll', 'Payroll'); await press('New pay run'); await see('Take-home pay'); await take('payroll')
+  await go('/equipment', 'Office furniture'); await take('equipment')
 
   await go('/guide/bill', 'Bill a customer'); await pick('Customer', 'Cedar'); await press('Next'); await see('What are you billing for?'); await take('guide')
   await go('/bank', 'partway'); await (await p.waitForSelector('::-p-xpath(//button[normalize-space()="Stop"])')).click()
