@@ -645,6 +645,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TemplateInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateInfo"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateInfo"][];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/trial-balance": {
         parameters: {
             query?: never;
@@ -5832,6 +5927,26 @@ export interface components {
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
         /** @enum {unknown} */
         TaskKind: "BankLines" | "Deposits" | "NotSent" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances";
+        TemplateInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            memo: string;
+            lines: components["schemas"]["TemplateLine"][];
+        };
+        TemplateInput: {
+            name: string;
+            memo: string;
+            lines: components["schemas"]["TemplateLine"][];
+        };
+        TemplateLine: {
+            /** Format: int32 */
+            accountId: number;
+            isCredit: boolean;
+            /** Format: double */
+            amount: number;
+            memo: string;
+        };
         TermInfo: {
             /** Format: int32 */
             id: number;

@@ -90,7 +90,8 @@ export const pageHelp = {
     "Accounts aren't deleted, because past reports rely on them.  Make one inactive to hide it from new entries.",
   ] },
   journal: { title: 'How journal entries work', points: [
-    "Most everyday records will have their own forms.  Use a journal entry for anything that doesn't, such as payroll run by an outside provider.",
+    "Most everyday records have their own forms.  Use a journal entry for anything that doesn't, such as payroll run by an outside provider.",
+    'For payroll, start from the "Payroll from a provider" template, and copy the amounts from your provider\'s summary.  You can save your own templates, too.',
     'Every entry has at least two lines, and total debits must equal total credits.',
     'A debit makes assets and expenses go up.  A credit makes income, debts, and the owners\' share go up.  "What will this do?" spells it out before you save.',
     'To cancel an entry, void it.  It stops counting but stays on file.',

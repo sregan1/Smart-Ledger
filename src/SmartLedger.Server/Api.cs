@@ -39,6 +39,7 @@ public static class Api
         MapCompany(api);
         MapAccounts(api);
         MapJournal(api);
+        MapTemplates(api);
         MapReports(api);
         MapBackups(api);
         api.MapLists();
@@ -67,7 +68,7 @@ public static class Api
                 antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null);
         }).AllowAnonymous();
 
-        api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
+        api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, TemplateService templates, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
         {
             await SetupOnce.WaitAsync();
             try
@@ -86,13 +87,15 @@ public static class Api
                     if (company is null) db.Company.Add(company = new CompanySettings());
                     company.Name = name;
                     company.BooksBegin = input.BooksBegin;
-                    if (!await db.Accounts.AnyAsync())
+                    var isNew = !await db.Accounts.AnyAsync();
+                    if (isNew)
                         db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account
                         {
                             Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description,
                         }));
                     Log(db, user.UserName!, "Created", "Company", null, $"Company {name} set up");
                     await db.SaveChangesAsync();
+                    if (isNew) await templates.AddPayrollAsync(user.UserName!);
                     await transaction.CommitAsync();
                 }
                 Check(await users.CreateAsync(user, input.Password));
@@ -262,6 +265,13 @@ public static class Api
 
         api.MapPost("/journal/{id:int}/void", async (int id, VoidRequest input, LedgerService ledger, LedgerDb db, ClaimsPrincipal user) =>
             await ReloadAsync(db, (await ledger.VoidAsync(id, input.Version, TransactionType.Journal, user.UserName(), input.OverrideReason)).Id));
+    }
+
+    private static void MapTemplates(RouteGroupBuilder api)
+    {
+        api.MapGet("/journal-templates", (TemplateService templates) => templates.ListAsync());
+        api.MapPost("/journal-templates", async (TemplateInput input, TemplateService templates, ClaimsPrincipal user) => { await templates.SaveAsync(input, user.UserName()); return await templates.ListAsync(); });
+        api.MapDelete("/journal-templates/{id:int}", async (int id, TemplateService templates, ClaimsPrincipal user) => { await templates.DeleteAsync(id, user.UserName()); return await templates.ListAsync(); });
     }
 
     private static IQueryable<LedgerTransaction> Journals(LedgerDb db) => db.Transactions.AsNoTracking()

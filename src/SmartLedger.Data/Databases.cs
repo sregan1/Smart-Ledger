@@ -42,6 +42,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<BankLine> BankLines => Set<BankLine>();
     public DbSet<BankRule> BankRules => Set<BankRule>();
     public DbSet<BankLayout> BankLayouts => Set<BankLayout>();
+    public DbSet<EntryTemplate> EntryTemplates => Set<EntryTemplate>();
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
     public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
@@ -154,6 +155,12 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Attachment>().HasOne(a => a.Transaction).WithMany().HasForeignKey(a => a.TransactionId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<EntryTemplate>(e =>
+        {
+            e.HasIndex(t => t.Name).IsUnique();
+            e.HasMany(t => t.Lines).WithOne().HasForeignKey(l => l.EntryTemplateId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<EntryTemplateLine>(e => e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict));
         model.Entity<StartingItem>(e =>
         {
             e.Property(i => i.Id).ValueGeneratedNever();

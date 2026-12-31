@@ -16,7 +16,7 @@ Open source accounting for small consulting businesses.  It runs on your own com
 - A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
-- Journal entries with a plain-language preview, editing, voiding, and a full change history
+- Journal entries with templates, a plain-language preview, editing, voiding, and a full change history
 - A closing date that locks finished periods
 - Profit & Loss, Balance Sheet, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Daily and on-demand backups, restore, and a "Verify books" health check

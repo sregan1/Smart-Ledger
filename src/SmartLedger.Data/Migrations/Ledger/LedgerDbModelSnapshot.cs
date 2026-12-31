@@ -575,6 +575,62 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("EmailTemplates");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.EntryTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Memo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EntryTemplates");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.EntryTemplateLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EntryTemplateId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsCredit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Memo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("EntryTemplateId");
+
+                    b.ToTable("EntryTemplateLine");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Expense", b =>
                 {
                     b.Property<int>("Id")
@@ -1227,6 +1283,23 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Transaction");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.EntryTemplateLine", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.EntryTemplate", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("EntryTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Expense", b =>
                 {
                     b.HasOne("SmartLedger.Data.Account", "Account")
@@ -1442,6 +1515,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Other");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.EntryTemplate", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Expense", b =>
