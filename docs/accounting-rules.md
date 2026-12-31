@@ -37,6 +37,7 @@
 35. **An estimate can't be billed past its own amounts.**  This is checked line by line, in the transaction that saves the invoice.  Lines added to the invoice for extra work don't count against it.
 36. **Stages add up to the estimate, to the cent.**  Each stage is split across the lines in proportion to what's left on each, and the last stage takes exactly what remains.  Sales tax is rounded on each invoice, so the last invoice's tax may differ by a cent or two to match the estimate.
 37. **Recurring invoices** are ordinary invoices with the scheduled date.  They count on the accrual basis right away, and on the cash basis when paid.  Each scheduled date makes at most one, even if that one is voided later.  Nothing is posted to a locked period.
+38. **Statements** come from the same open items as the aging report, so the two always agree.  An activity statement starts from everything before its first date, and ends at the same balance.
 
 ## Practice company
 

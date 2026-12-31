@@ -197,17 +197,8 @@ public partial class ReportService
     /// <summary>Who owes you, and how late it is, as things stood on one day.</summary>
     private async Task<Built> AgingAsync(DateOnly asOf, bool detail)
     {
-        var documents = await db.Sales.AsNoTracking().Where(s => !s.Transaction.IsVoid && s.Transaction.Date <= asOf).Select(s => new
-        {
-            s.Id, s.Transaction.Type, s.Transaction.Number, s.Transaction.Date, s.DueDate, s.CustomerId, s.Customer.Name, s.TotalCents,
-            Used = db.Applications.Where(a => (a.InvoiceId == s.Id || a.SourceId == s.Id) && a.Date <= asOf).Sum(a => a.Cents),
-        }).ToListAsync();
-        var payments = await db.Payments.AsNoTracking().Where(p => !p.Transaction.IsVoid && p.Transaction.Date <= asOf).Select(p => new
-        {
-            p.Id, p.Transaction.Type, p.Transaction.Number, p.Transaction.Date, DueDate = p.Transaction.Date, p.CustomerId, p.Customer.Name, TotalCents = p.Cents, Used = db.Applications.Where(a => a.SourceId == p.Id && a.Date <= asOf).Sum(a => a.Cents),
-        }).ToListAsync();
         int Bucket(TransactionType type, DateOnly due) => type != TransactionType.Invoice ? 5 : (asOf.DayNumber - due.DayNumber) switch { <= 0 => 0, <= 30 => 1, <= 60 => 2, <= 90 => 3, _ => 4 };
-        var open = documents.Concat(payments).Select(d => new { d, Cents = (d.Type == TransactionType.Invoice ? 1 : -1) * (d.TotalCents - d.Used), Bucket = Bucket(d.Type, d.DueDate) }).Where(x => x.Cents != 0).ToList();
+        var open = (await OpenItem.AsOfAsync(db, asOf)).Select(d => new { d, d.Cents, Bucket = Bucket(d.Type, d.DueDate) }).ToList();
 
         static List<decimal?> Values(IEnumerable<(int Bucket, long Cents)> items)
         {
@@ -216,7 +207,7 @@ public partial class ReportService
             return [.. sums.Select((s, i) => s == 0 && i < 6 ? (decimal?)null : Money.FromCents(s))];
         }
         var rows = new List<ReportRow>();
-        foreach (var customer in open.GroupBy(x => (x.d.CustomerId, x.d.Name)).OrderBy(g => g.Key.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var customer in open.GroupBy(x => (x.d.CustomerId, Name: x.d.CustomerName)).OrderBy(g => g.Key.Name, StringComparer.OrdinalIgnoreCase))
         {
             rows.Add(new(ReportRowKind.Line, 0, [customer.Key.Name], Values(customer.Select(x => (x.Bucket, x.Cents)))));
             if (detail)

@@ -26,6 +26,7 @@ export const glossary: Term[] = [
   { term: 'Profit & Loss', plain: 'What you earned and spent over a period', detail: 'Income minus expenses.  Also called an income statement.' },
   { term: 'Reconcile', plain: 'Check your books against the bank statement', detail: 'You tick off each item on the statement until your books and the bank agree to the penny.' },
   { term: 'Retained Earnings', plain: 'Profit kept from earlier years', detail: 'Smart Ledger moves it here automatically each new year.  You never need a closing entry.' },
+  { term: 'Statement', plain: 'A summary of what a customer owes', detail: 'It lists their unpaid invoices, or everything that happened between two dates.  It isn\'t a bill, so it never changes your books.' },
   { term: 'Trial balance', plain: 'A check that the books add up', detail: 'Lists every account balance.  Total debits must equal total credits.' },
   { term: 'Undeposited Funds', plain: "Checks you haven't taken to the bank", detail: 'Lets several checks be grouped so that they match the single deposit your bank shows.' },
   { term: 'Transfer', plain: 'Moving money between your own accounts', detail: 'Paying off a credit card or moving money to savings.  It is never income or an expense.' },

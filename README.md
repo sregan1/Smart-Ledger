@@ -16,6 +16,7 @@ Open the file and approve the Windows prompt.  It installs, starts, and opens in
 - Projects billed hourly, by fixed fee, or by monthly retainer, with a timer and a weekly timesheet
 - Invoices made from unbilled time and costs, with nothing billed twice
 - Recurring invoices, made on schedule for you to check and send
+- Customer statements by PDF or email, for one customer or many at once
 - Late-payment reminders, written for you, with a warning when the payment may already be in
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers

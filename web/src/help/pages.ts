@@ -56,6 +56,12 @@ export const pageHelp = {
     'You\'re warned when a deposit or credit might already be their payment.',
     'Skip leaves out one reminder.  To stop them for a customer, edit the customer.',
   ] },
+  statements: { title: 'How statements work', points: [
+    'A statement reminds a customer what they owe.  It isn\'t a new bill, and it never changes your books.',
+    'What\'s still unpaid lists open invoices and unused credit.  Most customers want this one.',
+    'All activity shows every invoice, payment, and credit between two dates, with a running balance.  It helps when a customer\'s records don\'t match yours.',
+    'The balance always matches the Unpaid Invoices by Age report for the same day.',
+  ] },
   recurring: { title: 'How recurring invoices work', points: [
     'Set one up once, and Smart Ledger makes the invoice on each date.  Check it, then send it yourself.  None is ever emailed on its own.',
     'If your PC was off, missed ones are made the next time it starts, with their proper dates.',

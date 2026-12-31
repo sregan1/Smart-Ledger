@@ -15,6 +15,7 @@ import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { ProjectView, Projects } from './pages/projects'
 import { RecurringList, RecurringNew, RecurringView } from './pages/recurring'
+import { Statements } from './pages/statements'
 import { Reminders } from './pages/reminders'
 import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
@@ -62,6 +63,7 @@ const router = createRouter({
     byId('/credit-memos/$id', (id) => <SaleView kind="CreditMemo" id={id} />),
     byId('/credit-memos/$id/edit', (id) => <SaleEditor kind="CreditMemo" id={id} />),
     page('/reminders', Reminders),
+    page('/statements', Statements),
     page('/recurring', RecurringList),
     formPage('/recurring/new', RecurringNew),
     byId('/recurring/$id', (id) => <RecurringView id={id} />),

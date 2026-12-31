@@ -100,6 +100,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<EstimateService>();
     builder.Services.AddScoped<RecurringService>();
     builder.Services.AddScoped<ReminderService>();
+    builder.Services.AddScoped<CustomerStatementService>();
     builder.Services.AddScoped<TemplateService>();
     builder.Services.AddSingleton<EmailSecrets>();
     builder.Services.AddSingleton<PendingSignIns>();

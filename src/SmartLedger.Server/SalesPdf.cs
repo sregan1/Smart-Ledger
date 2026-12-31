@@ -86,6 +86,36 @@ public static class SalesPdf
         return Finish(document, section, company, $"Estimate {estimate.Number}");
     }
 
+    public static byte[] Statement(CompanySettings company, Customer customer, CustomerStatement s)
+    {
+        var activity = s.Kind == StatementKind.Activity;
+        var to = string.Join("\n", new[] { customer.CompanyName != "" ? customer.CompanyName : customer.Name, customer.ContactName, customer.BillingAddress }.Where(t => t != "").Distinct());
+        var (document, section) = Start(company, "Statement", "", activity ? [("From", Date(s.From!.Value)), ("To", Date(s.To))] : [("As of", Date(s.To))], "", "To", to);
+        var list = List(section, [1.1, 2.4, 1.1, 1.2, 1.2], ["Date", activity ? "What happened" : "Unpaid", "Due", activity ? "Amount" : "Original amount", activity ? "Balance" : "Still owed"], rightFrom: 3);
+        void Add(string date, string text, string due, string amount, decimal balance, bool late = false)
+        {
+            var r = list.AddRow();
+            Cell(r.Cells[0], date, false);
+            Cell(r.Cells[1], text, false);
+            Cell(r.Cells[2], due, false);
+            if (late) r.Cells[2].Format.Font.Bold = true;
+            Cell(r.Cells[3], amount, true);
+            Cell(r.Cells[4], Text(balance), true);
+        }
+        if (activity) Add(Short(s.From!.Value), "Balance before this", "", "", s.Opening);
+        // Only an unpaid list can say what's late, because an activity list also shows invoices already paid.
+        foreach (var l in s.Lines) Add(Short(l.Date), l.Name, l.DueDate is { } due ? Short(due) : "", Text(l.Amount), l.Balance, !activity && l.DueDate < s.To);
+        if (!activity && s.Lines.Count == 0) Add("", "Nothing is owed", "", "", 0);
+        section.AddParagraph().Format.SpaceAfter = 4;
+        List<Figure> figures = [];
+        if (s.Overdue > 0) figures.Add(new("Of this, past due", Money.ToCents(s.Overdue)));
+        figures.Insert(0, new(s.Balance < 0 ? "Your credit" : "Balance due", Money.ToCents(Math.Abs(s.Balance)), true));
+        Totals(section, figures);
+        return Finish(document, section, company, $"Statement for {customer.Name}");
+
+        static string Text(decimal amount) => Money.Format(Money.ToCents(amount));
+    }
+
     private static IEnumerable<Figure> Tax(string name, long percentE4, long tax, long total) =>
         tax == 0 ? [] : [new("Subtotal", total - tax), new($"{name} ({Money.FromE4(percentE4):0.####}%)", tax)];
 
@@ -172,10 +202,13 @@ public static class SalesPdf
     {
         var totals = Columns(section, 4.2, 1.6, 1.2);
         totals.TopPadding = totals.BottomPadding = 3;
+        Row? before = null;
         foreach (var (label, cents, strong) in figures)
         {
             var r = totals.AddRow();
-            r.KeepWith = strong ? 0 : 1;
+            // The figures stay together on one page.
+            if (before is not null) before.KeepWith = 1;
+            before = r;
             r.Format.Font.Bold = strong;
             if (strong) { r.Format.Font.Size = 11.5; r.Cells[1].Shading.Color = r.Cells[2].Shading.Color = Shade; }
             Cell(r.Cells[1], label, true);

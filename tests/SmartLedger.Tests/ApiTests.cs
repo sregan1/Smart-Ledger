@@ -48,6 +48,7 @@ public sealed class TestServer : WebApplicationFactory<Program>
 public class ApiClient(HttpClient http)
 {
     public string? Token { get; set; }
+    public Task<byte[]> BytesAsync(string url) => http.GetByteArrayAsync(url);
 
     public async Task<JsonElement> RefreshAsync()
     {

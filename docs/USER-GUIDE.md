@@ -183,6 +183,18 @@ Reminders start at 3, 14, and 30 days late, and get firmer each time.  Change th
 
 **Skip** leaves one out, and the next still comes on its day.  To stop reminders for one customer, edit the customer.  Giving more time to pay starts them over.  Each one is kept in the invoice's email history.
 
+## Statements
+
+A statement sums up what a customer owes.  It isn't a new bill, and it never changes your books.
+
+1. Open **Statements** and choose what to show:
+   - **What's still unpaid** lists open invoices and unused credit.
+   - **All activity between two dates** also shows payments, with a running balance.  Use it when a customer's records don't match yours.
+2. Tick the customers to include.  **Look** shows one on screen.
+3. Email them, or download the PDF.  Several customers come as one PDF, each on its own page.
+
+The balance always matches the **Unpaid Invoices by Age** report for the same day.
+
 ## Email
 
 Set this up once under **Settings**, then **Set up email**.  Afterwards, use **Send test**.

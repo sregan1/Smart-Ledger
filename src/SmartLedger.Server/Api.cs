@@ -56,6 +56,7 @@ public static class Api
         api.MapEstimates();
         api.MapRecurring();
         api.MapReminders();
+        api.MapStatements();
         PracticeSite.Map(api);
         api.MapEmail();
     }

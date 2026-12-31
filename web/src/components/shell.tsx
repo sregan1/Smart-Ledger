@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
@@ -26,6 +26,7 @@ const groups = [
     { to: '/payments', label: 'Payments', icon: Banknote },
     { to: '/deposits', label: 'Deposits', icon: Landmark },
     { to: '/credit-memos', label: 'Credit memos', icon: FileMinus },
+    { to: '/statements', label: 'Statements', icon: Mails },
     { to: '/customers', label: 'Customers', icon: Users },
     { to: '/services', label: 'Services', icon: Package },
   ] },

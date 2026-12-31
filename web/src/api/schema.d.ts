@@ -6573,6 +6573,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    kind: components["schemas"]["StatementKind"];
+                    from?: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementChoice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statements/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    kind: components["schemas"]["StatementKind"];
+                    from?: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerStatement"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statements/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    customers: string;
+                    kind: components["schemas"]["StatementKind"];
+                    from?: string;
+                    to: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statements/{customerId}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    kind: components["schemas"]["StatementKind"];
+                    from?: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailDraft"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query: {
+                    kind: components["schemas"]["StatementKind"];
+                    from?: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statements/{customerId}/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    customerId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6913,6 +7136,23 @@ export interface components {
             isActive: boolean;
             /** @default true */
             sendReminders: boolean;
+        };
+        CustomerStatement: {
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            kind: components["schemas"]["StatementKind"];
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: string;
+            /** Format: double */
+            opening: number;
+            lines: components["schemas"]["StatementLine"][];
+            /** Format: double */
+            balance: number;
+            /** Format: double */
+            overdue: number;
         };
         DepositInfo: {
             /** Format: int32 */
@@ -8124,6 +8364,34 @@ export interface components {
             statementDate: string;
             /** Format: double */
             endingBalance: number;
+        };
+        StatementChoice: {
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            email: string;
+            /** Format: double */
+            balance: number;
+            /** Format: double */
+            overdue: number;
+            /** Format: date-time */
+            lastSent: null | string;
+        };
+        /** @enum {unknown} */
+        StatementKind: "Unpaid" | "Activity";
+        StatementLine: {
+            /** Format: int32 */
+            id: number;
+            type: components["schemas"]["TransactionType"];
+            name: string;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            dueDate: null | string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            balance: number;
         };
         /** @enum {unknown} */
         SuggestionKind: "None" | "Match" | "Payment" | "Category";
