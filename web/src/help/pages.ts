@@ -145,6 +145,14 @@ export const pageHelp = {
     'Not sure of the category?  Use Uncategorized Expense and ask your accountant later.',
     'Bought something for a customer?  Tick "Bill to a customer" on its line.  It then waits with your unbilled work until you invoice it.',
   ] },
+  bills: { title: 'How bills work', points: [
+    'Use a bill for something you\'ll pay later.  If you pay right away, or by card, record an expense instead.',
+    'On the cash basis, a bill counts when you pay it.  On the accrual basis, it counts on the bill\'s own date.  Reports can show either.',
+    'You can pay part of a bill, or several bills from one vendor at once.  Recording a payment doesn\'t send any money.',
+    'If you import your bank activity, you can wait for the payment to show up there.  Smart Ledger recognizes the bill it pays, so nothing is counted twice.',
+    'A vendor credit lowers what you owe that vendor.  Enter it, then open a bill and choose "Use credit".',
+    'To bill a cost to a customer, record it as an expense.  A bill can be marked for a project, but can\'t be passed on yet.',
+  ] },
   bank: { title: 'How bank activity works', points: [
     'Download your activity from the bank\'s website as a QFX, QBO, OFX, or CSV file, then import it here.  Any of the first three is best: each line has its own ID.',
     'Importing doesn\'t change your books.  Each line waits here until you say what it was.',
@@ -234,6 +242,11 @@ export const pageHelp = {
     'Who owes you, sorted by how late each invoice is.  Lateness counts from the due date, not the invoice date.',
     'Unused credit is money or a credit memo you haven\'t applied to an invoice yet.  It lowers what the customer owes overall.',
     'The older a debt gets, the harder it is to collect, so start at the right.',
+  ] },
+  UnpaidBills: { title: 'Why these numbers?', points: [
+    'What you owe, sorted by how late each bill is.  Lateness counts from the due date.',
+    'It shows things as they stood on the day you choose, so a bill paid after that still appears.',
+    'Unused credit is something a vendor took off that you haven\'t used on a bill yet.',
   ] },
   CashFlow: { title: 'Why these numbers?', points: [
     'It starts with your profit, then lists everything that changed your cash without being income or an expense.',

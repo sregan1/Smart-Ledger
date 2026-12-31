@@ -110,6 +110,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<RecurringExpenseService>();
     builder.Services.AddScoped<PayrollService>();
     builder.Services.AddScoped<EquipmentService>();
+    builder.Services.AddScoped<BillService>();
     builder.Services.AddScoped<SavedReportService>();
     builder.Services.AddScoped<ReminderService>();
     builder.Services.AddScoped<CustomerStatementService>();

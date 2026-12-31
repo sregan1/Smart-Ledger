@@ -108,7 +108,7 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
                   {status !== 'ToReview' ? <Button variant="ghost" disabled={undo.isPending} onClick={() => { if (!l.wasAdded || l.addedByRule || window.confirm(`This will void the ${typeText[l.transactionType!].toLowerCase()} made from this line, and put the line back to review.`)) undo.mutate(l) }}>Undo</Button> : <>
                     {(l.suggestion === 'Match' || l.suggestion === 'Category') && open !== l.id && <Button variant="primary" disabled={accept.isPending} onClick={() => { setNote(null); accept.mutate([l.id]) }}>{l.suggestion === 'Match' ? 'Match' : 'Add'}</Button>}
                     {l.expected?.canRecord && open !== l.id && <Button variant="primary" disabled={expected.isPending} onClick={() => expected.mutate(l)}>Add</Button>}
-                    <Button variant={l.suggestion === 'None' || l.suggestion === 'Payment' || l.expected?.canRecord === false ? 'secondary' : 'ghost'} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? undefined : l.id)}>{open === l.id ? 'Close' : l.suggestion === 'None' ? 'Choose' : l.suggestion === 'Payment' ? 'Record payment' : l.expected?.canRecord === false ? 'Split it' : 'Other'}</Button>
+                    <Button variant={l.suggestion === 'None' || l.suggestion === 'Payment' || l.suggestion === 'Bill' || l.expected?.canRecord === false ? 'secondary' : 'ghost'} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? undefined : l.id)}>{open === l.id ? 'Close' : l.suggestion === 'None' ? 'Choose' : l.suggestion === 'Payment' || l.suggestion === 'Bill' ? 'Record payment' : l.expected?.canRecord === false ? 'Split it' : 'Other'}</Button>
                   </>}
                 </span>
               </div>
@@ -131,6 +131,7 @@ function explain(l: BankLine, nameOf: (id: number | null) => string) {
   if (l.status === 'Matched') return `${l.wasAdded ? 'Added as' : 'Matched to'} ${typeText[l.transactionType!].toLowerCase()}`
   if (l.suggestion === 'Match') return `Already in your books: ${describe(l.matches[0])}`
   if (l.suggestion === 'Payment') return `Same amount as invoice ${l.invoices[0].number}, ${l.invoices[0].customerName}`
+  if (l.suggestion === 'Bill') return l.bills!.length > 1 ? `Same amount as ${l.bills!.length} unpaid bills from ${l.bills![0].vendorName}` : `Same amount as ${`bill ${l.bills![0].number}`.trim()} from ${l.bills![0].vendorName}, due ${formatDate(l.bills![0].dueDate)}`
   if (l.expected) return `${l.expected.name}, due ${formatDate(l.expected.date)}${toCents(l.expected.expected) === toCents(-l.amount) ? '' : `.  It's usually ${formatMoney(l.expected.expected)}`}${l.expected.canRecord ? '' : ', so choose how to split it'}`
   if (l.because) return `${l.because}, so it pays ${nameOf(l.categoryId)}`
   if (l.suggestion === 'Category') return `Suggested by a rule: ${nameOf(l.categoryId)}${l.waiting ? `.  Not added automatically: ${l.waiting}` : l.isAutomatic && !l.warning ? '.  Your rule couldn\'t add this.  Choose Add to see why.' : ''}`

@@ -75,7 +75,8 @@ Once your old year is final, open **Settings**, then **Starting balances**.
 |---|---|
 | Bank account | Positive.  Negative if it was overdrawn |
 | Credit card | Positive for what you owe.  Negative if you overpaid |
-| Loans, taxes owed, and unpaid bills | Positive for what you owe |
+| Loans and taxes owed | Positive for what you owe |
+| Unpaid bills | Leave blank, and [enter each bill](#bills-to-pay-later) |
 | Equipment | Positive |
 | Accumulated depreciation | Negative |
 | Stock and paid-in capital | Positive |
@@ -356,6 +357,28 @@ Reading happens on your computer, and nothing is sent anywhere.  It isn't always
 
 **Charges without a receipt** lists what you still need, for purchases of $75 or more.  You can change that amount.  Choose **Doesn't need one** for charges such as bank fees.  Ask your accountant which receipts to keep.  Once you've attached your first receipt, the month-end checklist shows these too.
 
+### Bills to pay later
+
+Use a bill for something you'll pay later.  If you pay right away, or by card, record an expense instead.
+
+1. Open **Bills**, then **New bill**.
+2. Choose the vendor, the bill's date, and its due date.  Add the vendor's bill number so you can't enter it twice.
+3. Say what it was for, and save.
+
+**When you pay it,** choose **Pay**.  You can pay part of it, or several bills from that vendor at once.  This records the payment.  It doesn't send any money.
+
+If you import your bank activity, you can skip that and wait for the charge to show up.  **Bank activity** recognizes the bill it pays.  Choose **Record payment** to confirm.
+
+**When it counts:** on the cash basis, a bill counts when you pay it.  On the accrual basis, it counts on its own date.
+
+*Example:* a $900 bill dated December 10 is paid on January 8.  On the cash basis it's a cost in January.  On the accrual basis it's a cost in December.
+
+**Vendor credits:** if a vendor takes something off what you owe, choose **Vendor credit** and enter it.  Then open one of their bills and choose **Use credit**.  If they sent the money back instead, record a refund on the Expenses page.
+
+**Unpaid bills from your old books:** enter each one with its real date, and leave Accounts Payable blank in your starting balances.
+
+Home reminds you a week before a bill is due.  **Unpaid Bills by Age**, under **Reports**, lists what you owe.
+
 ### Recurring expenses
 
 Set up rent, software, insurance, and other costs that repeat once.  Open **Recurring expenses**, then **New recurring expense**.  If you've already entered one, open it and choose **Repeat this** instead.
@@ -535,6 +558,7 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 | **Cash Flow** | I made a profit, so why isn't it in the bank? |
 | **Budget vs. Actual** | Am I spending what I planned? |
 | **Unpaid Invoices by Age** | Who owes me, and how late are they? |
+| **Unpaid Bills by Age** | Who do I owe, and what's late? |
 | **Income by Customer** | Where does my income come from? |
 | **Expenses by Vendor** | Who do I spend the most with? |
 | **Profit by Project** | Which customers and projects are worth it? |

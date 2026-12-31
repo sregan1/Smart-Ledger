@@ -328,6 +328,56 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("BankRules");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BillPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VendorId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("VendorId");
+
+                    b.ToTable("BillPayments");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BillShare", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BillId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId");
+
+                    b.HasIndex("SourceId");
+
+                    b.ToTable("BillShares");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.BillableCost", b =>
                 {
                     b.Property<int>("Id")
@@ -2128,6 +2178,71 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Vendors");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.VendorBill", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCredit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PayableId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VendorId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayableId");
+
+                    b.HasIndex("VendorId");
+
+                    b.ToTable("Bills", (string)null);
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.VendorBillLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BillId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("BillId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("BillLines", (string)null);
+                });
+
             modelBuilder.Entity("SmartLedger.Data.WriteOff", b =>
                 {
                     b.Property<int>("TransactionId")
@@ -2246,6 +2361,52 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
 
                     b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BillPayment", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.BillPayment", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Transaction");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BillShare", b =>
+                {
+                    b.HasOne("SmartLedger.Data.VendorBill", "Bill")
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
+
+                    b.Navigation("Source");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.BillableCost", b =>
@@ -2993,6 +3154,55 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.VendorBill", b =>
+                {
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.VendorBill", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("PayableId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Transaction");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.VendorBillLine", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.VendorBill", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.WriteOff", b =>
                 {
                     b.HasOne("SmartLedger.Data.Equipment", "Equipment")
@@ -3069,6 +3279,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                 });
 
             modelBuilder.Entity("SmartLedger.Data.SalesDocument", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.VendorBill", b =>
                 {
                     b.Navigation("Lines");
                 });

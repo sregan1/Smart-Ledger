@@ -144,11 +144,11 @@ export function ProjectView({ id }: { id: number }) {
         <Figure label={billingText[p.billing]} value={p.fee != null ? formatMoney(p.fee) : p.rate != null ? `${formatRate(p.rate)} an hour` : p.billing === 'Hourly' ? "Each service's rate" : p.billing === 'NotBillable' ? 'No charge' : 'Same each month'} note={p.includedHours != null ? `${p.includedHours} hours included each month` : undefined} />
         <Figure label="Hours worked" value={formatTime(p.minutes)} note={p.budgetHours != null ? `${budgetUsed(p)}% of the ${p.budgetHours}-hour budget` : undefined} />
         <Figure label="Invoiced" value={formatMoney(p.invoiced)} note={p.feeLeft != null ? `${formatMoney(p.feeLeft)} of the fee is left to bill` : 'Before sales tax'} />
-        <Figure label="Costs" value={formatMoney(p.costs)} note="Expenses marked for this project" />
+        <Figure label="Costs" value={formatMoney(p.costs)} note="Expenses and bills marked for this project" />
       </div>
       {(p.unbilled > 0 || (p.feeLeft ?? 0) > 0) && p.isActive && <SuccessNote>{p.unbilled > 0 ? `${formatMoney(p.unbilled)} of work is waiting to be billed.` : `${formatMoney(p.feeLeft!)} of the fee is left to bill.`}{' '}<Link className="font-semibold underline" to="/unbilled" search={{ customer: p.customerId }}>Bill it</Link></SuccessNote>}
       {(e.billed !== 0 || e.costs !== 0) && <section className="card space-y-1 text-sm">
-        <h2 className="font-semibold">Is it worth it?<Tip>Costs are expenses marked for this project.  Your own pay and general business costs aren't taken off, because they aren't for one project.</Tip></h2>
+        <h2 className="font-semibold">Is it worth it?<Tip>Costs are expenses and bills marked for this project.  Your own pay and general business costs aren't taken off, because they aren't for one project.</Tip></h2>
         <p>You've billed {formatMoney(e.billed)}{e.costs !== 0 && <> and spent {formatMoney(e.costs)}, so you {e.profit < 0 ? 'are down' : 'have made'} <b>{formatMoney(Math.abs(e.profit))}</b></>}.{e.perHour != null && <>  Over {formatTime(p.minutes)} of work, that's <b>{formatMoney(e.perHour)} an hour</b>.</>}</p>
         {e.perHourWhenBilled != null && <p>Once the other {formatMoney(waiting)} is billed, it will be {formatMoney(e.perHourWhenBilled)} an hour, if you do no more work on it.</p>}
         {e.paid !== e.billed && <p>You've been paid {formatMoney(e.paid)} of what you billed so far.</p>}
@@ -174,7 +174,7 @@ export function ProjectView({ id }: { id: number }) {
         <h2 className="mb-2 font-semibold">Costs</h2>
         {costs.length === 0 ? <p className="text-sm text-slate-600 dark:text-slate-400">None yet.  When you record an expense for this job, choose the project on its line.</p> : (
           <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{costs.map((c, i) => (
-            <li key={i} className="flex flex-wrap gap-3 py-1"><span>{formatDate(c.date)}</span><Link className="underline underline-offset-2" to="/expenses/$id" params={{ id: String(c.expenseId) }}>{c.vendor || c.category}</Link><span className="text-slate-600 dark:text-slate-400">{c.description}</span><span className="ml-auto tabular-nums">{formatMoney(c.amount)}</span></li>
+            <li key={i} className="flex flex-wrap gap-3 py-1"><span>{formatDate(c.date)}</span><Link className="underline underline-offset-2" to={c.isBill ? '/bills/$id' : '/expenses/$id'} params={{ id: String(c.entryId) }}>{c.vendor || c.category}</Link><span className="text-slate-600 dark:text-slate-400">{c.description}</span><span className="ml-auto tabular-nums">{formatMoney(c.amount)}</span></li>
           ))}</ul>)}
       </section>
       {editing && <ProjectForm project={p} onClose={() => setEditing(false)} />}

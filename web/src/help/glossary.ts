@@ -2,6 +2,7 @@ export interface Term { term: string; plain: string; detail: string }
 
 export const glossary: Term[] = [
   { term: 'Account', plain: 'A bucket that money is tracked in', detail: 'Checking, Rent, and Consulting Income are all accounts.  Every dollar is recorded in at least two of them.' },
+  { term: 'Accounts Payable', plain: 'Money you owe vendors', detail: 'It goes up when you enter a bill and down when you pay it.' },
   { term: 'Accounts Receivable', plain: 'Money customers owe you', detail: 'It goes up when you send an invoice and down when the customer pays.' },
   { term: 'Accrual basis', plain: 'Income counts when you bill it', detail: 'An invoice counts as income on its own date, even if the customer pays months later.' },
   { term: 'Adjusting entry', plain: 'A correction your accountant asks for at year end', detail: 'Usually depreciation, or something that belongs in a different category.  Marking it keeps it apart, so you can both see what changed.' },
@@ -34,5 +35,6 @@ export const glossary: Term[] = [
   { term: 'Undeposited Funds', plain: "Checks you haven't taken to the bank", detail: 'Lets several checks be grouped so that they match the single deposit your bank shows.' },
   { term: 'Transfer', plain: 'Moving money between your own accounts', detail: 'Paying off a credit card or moving money to savings.  It is never income or an expense.' },
   { term: 'Vendor', plain: 'Someone you pay', detail: 'A store, a landlord, a software company, or a contractor.' },
+  { term: 'Vendor credit', plain: 'Money a vendor took off what you owe', detail: 'For a return or an overcharge.  You use it on one of their bills instead of paying in full.' },
   { term: 'Void', plain: 'Cancel without erasing', detail: "A voided entry no longer counts in any balance, but stays on file so there's a record of what happened." },
 ]

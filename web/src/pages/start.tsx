@@ -103,6 +103,7 @@ function Balances({ info, saved, setSaved }: { info: Info; saved: boolean; setSa
   const side = (which: 'has' | 'owes') => groups.filter((g) => g.side === which).map((g) => {
     const rows = info.accounts.filter((a) => g.types.includes(a.type))
     return rows.length > 0 && <fieldset key={g.title} className="space-y-2"><legend className="mb-1 font-medium">{g.title}</legend>
+      {g.title === 'Unpaid bills' && <p className="text-sm text-slate-600 dark:text-slate-400">Leave this blank, and <Link to="/bills/new" className="underline underline-offset-2">enter each unpaid bill</Link> with its own date.  Then you can pay them one by one.</p>}
       {rows.map((a) => field(a.name, amounts[a.accountId] ?? '', (v) => setAmounts({ ...amounts, [a.accountId]: v }), a.accountId, signHelp[a.kind], (n) => isUnusual(a.kind, a.usuallyNegative, n)))}
       {g.title === 'Equity' && !info.midYear && field('Net Income', profit, setProfit, 'profit', profitHelp)}
     </fieldset>

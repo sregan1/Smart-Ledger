@@ -21,6 +21,7 @@ import { EstimateList, EstimateView } from './pages/estimates'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { ProjectView, Projects } from './pages/projects'
+import { BillEditor, BillPaymentEditor, BillPaymentView, Bills, BillView, PayBill } from './pages/bills'
 import { EquipmentAdd, EquipmentEdit, EquipmentList, EquipmentView, WriteOffPage } from './pages/equipment'
 import { Payroll, PayRunEditor, PayRunView } from './pages/payroll'
 import { RecurringExpenseEditor, RecurringExpenses, RecurringExpenseView } from './pages/recurring-expenses'
@@ -114,6 +115,14 @@ const router = createRouter({
     page('/month-end', MonthEnd),
     page('/reconcile', Reconcile),
     byId('/reconcile/$id', (id) => <ReconcileWork id={id} />),
+    page('/bills', Bills),
+    page('/bills/new', () => <BillEditor key="bill" />),
+    page('/bills/credit', () => <BillEditor key="credit" isCredit />),
+    byId('/bills/$id', (id) => <BillView id={id} />),
+    byId('/bills/$id/edit', (id) => <BillEditor id={id} />),
+    byId('/bills/$id/pay', (id) => <PayBill id={id} />),
+    byId('/bill-payments/$id', (id) => <BillPaymentView id={id} />),
+    byId('/bill-payments/$id/edit', (id) => <BillPaymentEditor id={id} />),
     page('/equipment', EquipmentList),
     page('/equipment/add/$source/$account', EquipmentAdd),
     page('/equipment/year/$year', WriteOffPage),

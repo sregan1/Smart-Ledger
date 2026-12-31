@@ -30,7 +30,8 @@ public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, 
 public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive,
     decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
-public record ProjectCost(int ExpenseId, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
+/// <param name="EntryId">The expense or bill.</param>
+public record ProjectCost(int EntryId, bool IsBill, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
 public record ProjectDetails(ProjectInfo Project, IReadOnlyList<ProjectSale> Sales, IReadOnlyList<ProjectCost> Costs, ProjectEarnings Earnings);
 
 public class ProjectService(LedgerDb db, LedgerService ledger)
@@ -43,8 +44,10 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         var sales = (await db.Sales.Where(s => !s.Transaction.IsVoid).SelectMany(s => s.Lines.Where(l => l.ProjectId == id), (s, l) => new { s.Id, s.Transaction.Type, s.Transaction.Number, s.Transaction.Date, l.LineNumber, l.Description, l.Cents })
             .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ThenBy(x => x.LineNumber).ToListAsync()).Select(x => new ProjectSale(x.Id, x.Type, x.Number, x.Date, x.Description, Money.FromCents(x.Type == TransactionType.Invoice ? x.Cents : -x.Cents)));
         var costs = (await db.Expenses.Where(e => !e.Transaction.IsVoid).SelectMany(e => e.Lines.Where(l => l.ProjectId == id), (e, l) => new { e.Id, e.Transaction.Date, Vendor = e.Vendor == null ? "" : e.Vendor.Name, Category = l.Account.Name, l.LineNumber, l.Description, Memo = e.Transaction.Memo, Cents = e.IsRefund ? -l.Cents : l.Cents })
-            .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ThenBy(x => x.LineNumber).ToListAsync()).Select(x => new ProjectCost(x.Id, x.Date, x.Vendor, x.Category, x.Description != "" ? x.Description : x.Memo, Money.FromCents(x.Cents)));
-        return new(info, [.. sales], [.. costs], await new ReportService(db).EarningsAsync(id, info.Minutes, info.Unbilled + (info.FeeLeft ?? 0)));
+            .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ThenBy(x => x.LineNumber).ToListAsync()).Select(x => new ProjectCost(x.Id, false, x.Date, x.Vendor, x.Category, x.Description != "" ? x.Description : x.Memo, Money.FromCents(x.Cents)));
+        var bills = (await db.Bills.Where(b => !b.Transaction.IsVoid).SelectMany(b => b.Lines.Where(l => l.ProjectId == id), (b, l) => new { b.Id, b.Transaction.Date, Vendor = b.Vendor.Name, Category = l.Account.Name, l.LineNumber, l.Description, b.Transaction.Memo, Cents = b.IsCredit ? -l.Cents : l.Cents }).ToListAsync())
+            .Select(x => new ProjectCost(x.Id, true, x.Date, x.Vendor, x.Category, x.Description != "" ? x.Description : x.Memo, Money.FromCents(x.Cents)));
+        return new(info, [.. sales], [.. costs.Concat(bills).OrderByDescending(c => c.Date).ThenByDescending(c => c.EntryId)], await new ReportService(db).EarningsAsync(id, info.Minutes, info.Unbilled + (info.FeeLeft ?? 0)));
     }
 
     public Task<int> SaveAsync(int? id, ProjectInput input, string user) => ledger.InTransactionAsync(async () =>
@@ -90,7 +93,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (await db.Projects.CountAsync(p => ids.Contains(p.Id) && (customerId == null || p.CustomerId == customerId)) != ids.Count) throw new LedgerException("Choose projects from the list.  They have to belong to this customer.");
     }
 
-    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Set<RecurringLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId)).Union(db.BillableCosts.Where(c => c.ProjectId != null).Select(c => c.ProjectId!.Value));
+    private IQueryable<int> UsedIds() => db.Set<SalesLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value).Union(db.Set<ExpenseLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Set<VendorBillLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Set<RecurringLine>().Where(l => l.ProjectId != null).Select(l => l.ProjectId!.Value)).Union(db.Time.Select(t => t.ProjectId)).Union(db.BillableCosts.Where(c => c.ProjectId != null).Select(c => c.ProjectId!.Value));
     private Task<bool> UsedAsync(int id) => UsedIds().AnyAsync(x => x == id);
 
     private async Task<List<ProjectInfo>> InfoAsync(IQueryable<Project> projects)
@@ -101,6 +104,8 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
             .GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToDictionaryAsync(g => g.Key, g => g.Cents);
         var spent = await db.Expenses.Where(e => !e.Transaction.IsVoid).SelectMany(e => e.Lines.Where(l => l.ProjectId != null), (e, l) => new { Id = l.ProjectId!.Value, Cents = e.IsRefund ? -l.Cents : l.Cents })
             .GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToDictionaryAsync(g => g.Key, g => g.Cents);
+        foreach (var b in await db.Bills.Where(b => !b.Transaction.IsVoid).SelectMany(b => b.Lines.Where(l => l.ProjectId != null), (b, l) => new { Id = l.ProjectId!.Value, Cents = b.IsCredit ? -l.Cents : l.Cents }).GroupBy(x => x.Id).Select(g => new { g.Key, Cents = g.Sum(x => x.Cents) }).ToListAsync())
+            spent[b.Key] = spent.GetValueOrDefault(b.Key) + b.Cents;
         var worked = await db.Time.GroupBy(t => t.ProjectId).Select(g => new { g.Key, Minutes = g.Sum(t => t.Minutes) }).ToDictionaryAsync(g => g.Key, g => g.Minutes);
         var unbilled = await BillingService.ByProjectAsync(db, DateOnly.FromDateTime(DateTime.Today));
         var fees = await BillingService.FeesBilledAsync(db);

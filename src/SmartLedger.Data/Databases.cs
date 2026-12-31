@@ -78,6 +78,9 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<ReportSet> ReportSets => Set<ReportSet>();
     public DbSet<Equipment> Equipment => Set<Equipment>();
     public DbSet<WriteOff> WriteOffs => Set<WriteOff>();
+    public DbSet<VendorBill> Bills => Set<VendorBill>();
+    public DbSet<BillPayment> BillPayments => Set<BillPayment>();
+    public DbSet<BillShare> BillShares => Set<BillShare>();
     public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
@@ -235,6 +238,33 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasKey(w => new { w.TransactionId, w.EquipmentId });
             e.HasOne(w => w.Transaction).WithMany().HasForeignKey(w => w.TransactionId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(w => w.Equipment).WithMany(x => x.WriteOffs).HasForeignKey(w => w.EquipmentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<VendorBill>(e =>
+        {
+            e.ToTable("Bills");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne(x => x.Transaction).WithOne().HasForeignKey<VendorBill>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.PayableId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.BillId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<VendorBillLine>(e =>
+        {
+            e.ToTable("BillLines");
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Project).WithMany().HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<BillPayment>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne(x => x.Transaction).WithOne().HasForeignKey<BillPayment>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Account).WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<BillShare>(e =>
+        {
+            e.HasOne(x => x.Source).WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Bill).WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<PayRun>(e =>
         {

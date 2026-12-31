@@ -197,6 +197,8 @@ public static class EntryNames
     public static async Task<(Dictionary<int, string> Customers, Dictionary<int, string> Vendors)> SplitAsync(LedgerDb db, IReadOnlyCollection<int>? ids = null)
     {
         var vendors = await db.Expenses.Where(e => e.Vendor != null && (ids == null || ids.Contains(e.Id))).Select(e => new { e.Id, e.Vendor!.Name }).ToDictionaryAsync(e => e.Id, e => e.Name);
+        foreach (var b in await db.Bills.Where(b => ids == null || ids.Contains(b.Id)).Select(b => new { b.Id, b.Vendor.Name }).ToListAsync()) vendors[b.Id] = b.Name;
+        foreach (var p in await db.BillPayments.Where(p => ids == null || ids.Contains(p.Id)).Select(p => new { p.Id, p.Vendor.Name }).ToListAsync()) vendors[p.Id] = p.Name;
         var customers = await db.Payments.Where(p => ids == null || ids.Contains(p.Id)).Select(p => new { p.Id, p.Customer.Name }).ToDictionaryAsync(p => p.Id, p => p.Name);
         foreach (var s in await db.Sales.Where(s => ids == null || ids.Contains(s.Id)).Select(s => new { s.Id, s.Customer.Name }).ToListAsync()) customers[s.Id] = s.Name;
         foreach (var r in await db.Refunds.Where(r => ids == null || ids.Contains(r.Id)).Select(r => new { r.Id, r.Customer.Name }).ToListAsync()) customers[r.Id] = r.Name;

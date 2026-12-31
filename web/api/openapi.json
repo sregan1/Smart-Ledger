@@ -4304,6 +4304,39 @@
         }
       }
     },
+    "/api/bank/lines/{id}/bill": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBillPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/bank/lines/{id}/transfer": {
       "post": {
         "tags": [
@@ -6069,6 +6102,457 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/bills": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VendorBillSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorBillInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bills/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorBillInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bills/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorBillInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EffectLine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/void": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/credit": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseCreditInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bills/uses/{id}/remove": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/bill-payments/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPaymentInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillPaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPaymentInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bill-payments/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillPaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EffectLine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bill-payments": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillPaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPaymentInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bill-payments/{id}/void": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPaymentInfo"
+                }
+              }
+            }
           }
         }
       }
@@ -8370,6 +8854,26 @@
           "OtherExpense"
         ]
       },
+      "AddBillPaymentRequest": {
+        "required": [
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillShareInput"
+            }
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AddCategoryRequest": {
         "required": [
           "vendorId",
@@ -9075,6 +9579,15 @@
           "because": {
             "type": "string",
             "default": ""
+          },
+          "bills": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BillCandidate"
+            }
           }
         }
       },
@@ -9167,6 +9680,41 @@
           }
         }
       },
+      "BillCandidate": {
+        "required": [
+          "billId",
+          "number",
+          "vendorId",
+          "vendorName",
+          "dueDate",
+          "left"
+        ],
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "left": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "BillInfo": {
         "required": [
           "id",
@@ -9237,6 +9785,191 @@
             "format": "int32"
           },
           "markupPercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BillPaymentInfo": {
+        "required": [
+          "id",
+          "version",
+          "date",
+          "vendorId",
+          "vendorName",
+          "accountId",
+          "accountName",
+          "reference",
+          "memo",
+          "total",
+          "isVoid",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "vendorId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "isVoid": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillPaymentLine"
+            }
+          }
+        }
+      },
+      "BillPaymentInput": {
+        "required": [
+          "date",
+          "accountId",
+          "reference",
+          "memo",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillShareInput"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BillPaymentLine": {
+        "required": [
+          "billId",
+          "number",
+          "billDate",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "string"
+          },
+          "billDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BillShareInput": {
+        "required": [
+          "billId",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "BillUse": {
+        "required": [
+          "id",
+          "otherId",
+          "type",
+          "number",
+          "date",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "otherId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
             "type": "number",
             "format": "double"
           }
@@ -13176,7 +13909,8 @@
       },
       "ProjectCost": {
         "required": [
-          "expenseId",
+          "entryId",
+          "isBill",
           "date",
           "vendor",
           "category",
@@ -13185,9 +13919,12 @@
         ],
         "type": "object",
         "properties": {
-          "expenseId": {
+          "entryId": {
             "type": "integer",
             "format": "int32"
+          },
+          "isBill": {
+            "type": "boolean"
           },
           "date": {
             "type": "string",
@@ -14623,7 +15360,8 @@
           "Budget",
           "TaxSummary",
           "MissingReceipts",
-          "Payroll"
+          "Payroll",
+          "UnpaidBills"
         ]
       },
       "ReportRow": {
@@ -16025,7 +16763,8 @@
           "Match",
           "Payment",
           "Category",
-          "Recurring"
+          "Recurring",
+          "Bill"
         ]
       },
       "SystemRole": {
@@ -16050,6 +16789,7 @@
           "ExpenseChanged",
           "Equipment",
           "WriteOff",
+          "Bills",
           "Unbilled",
           "BankLines",
           "Deposits",
@@ -16601,7 +17341,10 @@
           "Refund",
           "Payroll",
           "WriteOff",
-          "Disposal"
+          "Disposal",
+          "Bill",
+          "VendorCredit",
+          "BillPayment"
         ]
       },
       "TransferInfo": {
@@ -17102,6 +17845,238 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "UseCreditInput": {
+        "required": [
+          "creditId",
+          "amount",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "creditId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VendorBillInfo": {
+        "required": [
+          "summary",
+          "version",
+          "lines",
+          "uses"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/VendorBillSummary"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendorBillLineInfo"
+            }
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillUse"
+            }
+          }
+        }
+      },
+      "VendorBillInput": {
+        "required": [
+          "vendorId",
+          "isCredit",
+          "number",
+          "date",
+          "dueDate",
+          "memo",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCredit": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendorBillLineInput"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "VendorBillLineInfo": {
+        "required": [
+          "accountId",
+          "accountName",
+          "description",
+          "amount",
+          "projectId",
+          "projectName"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "projectName": {
+            "type": "string"
+          }
+        }
+      },
+      "VendorBillLineInput": {
+        "required": [
+          "accountId",
+          "description",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "VendorBillSummary": {
+        "required": [
+          "id",
+          "isCredit",
+          "number",
+          "vendorId",
+          "vendorName",
+          "date",
+          "dueDate",
+          "memo",
+          "total",
+          "left",
+          "isVoid"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isCredit": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "left": {
+            "type": "number",
+            "format": "double"
+          },
+          "isVoid": {
+            "type": "boolean"
           }
         }
       },

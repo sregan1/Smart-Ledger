@@ -16,6 +16,10 @@ public enum TransactionType
     WriteOff,
     /// <summary>Equipment that was sold or thrown away.</summary>
     Disposal,
+    /// <summary>A vendor's bill to pay later.</summary>
+    Bill,
+    VendorCredit,
+    BillPayment,
 }
 
 /// <summary>One side of a journal entry.  Positive cents is a debit; negative is a credit.</summary>

@@ -20,8 +20,8 @@ public partial class ReportService(LedgerDb db)
         var yearStart = FiscalYearStart(asOf, company.FiscalYearStartMonth);
         var accounts = await db.Accounts.AsNoTracking().ToListAsync();
         var lines = db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date <= asOf);
-        // On the cash basis, an invoice counts only as it is paid.
-        if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo);
+        // On the cash basis, an invoice or bill counts only as it is paid.
+        if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit);
         var all = await SumAsync(lines);
         var earlier = await SumAsync(lines.Where(l => l.Transaction.Date < yearStart));
         if (cash)
@@ -56,7 +56,8 @@ public partial class ReportService(LedgerDb db)
     }
 
     /// <param name="SourceId">The payment, credit memo, or refund that caused it.</param>
-    /// <param name="DocumentId">The invoice or credit memo being counted.  <paramref name="LineNumber"/> is its line in the ledger.</param>
+    /// <param name="InvoiceId">The invoice or bill it was for.</param>
+    /// <param name="DocumentId">The invoice, bill, or credit being counted.  <paramref name="LineNumber"/> is its line in the ledger.</param>
     private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId, int DocumentId = 0, int LineNumber = 0);
 
     /// <summary>
@@ -100,6 +101,7 @@ public partial class ReportService(LedgerDb db)
             if (a.SourceType == TransactionType.CreditMemo) Recognize(a.SourceId, a.Date, a.Cents, 1, a.SourceId, a.InvoiceId);
             else if (a.Date <= asOf) result.Add(new(a.Date, receivable, a.Cents, a.SourceId, a.InvoiceId)); // cancels the payment's own receivable line
         }
+        await AddBillCashAsync(result, asOf);
         return result;
     }
 
@@ -203,6 +205,7 @@ public partial class ReportService(LedgerDb db)
         var straySpending = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Expense && !db.Expenses.Any(e => e.Id == t.Id)) || (t.Type == TransactionType.Transfer && !db.Transfers.Any(e => e.Id == t.Id)));
         add("Expenses and transfers match the ledger", badExpenses + badTransfers + straySpending == 0, "Every expense and transfer agrees with its entry.",
             $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
+        await VerifyBillsAsync(add);
         var badPayRuns = await BadPayRunsAsync();
         add("Pay runs match the ledger", badPayRuns == 0, "Every pay run agrees with its entry.", $"{badPayRuns} pay runs don't agree with their entries.");
         var badEquipment = await BadEquipmentAsync();

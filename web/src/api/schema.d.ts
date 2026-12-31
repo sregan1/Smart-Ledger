@@ -4979,6 +4979,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/lines/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddBillPaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank/lines/{id}/transfer": {
         parameters: {
             query?: never;
@@ -7037,6 +7076,471 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VendorBillInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VendorBillInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VendorBillInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/{id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UseCreditInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VendorBillInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bills/uses/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UndoRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bill-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillPaymentInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillPaymentInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bill-payments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bill-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillPaymentInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bill-payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillPaymentInfo"];
+                    };
                 };
             };
         };
@@ -9374,6 +9878,10 @@ export interface components {
         };
         /** @enum {unknown} */
         AccountType: "Bank" | "AccountsReceivable" | "OtherCurrentAsset" | "FixedAsset" | "CreditCard" | "AccountsPayable" | "CurrentLiability" | "LongTermLiability" | "Equity" | "Income" | "CostOfServices" | "Expense" | "OtherIncome" | "OtherExpense";
+        AddBillPaymentRequest: {
+            applied: components["schemas"]["BillShareInput"][];
+            overrideReason?: null | string;
+        };
         AddCategoryRequest: {
             /** Format: int32 */
             vendorId: null | number;
@@ -9568,6 +10076,7 @@ export interface components {
             expected?: null | components["schemas"]["ExpectedCharge"];
             /** @default  */
             because: string;
+            bills?: null | components["schemas"]["BillCandidate"][];
         };
         /** @enum {unknown} */
         BankLineStatus: "ToReview" | "Matched" | "Excluded";
@@ -9595,6 +10104,18 @@ export interface components {
             accountName: string;
             isAutomatic: boolean;
         };
+        BillCandidate: {
+            /** Format: int32 */
+            billId: number;
+            number: string;
+            /** Format: int32 */
+            vendorId: number;
+            vendorName: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: double */
+            left: number;
+        };
         BillInfo: {
             /** Format: int32 */
             id: number;
@@ -9618,6 +10139,68 @@ export interface components {
             customerId: number;
             /** Format: double */
             markupPercent: number;
+        };
+        BillPaymentInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            version: number;
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            vendorId: number;
+            vendorName: string;
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            reference: string;
+            memo: string;
+            /** Format: double */
+            total: number;
+            isVoid: boolean;
+            applied: components["schemas"]["BillPaymentLine"][];
+        };
+        BillPaymentInput: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            accountId: number;
+            reference: string;
+            memo: string;
+            applied: components["schemas"]["BillShareInput"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        BillPaymentLine: {
+            /** Format: int32 */
+            billId: number;
+            number: string;
+            /** Format: date */
+            billDate: string;
+            /** Format: double */
+            amount: number;
+        };
+        BillShareInput: {
+            /** Format: int32 */
+            billId: number;
+            /** Format: double */
+            amount: number;
+        };
+        BillUse: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            otherId: number;
+            type: components["schemas"]["TransactionType"];
+            number: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
         };
         BookCheck: {
             name: string;
@@ -10786,7 +11369,8 @@ export interface components {
         ProjectBilling: "Hourly" | "Fixed" | "Retainer" | "NotBillable";
         ProjectCost: {
             /** Format: int32 */
-            expenseId: number;
+            entryId: number;
+            isBill: boolean;
             /** Format: date */
             date: string;
             vendor: string;
@@ -11199,7 +11783,7 @@ export interface components {
         /** @enum {unknown} */
         ReportDates: "Fixed" | "ThisMonth" | "LastMonth" | "ThisQuarter" | "LastQuarter" | "ThisYearToDate" | "ThisYear" | "LastYear" | "Everything";
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll";
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll" | "UnpaidBills";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */
@@ -11607,11 +12191,11 @@ export interface components {
             balance: number;
         };
         /** @enum {unknown} */
-        SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring";
+        SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring" | "Bill";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {
@@ -11753,7 +12337,7 @@ export interface components {
             tax?: null | number;
         };
         /** @enum {unknown} */
-        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund" | "Payroll" | "WriteOff" | "Disposal";
+        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund" | "Payroll" | "WriteOff" | "Disposal" | "Bill" | "VendorCredit" | "BillPayment";
         TransferInfo: {
             /** Format: int32 */
             id: number;
@@ -11914,6 +12498,79 @@ export interface components {
             notes: string[];
             /** Format: date-time */
             checkedAt: null | string;
+        };
+        UseCreditInput: {
+            /** Format: int32 */
+            creditId: number;
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            date: string;
+            overrideReason?: null | string;
+        };
+        VendorBillInfo: {
+            summary: components["schemas"]["VendorBillSummary"];
+            /** Format: int32 */
+            version: number;
+            lines: components["schemas"]["VendorBillLineInfo"][];
+            uses: components["schemas"]["BillUse"][];
+        };
+        VendorBillInput: {
+            /** Format: int32 */
+            vendorId: number;
+            isCredit: boolean;
+            number: string;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            dueDate: string;
+            memo: string;
+            lines: components["schemas"]["VendorBillLineInput"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        VendorBillLineInfo: {
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            projectId: null | number;
+            projectName: string;
+        };
+        VendorBillLineInput: {
+            /** Format: int32 */
+            accountId: number;
+            description: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            projectId?: null | number;
+        };
+        VendorBillSummary: {
+            /** Format: int32 */
+            id: number;
+            isCredit: boolean;
+            number: string;
+            /** Format: int32 */
+            vendorId: number;
+            vendorName: string;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            dueDate: string;
+            memo: string;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            left: number;
+            isVoid: boolean;
         };
         VendorInfo: {
             /** Format: int32 */

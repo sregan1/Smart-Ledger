@@ -240,6 +240,8 @@ function EntryLink({ row, children }: { row: Row; children: React.ReactNode }) {
     case 'Deposit': return <Link to="/deposits/$id" params={params} className={link}>{children}</Link>
     case 'Expense': return <Link to="/expenses/$id" params={params} className={link}>{children}</Link>
     case 'Payroll': return <Link to="/payroll/$id" params={params} className={link}>{children}</Link>
+    case 'Bill': case 'VendorCredit': return <Link to="/bills/$id" params={params} className={link}>{children}</Link>
+    case 'BillPayment': return <Link to="/bill-payments/$id" params={params} className={link}>{children}</Link>
     case 'WriteOff': case 'Disposal': return <Link to="/equipment" className={link}>{children}</Link>
     case 'Transfer': return <Link to="/transfers" className={link}>{children}</Link>
     case 'Journal': return <Link to="/journal" className={link}>{children}</Link>
@@ -254,7 +256,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
   const isLedger = texts > 1
   const headings = r.textColumns.some((t) => t !== '') || r.columns.length > 1
   if (r.rows.length === 0 && r.kind === 'Budget') return <p className="card text-sm">You don't have a budget for these dates.  <Link to="/budgets" className="font-medium underline underline-offset-2">Make one</Link></p>
-  if (r.rows.length === 0) return <p className="card text-sm text-slate-600 dark:text-slate-400">Nothing to show for these dates.{r.cashBasis && '  Unpaid invoices are left out on the cash basis; switch to accrual to see them.'}</p>
+  if (r.rows.length === 0) return <p className="card text-sm text-slate-600 dark:text-slate-400">Nothing to show for these dates.{r.cashBasis && '  Unpaid invoices and bills are left out on the cash basis; switch to accrual to see them.'}</p>
   return (
     <section className={`card overflow-x-auto p-0 print:border-0 print:shadow-none ${dim ? 'opacity-60' : ''}`} aria-busy={dim}>
       <div className="px-4 pt-4 pb-2 text-center"><p className="text-sm">{r.company}</p><h2 className="text-lg font-semibold">{r.title}</h2><p className="text-sm text-slate-600 dark:text-slate-400">{[r.period, r.basis].filter(Boolean).join(' · ')}</p></div>

@@ -22,7 +22,7 @@ public partial class ReportService
     {
         var types = await db.Accounts.AsNoTracking().Select(a => new { a.Id, a.Type }).ToDictionaryAsync(a => a.Id, a => a.Type);
         var lines = await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to
-                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo)))
+                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit)))
             .Select(l => new { Entry = l.TransactionId, l.LineNumber, l.AccountId, l.Cents }).ToListAsync();
         if (cash) lines.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from && c.DocumentId != 0).Select(c => new { Entry = c.DocumentId, c.LineNumber, c.AccountId, c.Cents }));
 
@@ -34,6 +34,10 @@ public partial class ReportService
         var billed = await db.BillableCosts.AsNoTracking().Select(c => new { c.ExpenseId, c.LineNumber, c.CustomerId }).ToDictionaryAsync(c => (c.ExpenseId, c.LineNumber), c => c.CustomerId);
         foreach (var l in await db.Set<ExpenseLine>().AsNoTracking().Select(l => new { l.ExpenseId, l.LineNumber, l.ProjectId, CustomerId = l.Project == null ? (int?)null : l.Project.CustomerId }).ToListAsync())
             owners[(l.ExpenseId, l.LineNumber + 1)] = (l.CustomerId ?? (billed.TryGetValue((l.ExpenseId, l.LineNumber), out var c) ? c : null), l.ProjectId);
+
+        // So does a bill.
+        foreach (var l in await db.Set<VendorBillLine>().AsNoTracking().Select(l => new { l.BillId, l.LineNumber, l.ProjectId, CustomerId = l.Project == null ? (int?)null : l.Project.CustomerId }).ToListAsync())
+            owners[(l.BillId, l.LineNumber + 1)] = (l.CustomerId, l.ProjectId);
 
         return [.. lines.Where(l => AccountRules.IsProfitAndLoss(types[l.AccountId])).Select(l =>
         {

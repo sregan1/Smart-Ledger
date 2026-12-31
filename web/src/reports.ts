@@ -16,6 +16,7 @@ export const reportList: { kind: Kind; name: string; about: string; term?: strin
   { kind: 'CashFlow', name: 'Cash Flow', term: 'Cash flow', about: 'Why the money in the bank changed by more or less than your profit.', compare: true, months: true },
   { kind: 'Budget', name: 'Budget vs. Actual', term: 'Budget', about: 'What you planned, what happened, and what\'s left.' },
   { kind: 'Aging', name: 'Unpaid Invoices by Age', term: 'Aging', about: 'Who owes you money, and how late it is.', oneDay: true, detail: 'Show each invoice', noBasis: true },
+  { kind: 'UnpaidBills', name: 'Unpaid Bills by Age', about: 'Who you owe, and how late it is.', oneDay: true, detail: 'Show each bill', noBasis: true },
   { kind: 'IncomeByCustomer', name: 'Income by Customer', about: 'Where your income comes from.', compare: true, months: true, detail: 'Show each entry' },
   { kind: 'ExpensesByVendor', name: 'Expenses by Vendor', about: 'Who you spend the most with.', compare: true, months: true, detail: 'Show each entry' },
   { kind: 'ProjectProfit', name: 'Profit by Project', about: 'Which customers and projects make you money, and what you earn for each hour.', detail: 'Show each category', ever: true },

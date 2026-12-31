@@ -166,6 +166,9 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         var wrong = categories.FirstOrDefault(a => a.Type is AccountType.Bank or AccountType.CreditCard);
         if (wrong is not null) throw new LedgerException($"{wrong.Name} is one of your own accounts, so moving money to it isn't an expense.  Record a transfer instead.");
 
+        if (categories.Any(a => a.Type == AccountType.AccountsPayable) && (await BillService.OpenAsync(db)).FirstOrDefault(b => !b.IsCredit && b.VendorId == input.VendorId) is { } bill)
+            throw new LedgerException($"You have an unpaid bill from {bill.Vendor}.  Open Bills and pay it there, so it's marked as paid.");
+
         var total = input.Lines.Sum(l => Money.ToCents(l.Amount));
         if (total <= 0) throw new LedgerException(input.IsRefund ? "A refund must total more than zero." : "An expense must total more than zero.  If money came back to you, mark it as a refund.");
         var sign = input.IsRefund ? -1 : 1;

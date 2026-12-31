@@ -39,11 +39,13 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Expenses, checks, and card charges | Yes | Split across categories, with receipts attached |
 | Receipts matched to card charges | Yes | Reads PDFs and photos on your own computer, and suggests the charge |
 | Vendors and vendor refunds | Yes | |
+| Bills to pay later | Yes | Part payments, several bills at once, and an unpaid bills report.  Bank activity recognizes the payment |
+| Vendor credits | Yes | |
 | Recurring expenses | Yes | Waits for the real charge, or records it on its date.  Says when one is missing or its price changes |
 | Equipment and depreciation | Yes | A list matched to the Balance Sheet, a yearly entry to approve, and sales with their gain or loss |
 | Recording payroll from a provider | Yes | One form for each payday, checked before it's saved.  Recognizes the tax withdrawals |
 | Transfers and card payments | Yes | |
-| Costs billed to a customer, with markup | Yes | |
+| Costs billed to a customer, with markup | Yes | From expenses.  A cost on a bill can't be passed on yet |
 | 1099 vendors | Partly | You can mark a vendor.  No totals or forms |
 
 ### Banking
@@ -104,13 +106,11 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
-| Bills to pay later | Later | Enter, schedule, and pay, with an unpaid bills report |
 | 1099 totals | Later | Totals per contractor, to hand to a filing service |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Classes or tags | Later | Split income and costs by line of business |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
-| Vendor credits | Later | Belongs with bills |
 | Printed checks | If asked | Check stock is picky about alignment |
 | More users and permissions | If asked | Needs access from another computer |
 | Mileage | If asked | A simple log and the yearly rate |

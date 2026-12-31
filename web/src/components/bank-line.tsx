@@ -10,11 +10,12 @@ import { customersQuery } from '../queries'
 import { salesQuery } from '../sales'
 import { isPaidFrom, vendorsQuery } from '../spending'
 import { useClosedPeriod } from './override'
+import { billsQuery } from '../pages/bills'
 import { VendorForm } from '../pages/vendors'
 import { billInput, CategorySelect, CostFields, type BillChoice } from './pickers'
 import { Button, ErrorNote, Field, Loading } from './ui'
 
-type Choice = 'match' | 'payment' | 'category' | 'transfer' | 'exclude'
+type Choice = 'match' | 'payment' | 'bill' | 'category' | 'transfer' | 'exclude'
 type Accounts = Schemas['AccountInfo'][]
 /** What to do with other lines like this one. */
 type Others = 'none' | 'suggest' | 'automatic'
@@ -25,15 +26,18 @@ interface FormProps { line: BankLine; account: BankAccount; accounts: Accounts; 
 export function LineChoices(props: FormProps) {
   const { line, account } = props
   const moneyIn = line.amount > 0
+  const bills = useQuery({ ...billsQuery, enabled: !moneyIn })
+  const owing = !!line.bills?.length || !!bills.data?.some((b) => !b.isCredit && b.left > 0)
   const choices: { key: Choice; label: string }[] = [
     ...(line.matches.length ? [{ key: 'match' as const, label: 'Already in my books' }] : []),
     ...(moneyIn && !account.isCard ? [{ key: 'payment' as const, label: 'A customer paid me' }] : []),
+    ...(!moneyIn && owing ? [{ key: 'bill' as const, label: 'I paid a bill' }] : []),
     { key: 'category', label: moneyIn ? 'A refund or other money in' : 'Something I paid for' },
     { key: 'transfer', label: account.isCard ? (moneyIn ? 'I paid the card' : 'A cash advance') : 'Between my own accounts' },
     { key: 'exclude', label: 'Leave it out' },
   ]
-  const [choice, setChoice] = useState<Choice>(line.suggestion === 'Match' ? 'match' : line.suggestion === 'Payment' ? 'payment' : account.isCard && moneyIn ? 'transfer' : 'category')
-  const Form = { match: Match, payment: Payment, category: Category, transfer: Transfer, exclude: Exclude }[choice]
+  const [choice, setChoice] = useState<Choice>(line.suggestion === 'Match' ? 'match' : line.suggestion === 'Payment' ? 'payment' : line.suggestion === 'Bill' ? 'bill' : account.isCard && moneyIn ? 'transfer' : 'category')
+  const Form = { match: Match, payment: Payment, bill: PayBills, category: Category, transfer: Transfer, exclude: Exclude }[choice]
   return (
     <div className="space-y-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-950">
       <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
@@ -109,6 +113,39 @@ function Payment({ line, onDone }: FormProps) {
   )
 }
 
+function PayBills({ line, onDone }: FormProps) {
+  const bills = useQuery(billsQuery)
+  const total = toCents(-line.amount)
+  const open = (bills.data ?? []).filter((b) => !b.isCredit && b.left > 0 && b.date <= line.date)
+  const vendors = [...new Map(open.map((b) => [b.vendorId, b.vendorName]))].sort((a, b) => a[1].localeCompare(b[1]))
+  const [chosen, setVendorId] = useState(line.bills?.[0]?.vendorId ?? line.vendorId ?? 0)
+  const vendorId = vendors.some(([id]) => id === chosen) ? chosen : 0
+  const [typed, setTyped] = useState<Record<number, string>>(() => Object.fromEntries((line.bills ?? []).map((b) => [b.billId, b.left.toFixed(2)])))
+  const mine = open.filter((b) => b.vendorId === vendorId)
+  const shares = mine.map((b) => ({ billId: b.id, cents: typed[b.id]?.trim() ? toCents(parseNumber(typed[b.id])) : 0 }))
+  const left = total - shares.reduce((n, s) => n + s.cents, 0)
+  const { run, dialog } = useSave((overrideReason) => {
+    if (!vendorId) throw new Error('Choose the vendor.')
+    if (Number.isNaN(left)) throw new Error("An amount isn't a number.  Use digits, such as 250.00.")
+    if (left !== 0) throw new Error(`The bills must add up to ${formatMoney(total / 100)}.`)
+    return unwrap(api.POST('/api/bank/lines/{id}/bill', { params: { path: { id: line.id } }, body: { applied: shares.filter((s) => s.cents !== 0).map((s) => ({ billId: s.billId, amount: s.cents / 100 })), overrideReason } }))
+  }, () => onDone())
+  if (bills.isPending) return <Loading />
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      <Field label="Whose bill?">{(id) => <select id={id} className="input max-w-sm" value={vendorId} onChange={(e) => { setVendorId(Number(e.target.value)); setTyped({}) }}><option value={0}>Choose a vendor</option>{vendors.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}</Field>
+      {mine.map((b) => (
+        <label key={b.id} className="flex flex-wrap items-center gap-3"><span className="min-w-48 flex-1">{`Bill ${b.number}`.trim()}, due {formatDate(b.dueDate)}, {formatMoney(b.left)} left</span>
+          <input className="input max-w-32 text-right" inputMode="decimal" value={typed[b.id] ?? ''} onChange={(e) => setTyped({ ...typed, [b.id]: e.target.value })} /></label>
+      ))}
+      {vendorId > 0 && left !== 0 && !Number.isNaN(left) && <p className={left < 0 ? 'text-red-700 dark:text-red-400' : ''}>{left > 0 ? `${formatMoney(left / 100)} still to sort.  If you paid more than the bill says, edit the bill first.` : `${formatMoney(-left / 100)} more than the bank says.`}</p>}
+      <ErrorNote error={bills.error ?? run.error} />
+      <Button type="submit" variant="primary" disabled={run.isPending}>Record payment</Button>
+      {dialog}
+    </form>
+  )
+}
+
 let nextKey = 0
 
 function Category({ line, account, accounts, waiting, onDone }: FormProps) {
@@ -129,7 +166,7 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
   const typeOf = (id: number) => accounts.find((a) => a.id === id)?.type ?? ''
   const left = total - lines.reduce((n, l) => n + (l.amount.trim() ? toCents(parseNumber(l.amount)) : 0), 0)
   const isIncome = moneyIn && lines.some((l) => ['Income', 'OtherIncome'].includes(typeOf(l.accountId)))
-  const caught = waiting.filter((l) => l.id !== line.id && l.suggestion !== 'Match' && l.suggestion !== 'Payment' && !l.warning && l.amount > 0 === moneyIn && text.trim().length >= 3 && l.description.toLowerCase().includes(text.trim().toLowerCase()))
+  const caught = waiting.filter((l) => l.id !== line.id && l.suggestion !== 'Match' && l.suggestion !== 'Payment' && l.suggestion !== 'Bill' && !l.warning && l.amount > 0 === moneyIn && text.trim().length >= 3 && l.description.toLowerCase().includes(text.trim().toLowerCase()))
   const { run, dialog } = useSave(async (overrideReason) => {
     if (lines.some((l) => !l.accountId)) throw new Error('Choose a category for every line.')
     if (Number.isNaN(left) || lines.some((l) => !l.amount.trim())) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")

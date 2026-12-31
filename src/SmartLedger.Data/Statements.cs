@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -64,7 +64,7 @@ public partial class ReportService
         if (kind == ReportKind.Budget) { (from, var last) = WholeMonths(from, options.To); options = options with { To = last }; }
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
         var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates or ReportKind.MissingReceipts or ReportKind.Payroll;
-        var cash = !work && kind != ReportKind.Aging && (options.CashBasis ?? company.CashBasis);
+        var cash = !work && kind is not (ReportKind.Aging or ReportKind.UnpaidBills) && (options.CashBasis ?? company.CashBasis);
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
         var (title, texts, columns, rows) = kind switch
@@ -74,6 +74,7 @@ public partial class ReportService
             ReportKind.TrialBalance => await TrialBalanceReportAsync(setup, options.To, options.Detail),
             ReportKind.GeneralLedger => await GeneralLedgerAsync(setup, from, options.To, options.AccountId),
             ReportKind.Aging => await AgingAsync(options.To, options.Detail),
+            ReportKind.UnpaidBills => await BillsAgingAsync(options.To, options.Detail),
             ReportKind.IncomeByCustomer => await ByNameAsync(setup, from, options, AccountClass.Income),
             ReportKind.ExpensesByVendor => await ByNameAsync(setup, from, options, AccountClass.Expense),
             ReportKind.TimeByProject => await TimeByProjectAsync(from, options.To, options.Detail),
@@ -87,9 +88,9 @@ public partial class ReportService
             ReportKind.Payroll => await PayrollAsync(from, options.To),
             _ => throw new LedgerException("Choose a report."),
         };
-        var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnbilledWork;
+        var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnpaidBills or ReportKind.UnbilledWork;
         var choices = texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
-        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
+        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
             texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}", choices.Count > 1 ? choices : []).Without(options.Hide ?? []);
     }
 
@@ -361,7 +362,7 @@ public partial class ReportService
     private async Task<Dictionary<int, long>> SumBetweenAsync(DateOnly from, DateOnly to, bool cash)
     {
         var lines = db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to);
-        if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo);
+        if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit);
         var sums = await SumAsync(lines);
         if (cash) foreach (var c in (await CashLinesAsync(to)).Where(c => c.Date >= from)) sums[c.AccountId] = sums.GetValueOrDefault(c.AccountId) + c.Cents;
         return sums;
@@ -373,22 +374,22 @@ public partial class ReportService
     private async Task<List<Movement>> MovementsAsync(DateOnly from, DateOnly to, bool cash)
     {
         var lines = await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to
-                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo)))
+                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit)))
             .Select(l => new { l.Transaction.Date, l.AccountId, l.Cents, l.TransactionId, l.Transaction.Type, l.Transaction.Number, l.Memo, EntryMemo = l.Transaction.Memo }).ToListAsync();
         var (customers, vendors) = await EntryNames.SplitAsync(db);
         var result = lines.Select(l => new Movement(l.Date, l.AccountId, l.Cents, l.TransactionId, l.Type, l.Number, l.Memo != "" ? l.Memo : l.EntryMemo, customers.GetValueOrDefault(l.TransactionId), vendors.GetValueOrDefault(l.TransactionId))).ToList();
         if (!cash) return result;
 
-        var headers = await db.Transactions.AsNoTracking().Where(t => t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment || t.Type == TransactionType.Refund).Select(t => new { t.Id, t.Type, t.Number }).ToDictionaryAsync(t => t.Id);
+        var headers = await db.Transactions.AsNoTracking().Where(t => t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment || t.Type == TransactionType.Refund || t.Type == TransactionType.Bill || t.Type == TransactionType.VendorCredit || t.Type == TransactionType.BillPayment).Select(t => new { t.Id, t.Type, t.Number }).ToDictionaryAsync(t => t.Id);
         result.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from).Select(c => new Movement(c.Date, c.AccountId, c.Cents, c.SourceId, headers[c.SourceId].Type, headers[c.SourceId].Number,
-            c.InvoiceId is { } invoice ? $"For invoice {headers[invoice].Number}" : "Credit paid back", customers.GetValueOrDefault(c.SourceId), null)));
-        // A payment and the part of an invoice it covers cancel out in Accounts Receivable, so don't list both.
-        var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
-        return [.. result.Where(m => m.AccountId != receivable), .. result.Where(m => m.AccountId == receivable).GroupBy(m => (m.Date, m.TransactionId)).Select(g => g.First() with { Cents = g.Sum(m => m.Cents) }).Where(m => m.Cents != 0)];
+            c.InvoiceId is { } invoice ? $"For {(headers[invoice].Type == TransactionType.Bill ? "bill" : "invoice")} {headers[invoice].Number}".Trim() : "Credit paid back", customers.GetValueOrDefault(c.SourceId), vendors.GetValueOrDefault(c.SourceId))));
+        // A payment and the part of an invoice or bill it covers cancel out in what's owed, so don't list both.
+        var owed = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable || a.Type == AccountType.AccountsPayable).Select(a => a.Id).ToListAsync();
+        return [.. result.Where(m => !owed.Contains(m.AccountId)), .. result.Where(m => owed.Contains(m.AccountId)).GroupBy(m => (m.AccountId, m.Date, m.TransactionId)).Select(g => g.First() with { Cents = g.Sum(m => m.Cents) }).Where(m => m.Cents != 0)];
     }
 
     private static string TypeName(TransactionType type) => type switch
     {
-        TransactionType.Journal => "Journal entry", TransactionType.WriteOff => "Depreciation", TransactionType.Disposal => "Equipment sale", TransactionType.CreditMemo => "Credit memo", TransactionType.OpeningBalance => "Opening balance", _ => type.ToString(),
+        TransactionType.Journal => "Journal entry", TransactionType.WriteOff => "Depreciation", TransactionType.Disposal => "Equipment sale", TransactionType.CreditMemo => "Credit memo", TransactionType.OpeningBalance => "Opening balance", TransactionType.VendorCredit => "Vendor credit", TransactionType.BillPayment => "Bill payment", _ => type.ToString(),
     };
 }

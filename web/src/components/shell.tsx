@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, CalendarSync, HandCoins, Laptop, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Paperclip, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, CalendarSync, FileClock, HandCoins, Laptop, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Paperclip, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { BackToGuide } from '../guided/list'
 import { formatDateTime } from '../format'
@@ -35,6 +35,7 @@ const groups = [
   ] },
   { title: 'Money out', items: [
     { to: '/expenses', label: 'Expenses', icon: Receipt },
+    { to: '/bills', label: 'Bills', icon: FileClock },
     { to: '/recurring-expenses', label: 'Recurring expenses', icon: CalendarSync },
     { to: '/receipts', label: 'Receipts', icon: Paperclip },
     { to: '/payroll', label: 'Payroll', icon: HandCoins },
@@ -153,7 +154,7 @@ function NewMenu() {
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
           <button type="button" className="w-full rounded border-b border-slate-200 px-2 py-2 text-left text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-700" onClick={() => { setOpen(false); void navigate({ to: '/guide' }) }}>Walk me through it…</button>
-          {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new'], ['Recurring invoice', '/recurring/new']] as const).map(([label, to]) => (
+          {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Bill to pay later', '/bills/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new'], ['Recurring invoice', '/recurring/new']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: {} }) }}>{label}</button>
           ))}
