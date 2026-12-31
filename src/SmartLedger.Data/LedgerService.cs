@@ -151,7 +151,7 @@ public class LedgerService(LedgerDb db)
         if (draft.Date < EarliestDate || draft.Date > DateOnly.FromDateTime(DateTime.Today).AddYears(5))
             throw new LedgerException("Check the date.  It's too far in the past or future.");
         PostingRules.Validate(draft.Lines);
-        if (draft.IsAdjusting && draft.Type != TransactionType.Journal) throw new LedgerException("Only a journal entry can be marked as an adjusting entry.");
+        if (draft.IsAdjusting && draft.Type is not (TransactionType.Journal or TransactionType.WriteOff)) throw new LedgerException("Only a journal entry can be marked as an adjusting entry.");
 
         var ids = draft.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);

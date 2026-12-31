@@ -795,6 +795,73 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("EntryTemplateLine");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.Equipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AssetAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("BoughtOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CostAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CostCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DisposalId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("EarlierCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("EndValueCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LifeYears")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ProceedsCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WriteOffAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetAccountId");
+
+                    b.HasIndex("CostAccountId");
+
+                    b.HasIndex("DisposalId")
+                        .IsUnique();
+
+                    b.HasIndex("SourceId");
+
+                    b.HasIndex("WriteOffAccountId");
+
+                    b.ToTable("Equipment");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Estimate", b =>
                 {
                     b.Property<int>("Id")
@@ -2061,6 +2128,24 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Vendors");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.WriteOff", b =>
+                {
+                    b.Property<int>("TransactionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TransactionId", "EquipmentId");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.ToTable("WriteOffs");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Application", b =>
                 {
                     b.HasOne("SmartLedger.Data.SalesDocument", "Invoice")
@@ -2353,6 +2438,42 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Equipment", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AssetAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("CostAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Disposal")
+                        .WithMany()
+                        .HasForeignKey("DisposalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("WriteOffAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Disposal");
+
+                    b.Navigation("Source");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Estimate", b =>
@@ -2872,6 +2993,25 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.WriteOff", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Equipment", "Equipment")
+                        .WithMany("WriteOffs")
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Transaction");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Deposit", b =>
                 {
                     b.Navigation("Other");
@@ -2882,6 +3022,11 @@ namespace SmartLedger.Data.Migrations.Ledger
             modelBuilder.Entity("SmartLedger.Data.EntryTemplate", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Equipment", b =>
+                {
+                    b.Navigation("WriteOffs");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Estimate", b =>

@@ -13,13 +13,15 @@ public partial class ReportService
     {
         var spans = Spans(from, options.To, options.Compare);
         var table = new Table(spans, options.Compare);
-        var (moves, starts, brought) = (new List<Dictionary<int, long>>(), new List<Dictionary<int, long>>(), new List<Dictionary<int, long>>());
+        var (moves, starts, brought, sold) = (new List<Dictionary<int, long>>(), new List<Dictionary<int, long>>(), new List<Dictionary<int, long>>(), new List<Dictionary<int, long>>());
         foreach (var span in spans)
         {
             moves.Add(await SumBetweenAsync(span.From, span.To, setup.Cash));
             starts.Add(await SumBetweenAsync(DateOnly.MinValue, span.From.AddDays(-1), setup.Cash));
             // Starting balances aren't things that happened, so buying the old equipment shouldn't show up here.
             brought.Add(await SumAsync(db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Type == TransactionType.OpeningBalance && l.Transaction.Date >= span.From && l.Transaction.Date <= span.To)));
+            // A sale shows as the money received, not as the cost and depreciation it takes off the books.
+            sold.Add(await SumAsync(db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Type == TransactionType.Disposal && l.Transaction.Date >= span.From && l.Transaction.Date <= span.To)));
         }
         // Checks waiting to be deposited are money you have.
         static bool IsCash(Account a) => a.Type == AccountType.Bank || a.Role == SystemRole.UndepositedFunds;
@@ -39,20 +41,25 @@ public partial class ReportService
             return sum;
         }
         IEnumerable<(string, long[], int?)> Of(Func<Account, bool> which, Func<Account, string> name) =>
-            setup.Accounts.Where(a => which(a) && !IsCash(a)).Select(a => (name(a), Each(i => brought[i].GetValueOrDefault(a.Id) - moves[i].GetValueOrDefault(a.Id)), (int?)a.Id));
+            setup.Accounts.Where(a => which(a) && !IsCash(a)).Select(a => (name(a), Each(i => brought[i].GetValueOrDefault(a.Id) - moves[i].GetValueOrDefault(a.Id) + sold[i].GetValueOrDefault(a.Id)), (int?)a.Id));
 
         var profit = Each(i => -profitAccounts.Sum(a => moves[i].GetValueOrDefault(a)));
         var running = Group("Running the business", "Cash from running the business",
         [
             ("Net income (profit)", profit, null),
             .. Of(IsWriteOff, _ => "Depreciation, which uses no cash"),
+            ("Gain or loss on equipment, which is counted below", Each(i => profitAccounts.Sum(a => sold[i].GetValueOrDefault(a))), null),
             .. Of(a => a.Type == AccountType.AccountsReceivable, _ => setup.Cash ? "Paid by customers but not used on an invoice" : "Billed to customers but not received"),
             .. Of(a => a.Type == AccountType.OtherCurrentAsset, a => a.Name),
             .. Of(a => a.Type == AccountType.CreditCard, a => $"Charged to {a.Name} but not paid"),
             .. Of(a => a.Type == AccountType.AccountsPayable, _ => "Bills received but not paid"),
             .. Of(a => a.Type == AccountType.CurrentLiability, a => $"{a.Name}, owed but not paid"),
         ]);
-        var things = Group("Buying and selling equipment", "Cash from equipment", Of(a => a.Type == AccountType.FixedAsset && !IsWriteOff(a), a => a.Name));
+        var things = Group("Buying and selling equipment", "Cash from equipment",
+        [
+            .. Of(a => a.Type == AccountType.FixedAsset && !IsWriteOff(a), a => a.Name),
+            ("Equipment sold", Each(i => cash.Sum(a => sold[i].GetValueOrDefault(a))), null),
+        ]);
         var owners = Group("Owners and loans", "Cash from owners and loans", Of(a => a.Type is AccountType.LongTermLiability or AccountType.Equity, a => a.Name));
         var old = Group("Your old books", "Cash you started with", [("Starting balances", Each(i => -brought[i].Where(b => !cash.Contains(b.Key) && !profitAccounts.Contains(b.Key)).Sum(b => b.Value)), null)]);
 

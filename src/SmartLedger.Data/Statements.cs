@@ -389,6 +389,6 @@ public partial class ReportService
 
     private static string TypeName(TransactionType type) => type switch
     {
-        TransactionType.Journal => "Journal entry", TransactionType.CreditMemo => "Credit memo", TransactionType.OpeningBalance => "Opening balance", _ => type.ToString(),
+        TransactionType.Journal => "Journal entry", TransactionType.WriteOff => "Depreciation", TransactionType.Disposal => "Equipment sale", TransactionType.CreditMemo => "Credit memo", TransactionType.OpeningBalance => "Opening balance", _ => type.ToString(),
     };
 }

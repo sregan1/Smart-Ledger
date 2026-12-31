@@ -6,7 +6,8 @@ namespace SmartLedger.Data;
 public record TrialBalanceRow(int AccountId, string Number, string Name, AccountType Type, decimal Debit, decimal Credit);
 public record TrialBalance(DateOnly AsOf, DateOnly YearStart, bool CashBasis, IReadOnlyList<TrialBalanceRow> Rows, decimal TotalDebit, decimal TotalCredit);
 
-public record BookCheck(string Name, bool Passed, string Detail);
+/// <param name="IsReminder">Something left to do.  The books are still sound, so backups and restores go ahead.</param>
+public record BookCheck(string Name, bool Passed, string Detail, bool IsReminder = false);
 public record BooksReport(bool Passed, IReadOnlyList<BookCheck> Checks);
 
 public partial class ReportService(LedgerDb db)
@@ -137,8 +138,14 @@ public partial class ReportService(LedgerDb db)
                 Add(name, tb.TotalDebit == tb.TotalCredit, $"Both sides total {tb.TotalDebit:C}.", $"Debits are {tb.TotalDebit:C} but credits are {tb.TotalCredit:C}.");
             }
             if (checks.All(c => c.Passed)) await VerifyReportsAsync(last, Add);
+            if (await db.Equipment.AnyAsync())
+            {
+                var t = await EquipmentService.TotalsAsync(db);
+                checks.Add(new("The equipment list agrees with the Balance Sheet", t.Agrees, t.Agrees ? "Costs and what's been written off are the same in both."
+                    : $"The list has {t.ListCost:C} of equipment with {t.ListWrittenOff:C} written off.  The Balance Sheet has {t.BooksCost:C} and {t.BooksWrittenOff:C}.  Open Equipment to see what's missing.", !t.Agrees));
+            }
         }
-        return new(checks.All(c => c.Passed), checks);
+        return new(checks.All(c => c.Passed || c.IsReminder), checks);
     }
 
     /// <summary>Reports built in different ways have to reach the same totals.</summary>
@@ -198,6 +205,8 @@ public partial class ReportService(LedgerDb db)
             $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
         var badPayRuns = await BadPayRunsAsync();
         add("Pay runs match the ledger", badPayRuns == 0, "Every pay run agrees with its entry.", $"{badPayRuns} pay runs don't agree with their entries.");
+        var badEquipment = await BadEquipmentAsync();
+        add("Depreciation and equipment sales match the ledger", badEquipment == 0, "Every one agrees with its entry.", $"{badEquipment} don't agree with their entries.");
         var badMatches = await db.BankLines.CountAsync(b => b.TransactionId != null && (b.Transaction!.IsVoid || b.Transaction.Lines.Where(l => l.AccountId == b.AccountId).Sum(l => l.Cents) != b.Cents));
         add("Matched entries agree with the bank", badMatches == 0, "Every matched entry has the bank's amount.", $"{badMatches} matched entries differ from the bank.");
         var ticked = await db.ReconciledItems.AsNoTracking().Where(i => i.Reconciliation.CompletedAt != null)

@@ -102,6 +102,7 @@ public static class ChartOfAccounts
         new("6210", "Taxes and Licenses", AccountType.Expense, "Business licenses and state fees.", Tax: TaxLine.Taxes),
         new("6900", "Uncategorized Expense", AccountType.Expense, "Spending that still needs a category.", SystemRole.UncategorizedExpense),
         new("7000", "Interest Income", AccountType.OtherIncome, "Interest the bank pays you.", Tax: TaxLine.InterestIncome),
+        new("7100", "Gain or Loss on Equipment", AccountType.OtherIncome, "What you got for equipment you sold, compared with what was left on your books.", Tax: TaxLine.EquipmentSales),
         new("8000", "Interest Expense", AccountType.OtherExpense, "Interest you pay on loans and cards.", Tax: TaxLine.Interest),
         new("8100", "Depreciation", AccountType.OtherExpense, "This year's write-off of equipment.", Tax: TaxLine.Depreciation),
     ];

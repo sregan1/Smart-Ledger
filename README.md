@@ -31,6 +31,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Receipts read on your own computer, from PDFs or photos, and matched to their charges
+- An equipment list with each year's depreciation, matched to your Balance Sheet
 - Pay runs from your payroll provider, checked before they're saved, with officer wages kept apart
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks

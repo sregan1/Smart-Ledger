@@ -10,5 +10,6 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Drop in receipts, and Smart Ledger suggests the charge each one belongs to.
 - Set up rent, software, and other repeating costs once.  Smart Ledger recognizes each charge, and tells you if one is missing or its price changes.
 - Record each payday from your payroll provider's summary on one form that checks the numbers.
+- List your equipment, record each year's depreciation, and sell or retire things with the gain or loss worked out.
 - Save a report with its dates, comparison, and columns, and download several together.
 - See which version you have at the top of the menu, and find out when a newer one is ready.

@@ -402,6 +402,36 @@ Keep your payroll service: it pays people, works out the taxes, and files the fo
 
 A shareholder who works in an S corporation is usually paid through payroll.  Ask your accountant what's reasonable.
 
+## Equipment
+
+A computer or desk helps your business for years, so its cost usually counts a part at a time.  Each year's part is called **depreciation**.  **Equipment** lists what you own, and how much of each cost has been written off.
+
+**To add something:**
+
+1. Record the purchase as an expense, with **Furniture and Equipment** as its category.
+2. Open **Equipment**.  The purchase is waiting at the top.  Choose **Add**.
+3. Say how many years it will last, or choose **My accountant gives me the amounts**.
+
+If one purchase was for several things, add them one at a time.  Equipment from your starting balances waits there too.  Your accountant's depreciation schedule has the details.
+
+Small purchases can usually be ordinary expenses.  Ask your accountant where to draw the line.
+
+**After each year ends:**
+
+1. Open **Equipment**, and choose **Record it** beside the year.
+2. Use your accountant's amounts if you have them.  Otherwise, start from the suggested ones.
+3. Choose **Record depreciation**.
+
+It lowers that year's profit, but doesn't touch your bank account.  To change it later, open the year again.
+
+*Example:* a $3,000 laptop bought in October, spread over 5 years, is 3 of 60 months the first year: $150.  Each full year after that is $600, and the last year takes the remaining $450.
+
+**When you sell something or throw it out,** open it and choose **Sold or gone**.  The gain or loss is worked out for you.  If you made a mistake, choose **I still have it**.
+
+The bottom of the page compares the list with your Balance Sheet.  **Verify books** reminds you if they differ.
+
+Smart Ledger's suggested amounts aren't tax advice.  Tax rules often allow a faster write-off, so let your accountant decide.
+
 ## Transfers
 
 Use a transfer to move money between your own accounts.  These are never expenses:
@@ -484,7 +514,9 @@ Finished items are protected.  You can still change their category.  To correct 
 
 To fix a mistake, choose **Edit**.  To cancel an entry, choose **Void**: it stops counting but stays on file.
 
-*Example:* your accountant tells you to record $1,200 of depreciation.  Debit **Depreciation** 1,200 and credit **Accumulated Depreciation** 1,200.
+*Example:* your accountant tells you to count $300 of rent you paid yourself as a loan to the business.  Debit **Rent** 300 and credit **Loan from Shareholder** 300.
+
+For depreciation, use [Equipment](#equipment) instead.
 
 **Templates** save retyping.  Fill in an entry, choose **Save as a template**, and pick it at the top of a new entry next time.  A template never changes your books by itself.
 

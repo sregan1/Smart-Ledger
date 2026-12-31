@@ -88,6 +88,14 @@ export const pageHelp = {
     'Changes affect only later invoices.  The ones already made stay as they are.',
     'For a retainer, choose its project on the line.  If you worked past the included hours, the next invoice offers to add them.',
   ] },
+  equipment: { title: 'How equipment works', points: [
+    'A computer or desk helps your business for years, so its cost usually counts a part at a time.  Each year\'s part is called depreciation.',
+    'To add something, record the purchase as an expense with an equipment account, such as Furniture and Equipment, as its category.  It then shows up here.',
+    'After each year ends, record that year\'s depreciation.  Your accountant\'s amounts come first.  If you don\'t have any, start from the suggested ones.',
+    'Spreading it evenly counts from the month you bought it.  What\'s left is spread over the time that\'s left, so it always comes out to exactly the cost.',
+    'If you sell something or throw it out, open it and choose "Sold or gone".  The gain or loss is worked out for you.',
+    'This list always matches the Balance Sheet.  If something\'s missing, this page and "Verify books" both say so.',
+  ] },
   payroll: { title: 'How payroll works', points: [
     'Your payroll provider pays people, works out the taxes, and files the forms.  Smart Ledger only records what it did.',
     'After each payday, copy the totals from your provider\'s summary.  It can\'t be saved until wages, what\'s taken out, and take-home pay agree.',

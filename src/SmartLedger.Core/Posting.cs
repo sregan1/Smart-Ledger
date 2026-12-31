@@ -12,6 +12,10 @@ public enum TransactionType
     OpeningBalance,
     Refund,
     Payroll,
+    /// <summary>A year's depreciation.</summary>
+    WriteOff,
+    /// <summary>Equipment that was sold or thrown away.</summary>
+    Disposal,
 }
 
 /// <summary>One side of a journal entry.  Positive cents is a debit; negative is a credit.</summary>

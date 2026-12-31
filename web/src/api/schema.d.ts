@@ -6683,6 +6683,369 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment/{id}/dispose/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DisposalInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DisposalPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment/{id}/dispose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DisposalInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/write-offs/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WriteOffYear"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WriteOffInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WriteOffYear"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/write-offs/{year}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saved-reports": {
         parameters: {
             query?: never;
@@ -9260,6 +9623,8 @@ export interface components {
             name: string;
             passed: boolean;
             detail: string;
+            /** @default false */
+            isReminder: boolean;
         };
         BooksBeginUpdate: {
             /** Format: date */
@@ -9474,6 +9839,28 @@ export interface components {
             paymentCount: number;
             isVoid: boolean;
         };
+        DisposalInput: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            received: number;
+            /** Format: int32 */
+            bankAccountId: null | number;
+            /** Format: int32 */
+            gainAccountId: null | number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        DisposalPreview: {
+            /** Format: double */
+            left: number;
+            /** Format: double */
+            gain: number;
+        };
         DraftRequest: {
             /** Format: int32 */
             customerId: number;
@@ -9550,6 +9937,89 @@ export interface components {
         EmailTemplateUpdate: {
             subject: string;
             body: string;
+        };
+        EquipmentInfo: {
+            summary: components["schemas"]["EquipmentSummary"];
+            input: components["schemas"]["EquipmentInput"];
+            sourceType: components["schemas"]["TransactionType"];
+            /** Format: date */
+            sourceDate: string;
+            writeOffs: components["schemas"]["EquipmentWriteOff"][];
+            /** Format: double */
+            received: null | number;
+            /** Format: double */
+            gain: null | number;
+        };
+        EquipmentInput: {
+            name: string;
+            /** Format: date */
+            boughtOn: string;
+            /** Format: double */
+            cost: number;
+            /** Format: int32 */
+            sourceId: number;
+            /** Format: int32 */
+            assetAccountId: number;
+            /** Format: int32 */
+            writeOffAccountId: number;
+            /** Format: int32 */
+            costAccountId: number;
+            /** Format: int32 */
+            lifeYears: null | number;
+            /** Format: double */
+            endValue: number;
+            /** Format: double */
+            earlier: number;
+            notes: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+        };
+        EquipmentPage: {
+            items: components["schemas"]["EquipmentSummary"][];
+            unlisted: components["schemas"]["UnlistedEquipment"][];
+            totals: components["schemas"]["EquipmentTotals"];
+            years: components["schemas"]["WriteOffYearSummary"][];
+            /** Format: int32 */
+            writeOffAccountId: null | number;
+            /** Format: int32 */
+            costAccountId: null | number;
+        };
+        EquipmentSummary: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: date */
+            boughtOn: string;
+            /** Format: double */
+            cost: number;
+            /** Format: double */
+            writtenOff: number;
+            /** Format: double */
+            left: number;
+            /** Format: date */
+            goneOn: null | string;
+        };
+        EquipmentTotals: {
+            /** Format: double */
+            listCost: number;
+            /** Format: double */
+            booksCost: number;
+            /** Format: double */
+            listWrittenOff: number;
+            /** Format: double */
+            booksWrittenOff: number;
+            agrees?: boolean;
+        };
+        EquipmentWriteOff: {
+            /** Format: int32 */
+            year: number;
+            /** Format: date */
+            end: string;
+            /** Format: double */
+            amount: number;
         };
         /** @enum {unknown} */
         EstimateAnswer: "Waiting" | "Accepted" | "Declined";
@@ -11141,7 +11611,7 @@ export interface components {
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {
@@ -11283,7 +11753,7 @@ export interface components {
             tax?: null | number;
         };
         /** @enum {unknown} */
-        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund" | "Payroll";
+        TransactionType: "Journal" | "Invoice" | "CreditMemo" | "Payment" | "Deposit" | "Expense" | "Transfer" | "OpeningBalance" | "Refund" | "Payroll" | "WriteOff" | "Disposal";
         TransferInfo: {
             /** Format: int32 */
             id: number;
@@ -11420,6 +11890,20 @@ export interface components {
         UndoRequest: {
             overrideReason?: null | string;
         };
+        UnlistedEquipment: {
+            /** Format: int32 */
+            sourceId: number;
+            type: components["schemas"]["TransactionType"];
+            /** Format: date */
+            date: string;
+            name: string;
+            /** Format: int32 */
+            assetAccountId: number;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            earlier: number;
+        };
         UpdateChoice: {
             isOn: boolean;
         };
@@ -11471,6 +11955,57 @@ export interface components {
             serviceId: null | number;
             /** Format: int32 */
             minutes: number;
+        };
+        WriteOffAmount: {
+            /** Format: int32 */
+            equipmentId: number;
+            /** Format: double */
+            amount: number;
+        };
+        WriteOffInput: {
+            amounts: components["schemas"]["WriteOffAmount"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        WriteOffRow: {
+            /** Format: int32 */
+            equipmentId: number;
+            name: string;
+            /** Format: date */
+            boughtOn: string;
+            /** Format: double */
+            cost: number;
+            /** Format: double */
+            left: number;
+            /** Format: double */
+            suggested: null | number;
+            /** Format: double */
+            amount: number;
+            isLocked: boolean;
+        };
+        WriteOffYear: {
+            /** Format: int32 */
+            year: number;
+            /** Format: date */
+            end: string;
+            isOver: boolean;
+            /** Format: int32 */
+            transactionId: null | number;
+            /** Format: int32 */
+            version: number;
+            rows: components["schemas"]["WriteOffRow"][];
+        };
+        WriteOffYearSummary: {
+            /** Format: int32 */
+            year: number;
+            /** Format: date */
+            end: string;
+            /** Format: double */
+            recorded: null | number;
         };
         YearEnd: {
             /** Format: int32 */

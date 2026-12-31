@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CircleX } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleX } from 'lucide-react'
 import { api, ApiError, sendFile, unwrap, type Schemas } from '../api/client'
 import { BackupCopy } from '../components/backup-copy'
 import { PageHeader } from '../components/help'
@@ -44,7 +44,7 @@ export function Backups() {
           <h2 className="mb-2 font-semibold">{verify.data.passed ? 'Your books check out.' : 'Something needs attention.'}</h2>
           <ul className="space-y-1 text-sm">{verify.data.checks.map((c) => (
             <li key={c.name} className="flex gap-2">
-              {c.passed ? <CircleCheck size={18} className="shrink-0 text-emerald-600" aria-label="Passed" /> : <CircleX size={18} className="shrink-0 text-red-600" aria-label="Failed" />}
+              {c.passed ? <CircleCheck size={18} className="shrink-0 text-emerald-600" aria-label="Passed" /> : c.isReminder ? <CircleAlert size={18} className="shrink-0 text-amber-600" aria-label="Something to do" /> : <CircleX size={18} className="shrink-0 text-red-600" aria-label="Failed" />}
               <span><b>{c.name}.</b> {c.detail}</span>
             </li>
           ))}</ul>

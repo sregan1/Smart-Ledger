@@ -76,6 +76,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
     public DbSet<SavedReport> SavedReports => Set<SavedReport>();
     public DbSet<ReportSet> ReportSets => Set<ReportSet>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<WriteOff> WriteOffs => Set<WriteOff>();
     public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
@@ -217,6 +219,22 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.Property(s => s.Name).UseCollation("NOCASE");
             e.HasIndex(s => s.Name).IsUnique();
+        });
+        model.Entity<Equipment>(e =>
+        {
+            e.Property(x => x.Version).IsConcurrencyToken();
+            e.Ignore(x => x.IsGone).Ignore(x => x.WrittenOff).Ignore(x => x.Left);
+            e.HasIndex(x => x.DisposalId).IsUnique();
+            e.HasOne(x => x.Source).WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Disposal).WithMany().HasForeignKey(x => x.DisposalId).OnDelete(DeleteBehavior.Restrict);
+            foreach (var account in new[] { nameof(SmartLedger.Data.Equipment.AssetAccountId), nameof(SmartLedger.Data.Equipment.WriteOffAccountId), nameof(SmartLedger.Data.Equipment.CostAccountId) })
+                e.HasOne<Account>().WithMany().HasForeignKey(account).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<WriteOff>(e =>
+        {
+            e.HasKey(w => new { w.TransactionId, w.EquipmentId });
+            e.HasOne(w => w.Transaction).WithMany().HasForeignKey(w => w.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(w => w.Equipment).WithMany(x => x.WriteOffs).HasForeignKey(w => w.EquipmentId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<PayRun>(e =>
         {

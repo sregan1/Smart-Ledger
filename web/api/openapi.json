@@ -5717,6 +5717,362 @@
         }
       }
     },
+    "/api/equipment": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/equipment/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/equipment/{id}/dispose/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisposalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisposalPreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/equipment/{id}/dispose": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisposalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/equipment/{id}/undo": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/write-offs/{year}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteOffYear"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOffInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteOffYear"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/write-offs/{year}/void": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/saved-reports": {
       "get": {
         "tags": [
@@ -8902,6 +9258,10 @@
           },
           "detail": {
             "type": "string"
+          },
+          "isReminder": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -9642,6 +10002,67 @@
           }
         }
       },
+      "DisposalInput": {
+        "required": [
+          "date",
+          "received",
+          "bankAccountId",
+          "gainAccountId"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "received": {
+            "type": "number",
+            "format": "double"
+          },
+          "bankAccountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "gainAccountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DisposalPreview": {
+        "required": [
+          "left",
+          "gain"
+        ],
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "number",
+            "format": "double"
+          },
+          "gain": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "DraftRequest": {
         "required": [
           "customerId",
@@ -9934,6 +10355,265 @@
           },
           "body": {
             "type": "string"
+          }
+        }
+      },
+      "EquipmentInfo": {
+        "required": [
+          "summary",
+          "input",
+          "sourceType",
+          "sourceDate",
+          "writeOffs",
+          "received",
+          "gain"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/EquipmentSummary"
+          },
+          "input": {
+            "$ref": "#/components/schemas/EquipmentInput"
+          },
+          "sourceType": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "sourceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "writeOffs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentWriteOff"
+            }
+          },
+          "received": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "gain": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "EquipmentInput": {
+        "required": [
+          "name",
+          "boughtOn",
+          "cost",
+          "sourceId",
+          "assetAccountId",
+          "writeOffAccountId",
+          "costAccountId",
+          "lifeYears",
+          "endValue",
+          "earlier",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "boughtOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "assetAccountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "writeOffAccountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "costAccountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lifeYears": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "endValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "earlier": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "EquipmentPage": {
+        "required": [
+          "items",
+          "unlisted",
+          "totals",
+          "years",
+          "writeOffAccountId",
+          "costAccountId"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSummary"
+            }
+          },
+          "unlisted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnlistedEquipment"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/EquipmentTotals"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WriteOffYearSummary"
+            }
+          },
+          "writeOffAccountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "costAccountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EquipmentSummary": {
+        "required": [
+          "id",
+          "name",
+          "boughtOn",
+          "cost",
+          "writtenOff",
+          "left",
+          "goneOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "boughtOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "writtenOff": {
+            "type": "number",
+            "format": "double"
+          },
+          "left": {
+            "type": "number",
+            "format": "double"
+          },
+          "goneOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "EquipmentTotals": {
+        "required": [
+          "listCost",
+          "booksCost",
+          "listWrittenOff",
+          "booksWrittenOff"
+        ],
+        "type": "object",
+        "properties": {
+          "listCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "booksCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "listWrittenOff": {
+            "type": "number",
+            "format": "double"
+          },
+          "booksWrittenOff": {
+            "type": "number",
+            "format": "double"
+          },
+          "agrees": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EquipmentWriteOff": {
+        "required": [
+          "year",
+          "end",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -15368,6 +16048,8 @@
           "ExpenseStuck",
           "ExpenseLate",
           "ExpenseChanged",
+          "Equipment",
+          "WriteOff",
           "Unbilled",
           "BankLines",
           "Deposits",
@@ -15917,7 +16599,9 @@
           "Transfer",
           "OpeningBalance",
           "Refund",
-          "Payroll"
+          "Payroll",
+          "WriteOff",
+          "Disposal"
         ]
       },
       "TransferInfo": {
@@ -16333,6 +17017,46 @@
           }
         }
       },
+      "UnlistedEquipment": {
+        "required": [
+          "sourceId",
+          "type",
+          "date",
+          "name",
+          "assetAccountId",
+          "amount",
+          "earlier"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "assetAccountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "earlier": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "UpdateChoice": {
         "required": [
           "isOn"
@@ -16524,6 +17248,162 @@
           "minutes": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "WriteOffAmount": {
+        "required": [
+          "equipmentId",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WriteOffInput": {
+        "required": [
+          "amounts"
+        ],
+        "type": "object",
+        "properties": {
+          "amounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WriteOffAmount"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WriteOffRow": {
+        "required": [
+          "equipmentId",
+          "name",
+          "boughtOn",
+          "cost",
+          "left",
+          "suggested",
+          "amount",
+          "isLocked"
+        ],
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "boughtOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "left": {
+            "type": "number",
+            "format": "double"
+          },
+          "suggested": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "isLocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WriteOffYear": {
+        "required": [
+          "year",
+          "end",
+          "isOver",
+          "transactionId",
+          "version",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "isOver": {
+            "type": "boolean"
+          },
+          "transactionId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WriteOffRow"
+            }
+          }
+        }
+      },
+      "WriteOffYearSummary": {
+        "required": [
+          "year",
+          "end",
+          "recorded"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "recorded": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

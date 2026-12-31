@@ -381,7 +381,7 @@ public class SalesApiTests
     private static List<string> Drawn(byte[] pdf)
     {
         using var document = PdfReader.Open(new MemoryStream(pdf), PdfDocumentOpenMode.Modify);
-        return [.. document.Pages.Cast<PdfSharp.Pdf.PdfPage>().Select(p => Convert.ToBase64String(p.Contents.CreateSingleContent().Stream.UnfilteredValue))];
+        return [.. document.Pages.Cast<PdfSharp.Pdf.PdfPage>().SelectMany(p => System.Text.Encoding.Latin1.GetString(p.Contents.CreateSingleContent().Stream.UnfilteredValue).Split('\n'))];
     }
 
     [Fact]

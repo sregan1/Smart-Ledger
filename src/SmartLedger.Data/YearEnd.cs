@@ -21,7 +21,7 @@ public partial class ReportService
         var from = new DateOnly(year, company.FiscalYearStartMonth, 1);
         var to = from.AddYears(1).AddDays(-1);
         var used = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to && l.Account.TaxLine == null).Select(l => new { l.Account.Name, l.Account.Type }).Distinct().ToListAsync();
-        TaskKind[] matters = [TaskKind.RecurringStuck, TaskKind.ExpenseStuck, TaskKind.ExpenseLate, TaskKind.Unbilled, TaskKind.BankLines, TaskKind.Deposits, TaskKind.Uncategorized, TaskKind.Reconcile, TaskKind.StartingBalances];
+        TaskKind[] matters = [TaskKind.RecurringStuck, TaskKind.ExpenseStuck, TaskKind.ExpenseLate, TaskKind.Equipment, TaskKind.WriteOff, TaskKind.Unbilled, TaskKind.BankLines, TaskKind.Deposits, TaskKind.Uncategorized, TaskKind.Reconcile, TaskKind.StartingBalances];
         var tasks = await TasksAsync(from, to, new(to.Year, to.Month, 1), to, to, to, false);
         return new(year, from, to, company.CashBasis, to < today, company.ClosingDate >= to, company.YearSentThrough >= to, await db.Transactions.AnyAsync(t => !t.IsVoid && t.Date >= from && t.Date <= to),
             [.. tasks.Where(t => t.Count > 0 && matters.Contains(t.Kind))], [.. used.Where(u => AccountRules.IsProfitAndLoss(u.Type)).Select(u => u.Name).Order()],
