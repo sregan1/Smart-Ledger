@@ -74,8 +74,9 @@ public class RecurringJob(IServiceScopeFactory scopes, BooksGate gate, ILogger<R
                     using var hold = await gate.ShareAsync(stop);
                     await using var scope = scopes.CreateAsyncScope();
                     await scope.ServiceProvider.GetRequiredService<RecurringService>().RunAsync(DateOnly.FromDateTime(DateTime.Today));
+                    await scope.ServiceProvider.GetRequiredService<RecurringExpenseService>().RunAsync(DateOnly.FromDateTime(DateTime.Today));
                 }
-                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Recurring invoices couldn't be made.  They will be tried again in 30 minutes."); }
+                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Recurring invoices or expenses couldn't be made.  They will be tried again in 30 minutes."); }
             } while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException) { /* shutting down */ }

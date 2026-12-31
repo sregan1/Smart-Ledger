@@ -74,6 +74,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Estimate> Estimates => Set<Estimate>();
     public DbSet<RecurringInvoice> Recurring => Set<RecurringInvoice>();
     public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
+    public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
+    public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<ReminderStage> ReminderStages => Set<ReminderStage>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
@@ -350,6 +352,30 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasKey(x => new { x.RecurringInvoiceId, x.Date });
             e.HasIndex(x => x.InvoiceId).IsUnique();
             e.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<RecurringExpense>(e =>
+        {
+            e.Property(r => r.Name).UseCollation("NOCASE");
+            e.Property(r => r.Every).HasConversion<string>();
+            e.Property(r => r.Version).IsConcurrencyToken();
+            e.HasIndex(r => r.Name).IsUnique();
+            e.Ignore(r => r.Cents);
+            e.HasOne(r => r.Vendor).WithMany().HasForeignKey(r => r.VendorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Account).WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RecurringExpenseId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.Runs).WithOne(x => x.Recurring).HasForeignKey(x => x.RecurringExpenseId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<RecurringExpenseLine>(e =>
+        {
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Project).WithMany().HasForeignKey(l => l.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<RecurringExpenseRun>(e =>
+        {
+            // The database itself refuses a second expense for the same date, or one expense for two dates.
+            e.HasKey(x => new { x.RecurringExpenseId, x.Date });
+            e.HasIndex(x => x.ExpenseId).IsUnique();
+            e.HasOne(x => x.Expense).WithMany().HasForeignKey(x => x.ExpenseId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<EstimateLine>(e =>
         {

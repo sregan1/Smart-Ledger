@@ -4898,6 +4898,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/lines/{id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UndoRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank/lines/{id}/payment": {
         parameters: {
             query?: never;
@@ -6175,6 +6214,227 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["UpdateInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringSkip"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses/{id}/amount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AmountAnswer"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringExpenseInfo"];
                     };
                 };
             };
@@ -8274,6 +8534,8 @@ export interface components {
             overrideReason?: null | string;
             /** @default false */
             automatic: boolean;
+            /** @default false */
+            isExpected: boolean;
         };
         AddPaymentRequest: {
             /** Format: int32 */
@@ -8288,6 +8550,9 @@ export interface components {
             otherAccountId: number;
             memo: string;
             overrideReason?: null | string;
+        };
+        AmountAnswer: {
+            fromNowOn: boolean;
         };
         AppliedInfo: {
             /** Format: int32 */
@@ -8451,6 +8716,7 @@ export interface components {
             isAutomatic: boolean;
             /** @default  */
             waiting: string;
+            expected?: null | components["schemas"]["ExpectedCharge"];
         };
         /** @enum {unknown} */
         BankLineStatus: "ToReview" | "Matched" | "Excluded";
@@ -8905,6 +9171,20 @@ export interface components {
         };
         /** @enum {unknown} */
         Every: "Week" | "Month" | "Quarter" | "Year";
+        ExpectedCharge: {
+            /** Format: int32 */
+            recurringId: number;
+            name: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            expected: number;
+            /** Format: int32 */
+            vendorId: null | number;
+            memo: string;
+            lines: components["schemas"]["RecurringExpenseLineInput"][];
+            canRecord: boolean;
+        };
         ExpenseInfo: {
             /** Format: int32 */
             id: number;
@@ -9634,6 +9914,71 @@ export interface components {
             /** Format: int32 */
             made: number;
         };
+        RecurringExpenseInfo: {
+            summary: components["schemas"]["RecurringExpenseSummary"];
+            input: components["schemas"]["RecurringExpenseInput"];
+            categories: string[];
+            made: components["schemas"]["RecurringExpenseMade"][];
+        };
+        RecurringExpenseInput: {
+            name: string;
+            /** Format: int32 */
+            vendorId: null | number;
+            /** Format: int32 */
+            accountId: number;
+            memo: string;
+            waitForBank: boolean;
+            every: components["schemas"]["Every"];
+            /** Format: date */
+            firstDate: string;
+            /** Format: date */
+            lastDate: null | string;
+            isActive: boolean;
+            lines: components["schemas"]["RecurringExpenseLineInput"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+        };
+        RecurringExpenseLineInput: {
+            /** Format: int32 */
+            accountId: number;
+            description: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            projectId?: null | number;
+        };
+        RecurringExpenseMade: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            expenseId: null | number;
+            /** Format: date */
+            paidOn: null | string;
+            /** Format: double */
+            amount: number;
+            isVoid: boolean;
+        };
+        RecurringExpenseSummary: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            vendorName: string;
+            accountName: string;
+            every: components["schemas"]["Every"];
+            /** Format: date */
+            next: null | string;
+            /** Format: double */
+            total: number;
+            isActive: boolean;
+            waitForBank: boolean;
+            isLate: boolean;
+            problem: string;
+            /** Format: double */
+            newAmount: null | number;
+        };
         RecurringInfo: {
             summary: components["schemas"]["RecurringSummary"];
             /** Format: int32 */
@@ -10154,11 +10499,11 @@ export interface components {
             balance: number;
         };
         /** @enum {unknown} */
-        SuggestionKind: "None" | "Match" | "Payment" | "Category";
+        SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {

@@ -356,6 +356,25 @@ Reading happens on your computer, and nothing is sent anywhere.  It isn't always
 
 **Charges without a receipt** lists what you still need, for purchases of $75 or more.  You can change that amount.  Choose **Doesn't need one** for charges such as bank fees.  Ask your accountant which receipts to keep.  Once you've attached your first receipt, the month-end checklist shows these too.
 
+### Recurring expenses
+
+Set up rent, software, insurance, and other costs that repeat once.  Open **Recurring expenses**, then **New recurring expense**.  If you've already entered one, open it and choose **Repeat this** instead.
+
+Then choose what happens on each date:
+
+| Choice | Best for | What it does |
+|---|---|---|
+| **Wait for the real charge** | A bank or card you import | Adds nothing by itself.  When the charge shows up in **Bank activity**, it's recognized, and you choose **Add** |
+| **Record it for me** | An account you don't import | Adds the expense on its date, even if your PC was off |
+
+Good to know:
+
+- Each date counts once.  If you enter the expense yourself, it's tied to its date and isn't added again.
+- If a charge is more than a week late, Home says so.  Import your latest activity, or **Skip this date**.
+- If the price changes, your books get the real amount.  Home then asks whether to expect the new price from now on.
+- A charge under another name is still recognized if the amount is exact.
+- This doesn't pay anyone.  It only keeps your books up to date.
+
 ### Billing a cost to a customer
 
 When you buy something for a customer, tick **Bill to a customer** on that line of the expense, or while sorting it on the Bank activity page.  Choose who to bill, and add a markup if you charge one.

@@ -25,6 +25,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Projects billed hourly, by fixed fee, or by monthly retainer, with a timer and a weekly timesheet
 - Invoices made from unbilled time and costs, with nothing billed twice
 - Recurring invoices, made on schedule for you to check and send
+- Recurring expenses that recognize each charge, and tell you when one is missing or its price changes
 - Customer statements by PDF or email, for one customer or many at once
 - Late-payment reminders, written for you, with a warning when the payment may already be in
 - Customer payments, partial payments, credit, refunds, and bank deposits

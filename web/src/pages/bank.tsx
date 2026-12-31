@@ -9,7 +9,7 @@ import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
 import { Pill } from '../components/status'
 import { Button, EmptyState, ErrorNote, Loading, SuccessNote } from '../components/ui'
-import { formatDate, formatDateTime, formatMoney } from '../format'
+import { formatDate, formatDateTime, formatMoney, toCents } from '../format'
 import { pageHelp } from '../help/pages'
 import { accountsQuery } from '../queries'
 
@@ -70,10 +70,11 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
   const [note, setNote] = useState<React.ReactNode>(null)
   const closed = useClosedPeriod()
   const refresh = () => client.invalidateQueries()
-  const ready = (lines.data ?? []).filter((l) => (l.suggestion === 'Match' || l.suggestion === 'Category') && !l.warning)
+  const ready = (lines.data ?? []).filter((l) => (l.suggestion === 'Match' || l.suggestion === 'Category' || (l.expected && toCents(l.expected.expected) === toCents(-l.amount))) && !l.warning)
   const accept = useMutation({
     mutationFn: (lineIds: number[]) => unwrap(api.POST('/api/bank/accounts/{id}/accept', { params: { path: { id: account.id } }, body: { lineIds } })), onSettled: refresh,
   })
+  const expected = useMutation({ mutationFn: (l: BankLine) => { setNote(null); return closed.run((overrideReason) => unwrap(api.POST('/api/bank/lines/{id}/expected', { params: { path: { id: l.id } }, body: { overrideReason } })), () => { accept.reset(); void refresh() }) } })
   const undo = useMutation({
     mutationFn: (l: BankLine) => { setNote(null); return closed.run((overrideReason) => unwrap(api.POST('/api/bank/lines/{id}/undo', { params: { path: { id: l.id } }, body: { overrideReason } })), () => { void refresh(); if (l.addedByRule) setNote(<>That line is back under To review, and will wait for you.  The rule for "{l.addedByRule}" is still on.  <Link className="font-semibold underline" to="/bank/rules">Change it</Link></>) }) },
   })
@@ -82,7 +83,7 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
   const nameOf = (id: number | null) => accounts.data?.find((a) => a.id === id)?.name ?? ''
   return (
     <div className="space-y-3">
-      <ErrorNote error={accept.error ?? undo.error} />
+      <ErrorNote error={accept.error ?? expected.error ?? undo.error} />
       {note && <SuccessNote>{note}</SuccessNote>}
       {accept.data && accept.data.done > 0 && <SuccessNote>{accept.data.done === 1 ? 'One line is' : `${accept.data.done} lines are`} done.</SuccessNote>}
       {accept.data && accept.data.problems.length > 0 && <ErrorNote error={accept.data.problems.join('  ')} />}
@@ -106,7 +107,8 @@ function Lines({ account, status }: { account: BankAccount; status: LineStatus }
                 <span className="flex w-full justify-end gap-1 sm:w-52">
                   {status !== 'ToReview' ? <Button variant="ghost" disabled={undo.isPending} onClick={() => { if (!l.wasAdded || l.addedByRule || window.confirm(`This will void the ${typeText[l.transactionType!].toLowerCase()} made from this line, and put the line back to review.`)) undo.mutate(l) }}>Undo</Button> : <>
                     {(l.suggestion === 'Match' || l.suggestion === 'Category') && open !== l.id && <Button variant="primary" disabled={accept.isPending} onClick={() => { setNote(null); accept.mutate([l.id]) }}>{l.suggestion === 'Match' ? 'Match' : 'Add'}</Button>}
-                    <Button variant={l.suggestion === 'None' || l.suggestion === 'Payment' ? 'secondary' : 'ghost'} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? undefined : l.id)}>{open === l.id ? 'Close' : l.suggestion === 'None' ? 'Choose' : l.suggestion === 'Payment' ? 'Record payment' : 'Other'}</Button>
+                    {l.expected?.canRecord && open !== l.id && <Button variant="primary" disabled={expected.isPending} onClick={() => expected.mutate(l)}>Add</Button>}
+                    <Button variant={l.suggestion === 'None' || l.suggestion === 'Payment' || l.expected?.canRecord === false ? 'secondary' : 'ghost'} aria-expanded={open === l.id} onClick={() => setOpen(open === l.id ? undefined : l.id)}>{open === l.id ? 'Close' : l.suggestion === 'None' ? 'Choose' : l.suggestion === 'Payment' ? 'Record payment' : l.expected?.canRecord === false ? 'Split it' : 'Other'}</Button>
                   </>}
                 </span>
               </div>
@@ -129,6 +131,7 @@ function explain(l: BankLine, nameOf: (id: number | null) => string) {
   if (l.status === 'Matched') return `${l.wasAdded ? 'Added as' : 'Matched to'} ${typeText[l.transactionType!].toLowerCase()}`
   if (l.suggestion === 'Match') return `Already in your books: ${describe(l.matches[0])}`
   if (l.suggestion === 'Payment') return `Same amount as invoice ${l.invoices[0].number}, ${l.invoices[0].customerName}`
+  if (l.expected) return `${l.expected.name}, due ${formatDate(l.expected.date)}${toCents(l.expected.expected) === toCents(-l.amount) ? '' : `.  It's usually ${formatMoney(l.expected.expected)}`}${l.expected.canRecord ? '' : ', so choose how to split it'}`
   if (l.suggestion === 'Category') return `Suggested by a rule: ${nameOf(l.categoryId)}${l.waiting ? `.  Not added automatically: ${l.waiting}` : l.isAutomatic && !l.warning ? '.  Your rule couldn\'t add this.  Choose Add to see why.' : ''}`
   return 'Not in your books yet'
 }

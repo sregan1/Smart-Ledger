@@ -47,6 +47,7 @@ public static class BankApi
         });
         bank.MapPost("/lines/{id:int}/match", async (int id, MatchRequest input, BankService service, ClaimsPrincipal user) => { await service.MatchAsync(id, input.TransactionId, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/add", async (int id, AddCategoryRequest input, BankService service, ClaimsPrincipal user) => new SortResult(await service.AddAsync(id, input, Name(user))));
+        bank.MapPost("/lines/{id:int}/expected", async (int id, UndoRequest input, BankService service, ClaimsPrincipal user) => { await service.AddExpectedAsync(id, Name(user), input.OverrideReason); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/payment", async (int id, AddPaymentRequest input, BankService service, ClaimsPrincipal user) => { await service.AddPaymentAsync(id, input, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/transfer", async (int id, AddTransferRequest input, BankService service, ClaimsPrincipal user) => { await service.AddTransferAsync(id, input, Name(user)); return TypedResults.NoContent(); });
         bank.MapPost("/lines/{id:int}/exclude", async (int id, BankService service, ClaimsPrincipal user) => { await service.ExcludeAsync(id, Name(user)); return TypedResults.NoContent(); });

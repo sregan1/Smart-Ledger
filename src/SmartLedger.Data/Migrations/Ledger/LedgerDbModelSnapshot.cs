@@ -1304,6 +1304,124 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Reconciliations");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Every")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("FirstDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("LastDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Memo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VendorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("WaitForBank")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("VendorId");
+
+                    b.ToTable("RecurringExpenses");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpenseLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecurringExpenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("RecurringExpenseId");
+
+                    b.ToTable("RecurringExpenseLine");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpenseRun", b =>
+                {
+                    b.Property<int>("RecurringExpenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("AmountSeen")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ExpenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RecurringExpenseId", "Date");
+
+                    b.HasIndex("ExpenseId")
+                        .IsUnique();
+
+                    b.ToTable("RecurringExpenseRuns");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.RecurringInvoice", b =>
                 {
                     b.Property<int>("Id")
@@ -2276,6 +2394,66 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpense", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Vendor");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpenseLine", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.RecurringExpense", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("RecurringExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpenseRun", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Expense", "Expense")
+                        .WithMany()
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.RecurringExpense", "Recurring")
+                        .WithMany("Runs")
+                        .HasForeignKey("RecurringExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Expense");
+
+                    b.Navigation("Recurring");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.RecurringInvoice", b =>
                 {
                     b.HasOne("SmartLedger.Data.Customer", "Customer")
@@ -2537,6 +2715,13 @@ namespace SmartLedger.Data.Migrations.Ledger
             modelBuilder.Entity("SmartLedger.Data.Reconciliation", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.RecurringExpense", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Runs");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.RecurringInvoice", b =>

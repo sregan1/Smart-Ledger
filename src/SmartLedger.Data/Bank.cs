@@ -76,16 +76,17 @@ public record BankImportRequest(string FileName, string Text, CsvColumns? Column
 public record BankPreviewLine(int Row, DateOnly Date, string Description, decimal Amount, bool IsNew, string Note);
 public record BankImportResult(bool IsCsv, IReadOnlyList<string> Headers, CsvColumns? Columns, IReadOnlyList<BankPreviewLine> Lines, IReadOnlyList<BankFileProblem> Problems, int Adding, int Skipping, string AccountEnding, bool Applied, int Sorted = 0);
 
-public enum SuggestionKind { None, Match, Payment, Category }
+public enum SuggestionKind { None, Match, Payment, Category, Recurring }
 public record BankCandidate(int TransactionId, TransactionType Type, DateOnly Date, string Number, string Description, decimal Amount);
 public record InvoiceCandidate(int InvoiceId, string Number, int CustomerId, string CustomerName, decimal Balance);
 /// <param name="AddedByRule">The words of the automatic rule that added it, if one did.</param>
 /// <param name="Waiting">Why an automatic rule left it alone.  Empty when no automatic rule applies, or nothing stands in its way.</param>
 public record BankLineInfo(int Id, DateOnly Date, string Description, string CheckNumber, decimal Amount, BankLineStatus Status, int? TransactionId, TransactionType? TransactionType, bool WasAdded,
-    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "");
+    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "", ExpectedCharge? Expected = null);
 
 public record MatchRequest(int TransactionId);
-public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null, bool Automatic = false);
+/// <param name="IsExpected">It's the recurring expense that was suggested, with changes.</param>
+public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null, bool Automatic = false, bool IsExpected = false);
 public record AddPaymentRequest(int CustomerId, IReadOnlyList<PaymentShare> Applied, string? OverrideReason = null, PaymentMethod? Method = null, string? Reference = null);
 public record AddTransferRequest(int OtherAccountId, string Memo, string? OverrideReason = null);
 
@@ -177,6 +178,10 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var isBank = (await AccountAsync(accountId)).Type == AccountType.Bank;
         // Looked up only when a rule could act by itself.
         var doubts = rules.Any(r => r.IsAutomatic) ? await DoubtsAsync(accountId, isBank) : null;
+        var expected = await RecurringExpenseService.ExpectedAsync(db, accountId, lines.Max(l => l.Date));
+        // What a schedule already recorded, in case the bank's amount turns out different.
+        var openIds = open.Select(o => o.Id).ToList();
+        var recorded = await db.RecurringExpenseRuns.AsNoTracking().Include(r => r.Recurring).ThenInclude(r => r.Vendor).Where(r => r.ExpenseId != null && openIds.Contains(r.ExpenseId.Value)).ToListAsync();
         // Each entry in the books is suggested as the best answer only once, so two equal lines don't both claim it.
         var claimed = new HashSet<int>();
         var result = new List<BankLineInfo>();
@@ -185,13 +190,20 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             var matches = open.Where(o => o.Cents == l.Cents && Near(o, l)).OrderBy(o => claimed.Contains(o.Id)).ThenByDescending(o => l.CheckNumber != "" && o.Number == l.CheckNumber).ThenBy(o => Math.Abs(o.Date.DayNumber - l.Date.DayNumber)).ThenBy(o => o.Id).Take(5).ToList();
             var bills = l.Cents > 0 && isBank ? invoices.Where(i => i.Owed == l.Cents && i.Date <= l.Date).Take(5).ToList() : [];
             var rule = RuleFor(rules, l);
-            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : rule is not null ? SuggestionKind.Category : SuggestionKind.None;
+            var charge = l.Cents >= 0 ? default : expected.Select(x => (x.Recurring, x.Due, Fit: ExpectedCharges.Fit(x.Recurring.Cents, -l.Cents, x.Due, l.Date, x.Recurring.Every, RecurringExpenseService.IsNamed(x.Recurring, l.Description)))).Where(x => x.Fit > 0).OrderByDescending(x => x.Fit).ThenBy(x => x.Due).ThenBy(x => x.Recurring.Id).FirstOrDefault();
+            // A rule you made automatic goes first.  What it adds is tied to the schedule all the same.
+            var isExpected = charge.Recurring is not null && rule is not { IsAutomatic: true };
+            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : isExpected ? SuggestionKind.Recurring : rule is not null ? SuggestionKind.Category : SuggestionKind.None;
             var warning = handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : "";
+            if (warning == "" && kind != SuggestionKind.Match && l.Cents < 0 && recorded.Select(r => (r.Recurring, Entry: open.Single(o => o.Id == r.ExpenseId))).FirstOrDefault(r => r.Entry.Cents != l.Cents && ExpectedCharges.Fit(-r.Entry.Cents, -l.Cents, r.Entry.Date, l.Date, r.Recurring.Every, RecurringExpenseService.IsNamed(r.Recurring, l.Description)) > 0) is { Recurring: not null } was)
+                warning = $"{was.Recurring.Name} was already recorded on {was.Entry.Date:MMM d} as {Money.Format(-was.Entry.Cents)}.  If this is the same charge, change that expense to {Money.Format(-l.Cents)} first.  Then this line will match it, and it won't be counted twice.";
+            var isDue = kind == SuggestionKind.Recurring;
+            if (isDue) expected.Remove((charge.Recurring!, charge.Due)); // one line for each date
             var automatic = rule is { IsAutomatic: true };
             result.Add(new(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, null, null, false, kind,
                 [.. matches.Select(m => new BankCandidate(m.Id, m.Type, m.Date, m.Number, m.Description, Money.FromCents(m.Cents)))],
-                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], rule?.VendorId, rule?.AccountId, warning,
-                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0) : ""));
+                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], isDue ? charge.Recurring!.VendorId : rule?.VendorId, isDue ? charge.Recurring!.Lines[0].AccountId : rule?.AccountId, warning,
+                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0) : "", Expected: isDue ? RecurringExpenseService.Describe(charge.Recurring!, charge.Due, -l.Cents) : null));
         }
         result.Reverse();
         return result;
@@ -280,11 +292,12 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     /// <returns>How many other lines were added too, when it makes an automatic rule.</returns>
     public async Task<int> AddAsync(int lineId, AddCategoryRequest input, string user)
     {
-        await AddAsync(lineId, input, user, false);
+        var due = input.IsExpected ? await ExpectedAsync(lineId) : null;
+        await AddAsync(lineId, input, user, false, due is null ? null : (due.RecurringId, due.Date));
         return input.Automatic && !string.IsNullOrWhiteSpace(input.RememberText) ? await SortAsync(user) : 0;
     }
 
-    private Task AddAsync(int lineId, AddCategoryRequest input, string user, bool automatic) => ledger.InTransactionAsync(async () =>
+    private Task AddAsync(int lineId, AddCategoryRequest input, string user, bool automatic, (int Id, DateOnly Date)? schedule = null) => ledger.InTransactionAsync(async () =>
     {
         var line = await ReviewableAsync(lineId);
         var total = input.Lines.Sum(l => Money.ToCents(l.Amount));
@@ -296,7 +309,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         // Interest and the like is income, not a refund of something you bought.
         if (line.Cents > 0 && (await AccountAsync(line.AccountId)).Type == AccountType.Bank && classes.Any(c => c != AccountClass.Expense))
             id = await payments.CreateDepositAsync(new(line.Date, line.AccountId, memo, [], [.. input.Lines.Select(l => new DepositLineInput(l.AccountId, l.Description, l.Amount))], 0, input.OverrideReason), user);
-        else id = await spending.CreateAsync(new ExpenseInput(line.Date, input.VendorId, line.AccountId, line.Cents > 0, line.CheckNumber, memo, input.Lines, 0, input.OverrideReason), user);
+        else id = await spending.CreateAsync(new ExpenseInput(line.Date, input.VendorId, line.AccountId, line.Cents > 0, line.CheckNumber, memo, input.Lines, 0, input.OverrideReason), user, schedule);
 
         if (!string.IsNullOrWhiteSpace(input.RememberText))
         {
@@ -306,6 +319,20 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         if (automatic) line.AddedByRule = (await RuleForAsync(line))?.Text ?? "";
         return await FinishAsync(line, id, true, user);
     });
+
+    private async Task<ExpectedCharge> ExpectedAsync(int lineId)
+    {
+        var account = await db.BankLines.Where(l => l.Id == lineId).Select(l => (int?)l.AccountId).SingleOrDefaultAsync() ?? throw new RecordNotFoundException("bank line");
+        return (await LinesAsync(account, BankLineStatus.ToReview, int.MaxValue)).SingleOrDefault(l => l.Id == lineId)?.Expected ?? throw new LedgerException("That recurring expense isn't waiting for this charge any more.  Reload the page and try again.");
+    }
+
+    /// <summary>Records the line as the recurring expense it was suggested to be.</summary>
+    public async Task AddExpectedAsync(int lineId, string user, string? overrideReason = null)
+    {
+        var charge = await ExpectedAsync(lineId);
+        if (!charge.CanRecord) throw new LedgerException($"{charge.Name} is split across categories, and its amount changed.  Choose how to split the new amount.");
+        await AddAsync(lineId, new(charge.VendorId, charge.Memo, [.. charge.Lines.Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId))], OverrideReason: overrideReason), user, false, (charge.RecurringId, charge.Date));
+    }
 
     public Task AddPaymentAsync(int lineId, AddPaymentRequest input, string user) => ledger.InTransactionAsync(async () =>
     {
@@ -362,6 +389,8 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             {
                 // Payments aren't accepted in bulk: which customer paid is worth a look.
                 if (line.Suggestion == SuggestionKind.Match) await MatchAsync(line.Id, line.Matches[0].TransactionId, user);
+                // A changed price is worth a look too.
+                else if (line.Expected is { } charge && charge.Expected == -line.Amount) await AddExpectedAsync(line.Id, user);
                 else if (line.Suggestion == SuggestionKind.Category) await AddAsync(line.Id, Suggested(line), user, false);
                 else continue;
                 done++;

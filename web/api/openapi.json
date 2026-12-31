@@ -4208,6 +4208,39 @@
         }
       }
     },
+    "/api/bank/lines/{id}/expected": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/bank/lines/{id}/payment": {
       "post": {
         "tags": [
@@ -5224,6 +5257,224 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UpdateInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring-expenses": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurringExpenseSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringExpenseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringExpenseInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring-expenses/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringExpenseInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringExpenseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringExpenseInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/recurring-expenses/{id}/skip": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringSkip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringExpenseInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurring-expenses/{id}/amount": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmountAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringExpenseInfo"
                 }
               }
             }
@@ -7361,6 +7612,10 @@
           "automatic": {
             "type": "boolean",
             "default": false
+          },
+          "isExpected": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -7424,6 +7679,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AmountAnswer": {
+        "required": [
+          "fromNowOn"
+        ],
+        "type": "object",
+        "properties": {
+          "fromNowOn": {
+            "type": "boolean"
           }
         }
       },
@@ -7998,6 +8264,16 @@
           "waiting": {
             "type": "string",
             "default": ""
+          },
+          "expected": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExpectedCharge"
+              }
+            ]
           }
         }
       },
@@ -9571,6 +9847,55 @@
           "Quarter",
           "Year"
         ]
+      },
+      "ExpectedCharge": {
+        "required": [
+          "recurringId",
+          "name",
+          "date",
+          "expected",
+          "vendorId",
+          "memo",
+          "lines",
+          "canRecord"
+        ],
+        "type": "object",
+        "properties": {
+          "recurringId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "expected": {
+            "type": "number",
+            "format": "double"
+          },
+          "vendorId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringExpenseLineInput"
+            }
+          },
+          "canRecord": {
+            "type": "boolean"
+          }
+        }
       },
       "ExpenseInfo": {
         "required": [
@@ -12036,6 +12361,230 @@
           }
         }
       },
+      "RecurringExpenseInfo": {
+        "required": [
+          "summary",
+          "input",
+          "categories",
+          "made"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/RecurringExpenseSummary"
+          },
+          "input": {
+            "$ref": "#/components/schemas/RecurringExpenseInput"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "made": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringExpenseMade"
+            }
+          }
+        }
+      },
+      "RecurringExpenseInput": {
+        "required": [
+          "name",
+          "vendorId",
+          "accountId",
+          "memo",
+          "waitForBank",
+          "every",
+          "firstDate",
+          "lastDate",
+          "isActive",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "waitForBank": {
+            "type": "boolean"
+          },
+          "every": {
+            "$ref": "#/components/schemas/Every"
+          },
+          "firstDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringExpenseLineInput"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "RecurringExpenseLineInput": {
+        "required": [
+          "accountId",
+          "description",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecurringExpenseMade": {
+        "required": [
+          "date",
+          "expenseId",
+          "paidOn",
+          "amount",
+          "isVoid"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "expenseId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "paidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "isVoid": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecurringExpenseSummary": {
+        "required": [
+          "id",
+          "name",
+          "vendorName",
+          "accountName",
+          "every",
+          "next",
+          "total",
+          "isActive",
+          "waitForBank",
+          "isLate",
+          "problem",
+          "newAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "every": {
+            "$ref": "#/components/schemas/Every"
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "waitForBank": {
+            "type": "boolean"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "newAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "RecurringInfo": {
         "required": [
           "summary",
@@ -13843,7 +14392,8 @@
           "None",
           "Match",
           "Payment",
-          "Category"
+          "Category",
+          "Recurring"
         ]
       },
       "SystemRole": {
@@ -13863,6 +14413,9 @@
         "enum": [
           "RecurringStuck",
           "RecurringNew",
+          "ExpenseStuck",
+          "ExpenseLate",
+          "ExpenseChanged",
           "Unbilled",
           "BankLines",
           "Deposits",

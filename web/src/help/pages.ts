@@ -88,6 +88,14 @@ export const pageHelp = {
     'Changes affect only later invoices.  The ones already made stay as they are.',
     'For a retainer, choose its project on the line.  If you worked past the included hours, the next invoice offers to add them.',
   ] },
+  recurringExpenses: { title: 'How recurring expenses work', points: [
+    'Set up a cost that repeats once, such as rent or a subscription.  There are two ways to use it.',
+    '"Wait for the real charge" is for a bank or card you import.  Nothing is added until the charge shows up in Bank activity, where it\'s recognized and sorted for you.  If it doesn\'t show up, Home tells you.',
+    '"Record it for me" is for an account you don\'t import.  The expense is added on its date, even if your PC was off that day.',
+    'Either way, each date counts once.  If you enter the expense yourself, it\'s tied to its date, and nothing is added twice.',
+    'If a price changes, the real amount goes in your books.  Then you\'re asked whether to expect the new price from now on.',
+    'This doesn\'t pay anyone.  It only keeps your books up to date.',
+  ] },
   creditMemos: { title: 'How credit memos work', points: [
     'A credit memo is the opposite of an invoice: it lowers what a customer owes and takes back the income.',
     'After saving it, apply it to one or more of the customer\'s unpaid invoices.  You can use part now and the rest later.',

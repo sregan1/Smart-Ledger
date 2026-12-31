@@ -172,6 +172,7 @@ function Form({ expense, accounts, vendors, recent, projects, customers, receipt
 
 export function ExpenseView({ id }: { id: number }) {
   const expense = useQuery(expenseQuery(id))
+  const navigate = useNavigate()
   const [voiding, setVoiding] = useState(false)
   if (expense.isPending) return <Loading />
   if (expense.isError) return <><ErrorNote error={expense.error} /><Link to="/expenses" className="underline">Back to the list</Link></>
@@ -181,7 +182,7 @@ export function ExpenseView({ id }: { id: number }) {
       <Link to="/expenses" className="text-sm underline underline-offset-2">All expenses</Link>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{e.isRefund ? 'Refund' : 'Expense'}{e.vendorName && ` ${e.isRefund ? 'from' : 'to'} ${e.vendorName}`}</h1>
-        {!e.isVoid && <div className="ml-auto flex gap-2"><Button onClick={() => setVoiding(true)}>Void</Button><Link to="/expenses/$id/edit" params={{ id: String(id) }}><Button>Edit</Button></Link></div>}
+        {!e.isVoid && <div className="ml-auto flex flex-wrap gap-2">{!e.isRefund && <a href={`/recurring-expenses/new?expense=${id}`} onClick={(event) => { event.preventDefault(); void navigate({ href: `/recurring-expenses/new?expense=${id}` }) }}><Button>Repeat this</Button></a>}<Button onClick={() => setVoiding(true)}>Void</Button><Link to="/expenses/$id/edit" params={{ id: String(id) }}><Button>Edit</Button></Link></div>}
       </header>
       {e.isVoid && <p className="card text-sm">This expense is void.  It stays on file but no longer counts.</p>}
       <section className={`card space-y-3 text-sm ${e.isVoid ? 'opacity-60' : ''}`}>

@@ -8,4 +8,5 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Starting balances say which way each account's amount goes, and ask about any that look backward.
 - Keep a checked copy of your backups on another drive or in OneDrive, locked with a password if you like.
 - Drop in receipts, and Smart Ledger suggests the charge each one belongs to.
+- Set up rent, software, and other repeating costs once.  Smart Ledger recognizes each charge, and tells you if one is missing or its price changes.
 - See which version you have at the top of the menu, and find out when a newer one is ready.

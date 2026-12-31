@@ -91,7 +91,10 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
     public async Task<List<EffectLine>> PreviewAsync(ExpenseInput input) => await ledger.PreviewAsync(await PrepareAsync(input));
     public async Task<List<EffectLine>> PreviewAsync(TransferInput input) => await ledger.PreviewAsync(await PrepareAsync(input));
 
-    public Task<int> CreateAsync(ExpenseInput input, string user) => ledger.InTransactionAsync(async () =>
+    public Task<int> CreateAsync(ExpenseInput input, string user) => CreateAsync(input, user, null);
+
+    /// <param name="schedule">The recurring expense and due date it's for, when that's already known.</param>
+    internal Task<int> CreateAsync(ExpenseInput input, string user, (int Id, DateOnly Date)? schedule) => ledger.InTransactionAsync(async () =>
     {
         var entry = await ledger.PostAsync(await PrepareAsync(input), user, input.OverrideReason, new(null, Describe(input)));
         var expense = new Expense { Id = entry.Id };
@@ -99,6 +102,12 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         db.Expenses.Add(expense);
         await db.SaveChangesAsync();
         await BillableCosts.SyncAsync(db, entry.Id, input);
+        if (schedule is var (recurring, due))
+        {
+            db.RecurringExpenseRuns.Add(new() { RecurringExpenseId = recurring, Date = due, ExpenseId = entry.Id });
+            await db.SaveChangesAsync();
+        }
+        else await RecurringExpenseService.LinkAsync(db, expense, input.Date);
         return entry.Id;
     });
 
@@ -120,6 +129,8 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
         var costs = await db.BillableCosts.Include(c => c.Invoice).ThenInclude(i => i!.Transaction).Where(c => c.ExpenseId == id).ToListAsync();
         if (costs.FirstOrDefault(c => c.InvoiceId is not null) is { } billed) throw new LedgerException($"Part of this expense is on invoice {billed.Invoice!.Transaction.Number}.  Take it off the invoice first.");
         db.BillableCosts.RemoveRange(costs);
+        // Its schedule goes back to waiting for the real charge.
+        db.RecurringExpenseRuns.RemoveRange(await db.RecurringExpenseRuns.Where(r => r.ExpenseId == id && r.Recurring.WaitForBank).ToListAsync());
         return (await ledger.VoidAsync(id, version, TransactionType.Expense, user, overrideReason)).Id;
     });
 

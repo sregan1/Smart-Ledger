@@ -118,8 +118,10 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
   const total = toCents(Math.abs(line.amount))
   const moneyIn = line.amount > 0
   const [vendorId, setVendorId] = useState(line.vendorId ?? 0)
-  const [memo, setMemo] = useState('')
-  const [lines, setLines] = useState([{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2), projectId: 0, bill: null as BillChoice | null }])
+  const expected = line.expected
+  const [isExpected, setIsExpected] = useState(expected !== null)
+  const [memo, setMemo] = useState(expected?.memo ?? '')
+  const [lines, setLines] = useState(expected ? expected.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: null as BillChoice | null })) : [{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2), projectId: 0, bill: null as BillChoice | null }])
   const [others, setOthers] = useState<Others>('none')
   const [adding, setAdding] = useState(false)
   const added = useRef(0)
@@ -133,7 +135,7 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
     if (Number.isNaN(left) || lines.some((l) => !l.amount.trim())) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")
     if (left !== 0) throw new Error(`The lines must add up to ${formatMoney(total / 100)}.`)
     const result = await unwrap(api.POST('/api/bank/lines/{id}/add', { params: { path: { id: line.id } }, body: {
-      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount), projectId: l.projectId || null, bill: billInput(l.bill) })), rememberText: others !== 'none' && lines.length === 1 ? text : null, automatic: others === 'automatic', overrideReason,
+      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount), projectId: l.projectId || null, bill: billInput(l.bill) })), rememberText: others !== 'none' && lines.length === 1 ? text : null, automatic: others === 'automatic', isExpected, overrideReason,
     } }))
     added.current = result.others
   }, () => onDone(added.current))
@@ -147,6 +149,7 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
       {isIncome && line.invoices.length > 0 && <Warning>This is the same amount as unpaid invoice {line.invoices[0].number} from {line.invoices[0].customerName}.  If it's their payment, choose "A customer paid me" instead, or the income would be counted twice.</Warning>}
       {isIncome && line.invoices.length === 0 && !account.isCard && <p className="text-slate-600 dark:text-slate-400">If a customer sent this for an invoice, choose "A customer paid me" instead.  Use this for things like bank interest.</p>}
+      {expected && <label className="flex items-center gap-2"><input type="checkbox" checked={isExpected} onChange={(e) => setIsExpected(e.target.checked)} /> This is {expected.name}, due {formatDate(expected.date)}</label>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={moneyIn ? 'From (optional)' : 'Paid to (optional)'}>{(id) => (
           <div className="flex gap-2">
