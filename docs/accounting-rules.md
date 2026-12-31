@@ -15,3 +15,5 @@
 13. **Customer payments** debit the bank or Undeposited Funds and credit Accounts Receivable.  Each part applied to an invoice counts on the later of the payment date and the invoice date.
 14. **Money not applied to an invoice** stays as a credit in Accounts Receivable, on both bases, until it's applied.  It isn't income before then.
 15. **Undeposited Funds** changes only through payments and deposits, so it always matches the checks on hand.  A deposited payment's amount, date, and account are locked while it's in the deposit.
+16. **Expenses** credit the bank account or card and debit the categories.  Card purchases count on the purchase date, on both bases.
+17. **Transfers** only touch balance sheet accounts, so they never change profit.  Paying a credit card is a transfer.

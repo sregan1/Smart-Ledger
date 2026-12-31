@@ -9,6 +9,7 @@ import { Backups } from './pages/backups'
 import { Customers } from './pages/customers'
 import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
+import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { SaleEditor } from './pages/sales-editor'
 import { SalesList } from './pages/sales-list'
@@ -18,7 +19,9 @@ import { Glossary, History } from './pages/reference'
 import { Home } from './pages/home'
 import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
+import { Transfers } from './pages/transfers'
 import { TrialBalance } from './pages/trial-balance'
+import { Vendors } from './pages/vendors'
 import { sessionQuery } from './queries'
 
 const root = createRootRoute({ component: Shell, notFoundComponent: () => <p>That page doesn't exist.  Choose one from the menu.</p> })
@@ -56,6 +59,12 @@ const router = createRouter({
     page('/deposits/new', () => <DepositEditor />),
     byId('/deposits/$id', (id) => <DepositView id={id} />),
     byId('/deposits/$id/edit', (id) => <DepositEditor id={id} />),
+    page('/expenses', Expenses),
+    page('/expenses/new', () => <ExpenseEditor />),
+    byId('/expenses/$id', (id) => <ExpenseView id={id} />),
+    byId('/expenses/$id/edit', (id) => <ExpenseEditor id={id} />),
+    formPage('/transfers', Transfers),
+    formPage('/vendors', Vendors),
     page('/accounts', Accounts),
     formPage('/customers', Customers),
     formPage('/services', Services),

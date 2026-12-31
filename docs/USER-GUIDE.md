@@ -1,6 +1,6 @@
 # Smart Ledger User Guide
 
-This version covers your invoices, payments, deposits, credit memos, customers, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+This version covers your invoices, payments, deposits, credit memos, expenses, transfers, customers, vendors, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
 ## First run
 
@@ -76,6 +76,28 @@ Use a credit memo to lower what a customer owes after billing.  Create it from *
 
 *Example:* you billed 10 hours but worked 8.  Create a credit memo for 2 hours at the same rate, then apply it to the invoice.
 
+## Expenses
+
+1. Choose **New**, then **Expense**.
+2. Choose who you paid and which bank account or card you used.
+3. Choose a category and amount.  To cover several categories, **Split into another category**.
+4. **Save expense**, then add a photo or PDF of the receipt if you have one.
+
+For money that came back, such as a returned purchase, tick **This is a refund**.  Smart Ledger warns you if it looks like the same purchase was entered twice.
+
+**Vendors** are the people you pay.  Give each a usual category to save time.  You can import them from QuickBooks: Vendor Center, then **Excel**, then **Export Vendor List**.
+
+## Transfers
+
+Use a transfer to move money between your own accounts.  These are never expenses:
+
+| To record | From | To |
+|---|---|---|
+| Paying your credit card | Checking | Credit Card |
+| Moving money to savings | Checking | Savings |
+| Taking money out as an owner | Checking | Shareholder Distributions |
+| Putting your own money in | Additional Paid-In Capital | Checking |
+
 ## Accounts
 
 **Chart of accounts** lists the buckets your money is tracked in.  Add or rename accounts as you like.  Accounts are never deleted; turn off **Active** to hide one.
@@ -89,7 +111,7 @@ Use a credit memo to lower what a customer owes after billing.  Create it from *
 
 To fix a mistake, choose **Edit**.  To cancel an entry, choose **Void**: it stops counting but stays on file.
 
-*Example:* you put $5,000 of your own money into the business.  Debit **Checking** 5,000 and credit **Additional Paid-In Capital** 5,000.
+*Example:* your accountant tells you to record $1,200 of depreciation.  Debit **Depreciation** 1,200 and credit **Accumulated Depreciation** 1,200.
 
 ## Closing date
 

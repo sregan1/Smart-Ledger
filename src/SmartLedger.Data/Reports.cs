@@ -156,6 +156,12 @@ public class ReportService(LedgerDb db)
         }).ToListAsync()).Count(d => d.Banked != d.Cents || -d.FromFunds != deposited.GetValueOrDefault(d.Id));
         add("Payments and deposits match the ledger", badPayments + badDeposits + strayPayments == 0, "Every payment and deposit agrees with its entry.",
             $"{badPayments} payments and {badDeposits} deposits don't agree, and {strayPayments} are missing details.");
+        var expenses = await db.Expenses.AsNoTracking().Select(e => new { e.IsRefund, e.Cents, Lines = e.Lines.Sum(l => l.Cents), Paid = e.Transaction.Lines.Where(l => l.AccountId == e.AccountId).Sum(l => l.Cents) }).ToListAsync();
+        var badExpenses = expenses.Count(e => e.Lines != e.Cents || e.Paid != (e.IsRefund ? e.Cents : -e.Cents));
+        var badTransfers = await db.Transfers.CountAsync(t => t.Transaction.Lines.Where(l => l.AccountId == t.ToAccountId).Sum(l => l.Cents) != t.Cents || t.Transaction.Lines.Where(l => l.AccountId == t.FromAccountId).Sum(l => l.Cents) != -t.Cents);
+        var straySpending = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Expense && !db.Expenses.Any(e => e.Id == t.Id)) || (t.Type == TransactionType.Transfer && !db.Transfers.Any(e => e.Id == t.Id)));
+        add("Expenses and transfers match the ledger", badExpenses + badTransfers + straySpending == 0, "Every expense and transfer agrees with its entry.",
+            $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
         var waiting = payments.Where(p => !p.IsVoid && p.Role == SystemRole.UndepositedFunds && p.DepositId is null).Sum(p => p.Cents);
         var funds = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.UndepositedFunds).SumAsync(l => l.Cents);
         add("Undeposited Funds matches the checks you're holding", waiting == funds, $"Both come to {Money.Format(funds)}.", $"The ledger says {Money.Format(funds)}, but payments waiting come to {Money.Format(waiting)}.");

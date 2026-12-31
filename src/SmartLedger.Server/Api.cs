@@ -44,6 +44,7 @@ public static class Api
         api.MapLists();
         api.MapSales();
         api.MapPayments();
+        api.MapSpending();
         api.MapEmail();
     }
 

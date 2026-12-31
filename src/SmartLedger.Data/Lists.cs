@@ -58,6 +58,24 @@ public class ListService(LedgerDb db)
         return service;
     }
 
+    public async Task<Vendor> SaveVendorAsync(int? id, VendorInput input, string user)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var vendor = id is null ? new Vendor() : await db.Vendors.FindAsync(id) ?? throw new RecordNotFoundException("vendor");
+        var name = CleanName(input.Name, "vendor");
+        if (await db.Vendors.AnyAsync(v => v.Id != id && v.Name == name)) throw new LedgerException($"You already have a vendor named {name}.");
+        if (input.AccountId is not null && !await db.Accounts.AnyAsync(a => a.Id == input.AccountId && a.Type != AccountType.Bank && a.Type != AccountType.CreditCard && a.Type != AccountType.AccountsReceivable && a.Role != SystemRole.UndepositedFunds))
+            throw new LedgerException("Choose a spending category for this vendor.");
+        (vendor.Name, vendor.Email, vendor.Phone, vendor.Address, vendor.Notes) = (name, input.Email.Trim(), input.Phone.Trim(), input.Address.Trim(), input.Notes.Trim());
+        (vendor.AccountId, vendor.Is1099, vendor.IsActive) = (input.AccountId, input.Is1099, input.IsActive);
+        if (id is null) db.Vendors.Add(vendor);
+        await db.SaveChangesAsync();
+        Log(user, id, "Vendor", vendor.Id, name, vendor.IsActive);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return vendor;
+    }
+
     public async Task<PaymentTerm> SaveTermAsync(int? id, TermInput input, string user)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();

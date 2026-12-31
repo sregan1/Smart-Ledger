@@ -34,6 +34,10 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<SalesDocument> Sales => Set<SalesDocument>();
     public DbSet<CustomerPayment> Payments => Set<CustomerPayment>();
     public DbSet<Deposit> Deposits => Set<Deposit>();
+    public DbSet<Vendor> Vendors => Set<Vendor>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<Transfer> Transfers => Set<Transfer>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -120,6 +124,29 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasMany(d => d.Other).WithOne().HasForeignKey(o => o.DepositId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<DepositLine>().HasOne(o => o.Account).WithMany().HasForeignKey(o => o.AccountId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Vendor>(e =>
+        {
+            e.Property(v => v.Name).UseCollation("NOCASE");
+            e.HasIndex(v => v.Name).IsUnique();
+            e.HasOne(v => v.Account).WithMany().HasForeignKey(v => v.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<Expense>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne(x => x.Transaction).WithOne().HasForeignKey<Expense>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Vendor).WithMany().HasForeignKey(x => x.VendorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Account).WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.ExpenseId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<ExpenseLine>().HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Transfer>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne(x => x.Transaction).WithOne().HasForeignKey<Transfer>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.From).WithMany().HasForeignKey(x => x.FromAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<Attachment>().HasOne(a => a.Transaction).WithMany().HasForeignKey(a => a.TransactionId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Application>(e =>
         {
             e.HasOne(a => a.Source).WithMany().HasForeignKey(a => a.SourceId).OnDelete(DeleteBehavior.Restrict);

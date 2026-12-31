@@ -20,6 +20,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
 });
 builder.Services.AddWindowsService(o => o.ServiceName = "SmartLedger");
+// It warns every time that replies aren't cached, which is what we want.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Antiforgery", LogLevel.Error);
 
 // Only this computer can connect.  Listening here overrides any other URL setting.
 builder.WebHost.ConfigureKestrel(k =>
@@ -46,6 +48,7 @@ builder.Services.AddScoped<ListService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<SalesService>();
 builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<SpendingService>();
 builder.Services.AddSingleton<EmailSecrets>();
 builder.Services.AddSingleton<PendingSignIns>();
 builder.Services.AddScoped<MicrosoftMail>();

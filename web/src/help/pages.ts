@@ -3,7 +3,7 @@ export interface PageHelp { title: string; points: string[] }
 export const pageHelp = {
   home: { title: 'About this version', points: [
     'Work down the checklist to get your books ready.',
-    'Smart Ledger is being built in stages.  Invoicing and customer payments work now; expenses, bank imports, and financial statements are still to come.',
+    'Smart Ledger is being built in stages.  Invoicing, payments, and expenses work now; bank imports, reconciliation, and financial statements are still to come.',
     'Keep using your current accounting software until those are ready.',
   ] },
   invoices: { title: 'How invoices work', points: [
@@ -28,6 +28,24 @@ export const pageHelp = {
     'ACH and wire payments don\'t need this.  They\'re already in the bank.',
     'If the bank took a fee, add it as a negative amount.',
     'Don\'t type customer money in as something else.  Record the payment first, or it would be counted as income twice.',
+  ] },
+  expenses: { title: 'How expenses work', points: [
+    'An expense lowers your bank balance, or raises what you owe on a credit card, and counts toward a category such as Rent.',
+    'A card purchase counts on the day you buy, not the day you pay the card.  Paying the card is a transfer.',
+    'If one purchase covers several categories, split it.',
+    'Attach the receipt as a PDF or photo.  It\'s stored in your books, so your backups include it.',
+    'Not sure of the category?  Use Uncategorized Expense and ask your accountant later.',
+  ] },
+  transfers: { title: 'How transfers work', points: [
+    'A transfer moves money between your own accounts.  It never changes your profit.',
+    'To pay a credit card: from your bank account, to the card.',
+    'To take money out as an owner: from your bank account, to Shareholder Distributions.  Wages to yourself are different, and go through payroll.',
+    'To put your own money in: from Additional Paid-In Capital, to your bank account.',
+  ] },
+  vendors: { title: 'How vendors work', points: [
+    'A vendor is anyone you pay.  You can record an expense without one, but naming them makes reports more useful.',
+    'The usual category fills in for you, and you can change it on any expense.',
+    'Vendors are never deleted.  Make one inactive to hide it.',
   ] },
   customers: { title: 'How customers work', points: [
     'A customer is anyone you bill.  Their email, address, and payment terms will fill in on invoices.',

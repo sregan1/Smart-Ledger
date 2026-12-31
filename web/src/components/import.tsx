@@ -12,6 +12,7 @@ async function readText(file: File) {
 const howTo = {
   Customers: 'In QuickBooks Desktop, open the Customer Center, choose Excel, then Export Customer List, and save as a CSV file.',
   Services: 'In QuickBooks Desktop, open Lists, then Item List, choose Excel at the bottom, then Export All Items, and save as a CSV file.',
+  Vendors: 'In QuickBooks Desktop, open the Vendor Center, choose Excel, then Export Vendor List, and save as a CSV file.',
 }
 
 export function ImportDialog({ kind, onClose }: { kind: Schemas['ImportKind']; onClose: () => void }) {

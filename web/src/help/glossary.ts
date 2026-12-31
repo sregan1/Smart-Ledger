@@ -21,5 +21,7 @@ export const glossary: Term[] = [
   { term: 'Retained Earnings', plain: 'Profit kept from earlier years', detail: 'Smart Ledger moves it here automatically each new year.  You never need a closing entry.' },
   { term: 'Trial balance', plain: 'A check that the books add up', detail: 'Lists every account balance.  Total debits must equal total credits.' },
   { term: 'Undeposited Funds', plain: "Checks you haven't taken to the bank", detail: 'Lets several checks be grouped so that they match the single deposit your bank shows.' },
+  { term: 'Transfer', plain: 'Moving money between your own accounts', detail: 'Paying off a credit card or moving money to savings.  It is never income or an expense.' },
+  { term: 'Vendor', plain: 'Someone you pay', detail: 'A store, a landlord, a software company, or a contractor.' },
   { term: 'Void', plain: 'Cancel without erasing', detail: "A voided entry no longer counts in any balance, but stays on file so there's a record of what happened." },
 ]

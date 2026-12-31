@@ -5,7 +5,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ImportKind { Customers, Services }
+public enum ImportKind { Customers, Services, Vendors }
 
 public record ImportField(string Key, string Label, bool Required);
 public record ImportRow(int Line, string Name, bool WillImport, string Note);
@@ -48,6 +48,20 @@ public partial class ImportService(LedgerDb db)
         new("active", "Active status", false, "Active Status", "Active", "Status"),
     ];
 
+    private static readonly Column[] VendorColumns =
+    [
+        new("name", "Vendor name", true, "Vendor", "Name", "Vendor Name"),
+        new("email", "Email", false, "Main Email", "Email", "E-mail"),
+        new("phone", "Phone", false, "Main Phone", "Phone"),
+        new("address1", "Address line 1", false, "Bill from 1", "Address", "Street1"),
+        new("address2", "Address line 2", false, "Bill from 2", "Street2"),
+        new("address3", "Address line 3", false, "Bill from 3"),
+        new("address4", "Address line 4", false, "Bill from 4"),
+        new("address5", "Address line 5", false, "Bill from 5"),
+        new("is1099", "Gets a 1099", false, "Eligible for 1099", "1099"),
+        new("active", "Active status", false, "Active Status", "Active", "Status"),
+    ];
+
     private static readonly string[] SellableTypes = ["service", "other charge", "non-inventory part", "noninventory part"];
 
     [GeneratedRegex(@"^Net\s*(\d{1,3})$", RegexOptions.IgnoreCase)]
@@ -58,7 +72,7 @@ public partial class ImportService(LedgerDb db)
         var table = Csv.Parse(csv);
         if (table.Count < 2) throw new LedgerException("That file has no rows to import.  The first row should name the columns.");
         var headers = table[0];
-        var columns = kind == ImportKind.Customers ? CustomerColumns : ServiceColumns;
+        var columns = kind switch { ImportKind.Customers => CustomerColumns, ImportKind.Services => ServiceColumns, _ => VendorColumns };
         var map = mapping is null ? Guess(columns, headers)
             : mapping.Where(m => columns.Any(c => c.Key == m.Key) && m.Value >= 0 && m.Value < headers.Length).ToDictionary();
 
@@ -71,7 +85,7 @@ public partial class ImportService(LedgerDb db)
         }
         else
         {
-            var add = kind == ImportKind.Customers ? await CustomerAdderAsync() : await ServiceAdderAsync();
+            var add = kind switch { ImportKind.Customers => await CustomerAdderAsync(), ImportKind.Services => await ServiceAdderAsync(), _ => await VendorAdderAsync() };
             for (var i = 1; i < table.Count; i++)
             {
                 var cells = table[i];
@@ -146,6 +160,24 @@ public partial class ImportService(LedgerDb db)
                 BillingAddress = address, Term = term, IsActive = !IsInactive(get("active")),
             });
             return (true, string.Join("  ", notes));
+        };
+    }
+
+    private async Task<Adder> VendorAdderAsync()
+    {
+        var names = (await db.Vendors.Select(v => v.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return get =>
+        {
+            var name = get("name");
+            if (name.Length == 0) return (false, "No name.");
+            if (name.Length > 200) return (false, "The name is longer than 200 characters.");
+            if (!names.Add(name)) return (false, "Already in your list, or repeated in the file.");
+            db.Vendors.Add(new Vendor
+            {
+                Name = name, Email = get("email"), Phone = get("phone"), Address = string.Join("\n", Enumerable.Range(1, 5).Select(n => get($"address{n}")).Where(line => line.Length > 0)),
+                Is1099 = get("is1099").ToLowerInvariant() is "yes" or "true" or "y", IsActive = !IsInactive(get("active")),
+            });
+            return (true, "");
         };
     }
 
