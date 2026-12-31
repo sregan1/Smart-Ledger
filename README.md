@@ -2,12 +2,13 @@
 
 Open source accounting for small consulting businesses.  It runs on your own computer, opens in your browser, and explains what it's doing in plain language.
 
-> **Early development.  Don't rely on it for your books yet.**  Payments, expenses, bank import, and financial statements aren't built.
+> **Early development.  Don't rely on it for your books yet.**  Expenses, bank import, and financial statements aren't built.
 
 ## What works today
 
 - Setup with a starting chart of accounts for a services business taxed as an S corporation
 - Invoices and credit memos with your logo, PDFs, optional sales tax, and cash or accrual figures
+- Customer payments, partial payments, credit, and bank deposits
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
 - Journal entries with a plain-language preview, editing, voiding, and a full change history

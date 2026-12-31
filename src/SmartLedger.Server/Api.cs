@@ -43,6 +43,7 @@ public static class Api
         MapBackups(api);
         api.MapLists();
         api.MapSales();
+        api.MapPayments();
         api.MapEmail();
     }
 

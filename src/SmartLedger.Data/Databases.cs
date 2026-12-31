@@ -32,6 +32,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Service> Services => Set<Service>();
     public DbSet<LedgerTransaction> Transactions => Set<LedgerTransaction>();
     public DbSet<SalesDocument> Sales => Set<SalesDocument>();
+    public DbSet<CustomerPayment> Payments => Set<CustomerPayment>();
+    public DbSet<Deposit> Deposits => Set<Deposit>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -100,6 +102,24 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(l => l.Service).WithMany().HasForeignKey(l => l.ServiceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<CustomerPayment>(e =>
+        {
+            e.Property(p => p.Id).ValueGeneratedNever();
+            e.Property(p => p.Method).HasConversion<string>();
+            e.HasOne(p => p.Transaction).WithOne().HasForeignKey<CustomerPayment>(p => p.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Customer).WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Account).WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(p => p.Deposit).WithMany(d => d.Payments).HasForeignKey(p => p.DepositId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_Payments_Positive", "Cents > 0"));
+        });
+        model.Entity<Deposit>(e =>
+        {
+            e.Property(d => d.Id).ValueGeneratedNever();
+            e.HasOne(d => d.Transaction).WithOne().HasForeignKey<Deposit>(d => d.Id).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(d => d.Account).WithMany().HasForeignKey(d => d.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(d => d.Other).WithOne().HasForeignKey(o => o.DepositId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<DepositLine>().HasOne(o => o.Account).WithMany().HasForeignKey(o => o.AccountId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Application>(e =>
         {
             e.HasOne(a => a.Source).WithMany().HasForeignKey(a => a.SourceId).OnDelete(DeleteBehavior.Restrict);

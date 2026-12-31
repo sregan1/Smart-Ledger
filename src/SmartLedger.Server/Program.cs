@@ -45,6 +45,7 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ListService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<SalesService>();
+builder.Services.AddScoped<PaymentService>();
 builder.Services.AddSingleton<EmailSecrets>();
 builder.Services.AddSingleton<PendingSignIns>();
 builder.Services.AddScoped<MicrosoftMail>();

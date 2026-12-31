@@ -252,6 +252,90 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.CustomerPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("DepositId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("DepositId");
+
+                    b.ToTable("Payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Positive", "Cents > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Deposit", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("Deposits");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.DepositLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DepositId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("DepositId");
+
+                    b.ToTable("DepositLine");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.EmailRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -607,6 +691,76 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Term");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.CustomerPayment", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Deposit", "Deposit")
+                        .WithMany("Payments")
+                        .HasForeignKey("DepositId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.CustomerPayment", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Deposit");
+
+                    b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Deposit", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.Deposit", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.DepositLine", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.Deposit", null)
+                        .WithMany("Other")
+                        .HasForeignKey("DepositId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.EmailRecord", b =>
                 {
                     b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
@@ -689,6 +843,13 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("IncomeAccount");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Deposit", b =>
+                {
+                    b.Navigation("Other");
+
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.LedgerTransaction", b =>

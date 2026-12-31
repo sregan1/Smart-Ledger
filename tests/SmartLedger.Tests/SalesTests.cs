@@ -79,14 +79,11 @@ public class SalesTests
     }
     private static Task RunAsync(TestBooks b, Func<SalesService, Task> work) => RunAsync(b, async s => { await work(s); return 0; });
 
-    /// <summary>Stands in for the payment screens, which come later: money in the bank, applied to an invoice.</summary>
     private static async Task PayAsync(TestBooks b, int invoice, string date, decimal amount)
     {
         await using var db = b.Open();
-        var payment = await new LedgerService(db).PostAsync(new(TransactionType.Payment, DateOnly.Parse(date), "", "",
-            [new(b.Id("Checking"), Money.ToCents(amount)), new(b.Id("Accounts Receivable"), -Money.ToCents(amount))]), "tester");
-        db.Applications.Add(new Application { SourceId = payment.Id, InvoiceId = invoice, Date = payment.Date, Cents = Money.ToCents(amount) });
-        await db.SaveChangesAsync();
+        var customer = (await db.Sales.FindAsync(invoice))!.CustomerId;
+        await new PaymentService(db, new LedgerService(db)).CreateAsync(new(customer, DateOnly.Parse(date), amount, PaymentMethod.Ach, "", b.Id("Checking"), "", [new(invoice, amount)]), "tester");
     }
 
     private static async Task AssertSoundAsync(TestBooks b)
@@ -327,7 +324,9 @@ public class SalesTests
     [InlineData("UPDATE Sales SET TotalCents = TotalCents + 1", "Invoices match the ledger")]
     [InlineData("UPDATE Applications SET Cents = 999999", "Payments and credits are applied correctly")]
     [InlineData("UPDATE Applications SET Date = '2020-01-01'", "Payments and credits are applied correctly")]
-    [InlineData("DELETE FROM Applications", "What customers owe matches their invoices")]
+    [InlineData("UPDATE Payments SET Cents = Cents + 1", "What customers owe matches their invoices")]
+    [InlineData("UPDATE Payments SET Cents = Cents + 1", "Payments and deposits match the ledger")]
+    [InlineData("UPDATE Payments SET AccountId = (SELECT Id FROM Accounts WHERE Role = 'UndepositedFunds')", "Undeposited Funds matches the checks you're holding")]
     public async Task Verify_books_notices_invoice_damage(string damage, string check)
     {
         var (b, customer) = await StartAsync();

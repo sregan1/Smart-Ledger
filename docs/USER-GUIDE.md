@@ -1,6 +1,6 @@
 # Smart Ledger User Guide
 
-This version covers your invoices, credit memos, customers, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+This version covers your invoices, payments, deposits, credit memos, customers, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
 ## First run
 
@@ -52,6 +52,23 @@ Smart Ledger can send mail as you but can't read it.
 **Another provider.**  Enter the SMTP server, port, user name, and password your provider gives you.  Gmail and many others need an *app password*.  For Microsoft 365, use the sign-in above: Microsoft is phasing out SMTP passwords.
 
 You can change the standard wording for invoices and credit memos on the same page.  Every email is listed on its invoice, with whether it was sent.  If one says **May not have been sent**, the connection dropped partway: check before sending again.
+
+## Payments
+
+1. Open the invoice and choose **Receive payment**, or choose **New**, then **Payment**.
+2. Enter the amount, date, and how they paid.
+3. Check which invoices it's for.  The oldest are filled in first; change them if you need to.
+4. **Save payment**.
+
+**Checks** go to Undeposited Funds until you take them to the bank.  **ACH and wire** go straight to your bank account.  If a customer pays extra, it's kept as credit.  Use it from any of their unpaid invoices with **Apply credit**.
+
+Refunding a customer isn't built yet.
+
+## Deposits
+
+After taking checks to the bank, choose **New**, then **Deposit**.  Tick the checks, and make sure the total matches your deposit slip.  Your books then show one amount, just like your bank statement.
+
+A payment in a deposit is locked.  To change its amount, edit the deposit and untick it first.
 
 ## Credit memos
 

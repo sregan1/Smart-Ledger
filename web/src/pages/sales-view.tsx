@@ -6,10 +6,15 @@ import { EmailDialog, EmailHistory } from '../components/email'
 import { useClosedPeriod } from '../components/override'
 import { StatusBadge } from '../components/status'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
+import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
+import { describePayment, paymentsQuery } from '../payments'
 import { saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
 
 const quantity = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 })
+/** Something that can be put toward an invoice, or an invoice a credit can be used on. */
+interface Usable { id: number; name: string; date: string; balance: number; isPayment: boolean }
+
 const latest = (...dates: string[]) => dates.reduce((a, b) => (a > b ? a : b))
 
 export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
@@ -28,7 +33,11 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   })
   // The other kind of document this customer has, with something left on it.
   const others = useQuery({ ...salesQuery(invoice ? 'CreditMemo' : 'Invoice', sale.data?.customerId), enabled: !!sale.data })
-  const usable = (others.data ?? []).filter((o) => o.balance > 0)
+  const payments = useQuery({ ...paymentsQuery(sale.data?.customerId), enabled: invoice && !!sale.data })
+  const usable: Usable[] = [
+    ...(others.data ?? []).filter((o) => o.balance > 0).map((o) => ({ id: o.id, name: `${invoice ? 'Credit memo' : 'Invoice'} ${o.number}`, date: o.date, balance: o.balance, isPayment: false })),
+    ...(invoice ? payments.data ?? [] : []).filter((p) => p.unapplied > 0).map((p) => ({ id: p.id, name: `${describePayment(p)} payment`, date: p.date, balance: p.unapplied, isPayment: true })),
+  ]
 
   if (sale.isPending) return <Loading />
   if (sale.isError) return <><ErrorNote error={sale.error} /><Link to={k.list} className="underline">Back to the list</Link></>
@@ -48,6 +57,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
             <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>
           </>}
           <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
+          {invoice && s.balance > 0 && <Link to="/invoices/$id/pay" params={{ id: String(id) }}><Button>Receive payment</Button></Link>}
           {!isVoid && <Button variant="primary" onClick={() => { setSentTo(''); setEmailing(true) }}>Email</Button>}
         </div>
       </header>
@@ -100,10 +110,10 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
             {s.applied.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 py-1">
                 <span>{formatDate(a.date)}</span>
-                {a.otherType === 'Payment' ? <span>Payment {a.otherNumber}</span>
+                {a.otherType === 'Payment' ? <Link className="underline underline-offset-2" to="/payments/$id" params={{ id: String(a.otherId) }}>Payment {a.otherNumber}</Link>
                   : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
                 <span className="ml-auto tabular-nums">{formatMoney(a.amount)}</span>
-                {a.otherType !== 'Payment' && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)} credit`} onClick={() => setRemoving(a)}>Remove</Button>}
+                <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>
               </li>
             ))}
           </ul>
@@ -113,36 +123,18 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       <EmailHistory kind={kind} id={id} />
 
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
-      {voiding && <VoidDialog kind={kind} sale={s} onClose={() => setVoiding(false)} />}
+      {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>
+        {s.applied.length > 0 && <p className="font-medium">{invoice
+          ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
+          : 'The invoices this credit was used on will go back to being owed.'}</p>}
+      </VoidDialog>}
       {applying && <ApplyDialog kind={kind} sale={s} others={usable} onClose={() => setApplying(false)} />}
       {removing && <RemoveDialog applied={removing} onClose={() => setRemoving(null)} />}
     </>
   )
 }
 
-function VoidDialog({ kind, sale, onClose }: { kind: SaleKind; sale: Sale; onClose: () => void }) {
-  const k = saleKinds[kind]
-  const client = useQueryClient()
-  const closed = useClosedPeriod()
-  const run = useMutation({
-    mutationFn: () => closed.run((overrideReason) => saleCalls[kind].void(sale.id, { version: sale.version, overrideReason }), () => { void client.invalidateQueries(); onClose() }),
-  })
-  return (
-    <Dialog title={`Void ${k.name} ${sale.number}?`} onClose={onClose}>
-      <div className="space-y-4 text-sm">
-        <p>It will stop counting in every balance and report.  It stays on file, marked Void, and can't be brought back.  To fix a mistake instead, use Edit.</p>
-        {sale.applied.length > 0 && <p className="font-medium">{kind === 'Invoice'
-          ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
-          : 'The invoices this credit was used on will go back to being owed.'}</p>}
-        <ErrorNote error={run.error} />
-        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it</Button><Button variant="danger" disabled={run.isPending} onClick={() => run.mutate()}>Void {k.name}</Button></div>
-      </div>
-      {closed.dialog}
-    </Dialog>
-  )
-}
-
-function ApplyDialog({ kind, sale, others, onClose }: { kind: SaleKind; sale: Sale; others: Awaited<ReturnType<typeof saleCalls.Invoice.list>>; onClose: () => void }) {
+function ApplyDialog({ kind, sale, others, onClose }: { kind: SaleKind; sale: Sale; others: Usable[]; onClose: () => void }) {
   const invoice = kind === 'Invoice'
   const client = useQueryClient()
   const closed = useClosedPeriod()
@@ -164,16 +156,16 @@ function ApplyDialog({ kind, sale, others, onClose }: { kind: SaleKind; sale: Sa
   return (
     <Dialog title="Apply credit" onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
-        <Field label={invoice ? 'Credit memo' : 'Invoice'}>
+        <Field label={invoice ? 'Use' : 'Invoice'}>
           {(id) => (
             <select id={id} className="input" value={otherId} onChange={(e) => {
               const o = others.find((x) => x.id === Number(e.target.value))!
               setOther(o.id); setAmount(most(o)); setDate(latest(date, sale.date, o.date))
-            }}>{others.map((o) => <option key={o.id} value={o.id}>{o.number}, {formatMoney(o.balance)} {invoice ? 'left' : 'owed'}</option>)}</select>
+            }}>{others.map((o) => <option key={o.id} value={o.id}>{o.name}, {formatMoney(o.balance)} {invoice ? 'left' : 'owed'}</option>)}</select>
           )}
         </Field>
         <Field label="Amount to apply">{(id) => <input id={id} className="input text-right" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
-        <Field label="Date" hint="Usually today.">{(id) => <input id={id} className="input" type="date" required min={earliest} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        {!other.isPayment && <Field label="Date" hint="Usually today.">{(id) => <input id={id} className="input" type="date" required min={earliest} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>}
         <p className="text-sm text-slate-600 dark:text-slate-400">This lowers what {sale.customerName} still has to pay.  No money moves.</p>
         <ErrorNote error={run.error} />
         <div className="flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" disabled={run.isPending}>Apply</Button></div>
@@ -191,11 +183,11 @@ function RemoveDialog({ applied, onClose }: { applied: Sale['applied'][number]; 
       () => { void client.invalidateQueries(); onClose() }),
   })
   return (
-    <Dialog title="Remove this credit?" onClose={onClose}>
+    <Dialog title="Take this off the invoice?" onClose={onClose}>
       <div className="space-y-4 text-sm">
-        <p>{formatMoney(applied.amount)} goes back to being owed on the invoice, and back to being unused on the credit memo.</p>
+        <p>{formatMoney(applied.amount)} goes back to being owed on the invoice.  It's kept as credit the customer can still use.</p>
         <ErrorNote error={run.error} />
-        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it</Button><Button variant="danger" disabled={run.isPending} onClick={() => run.mutate()}>Remove credit</Button></div>
+        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it</Button><Button variant="danger" disabled={run.isPending} onClick={() => run.mutate()}>Take it off</Button></div>
       </div>
       {closed.dialog}
     </Dialog>

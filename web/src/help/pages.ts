@@ -3,7 +3,7 @@ export interface PageHelp { title: string; points: string[] }
 export const pageHelp = {
   home: { title: 'About this version', points: [
     'Work down the checklist to get your books ready.',
-    'Smart Ledger is being built in stages.  Invoices and credit memos work now; payments, expenses, and bank imports are still to come.',
+    'Smart Ledger is being built in stages.  Invoicing and customer payments work now; expenses, bank imports, and financial statements are still to come.',
     'Keep using your current accounting software until those are ready.',
   ] },
   invoices: { title: 'How invoices work', points: [
@@ -16,6 +16,18 @@ export const pageHelp = {
     'A credit memo is the opposite of an invoice: it lowers what a customer owes and takes back the income.',
     'After saving it, apply it to one or more of the customer\'s unpaid invoices.  You can use part now and the rest later.',
     'Choose the same "Counts as" account as the original invoice line, so the right income is reduced.',
+  ] },
+  payments: { title: 'How payments work', points: [
+    'Record a payment when money arrives, and choose the invoices it covers.  That lowers what the customer owes.',
+    'A payment isn\'t new income on the accrual basis, because the invoice already counted.  On the cash basis, this is when the income counts.',
+    'Checks wait in Undeposited Funds until you record the bank deposit.  ACH and wire payments go straight to the bank account.',
+    'If a customer pays too much, the extra is kept as credit for their next invoice.',
+  ] },
+  deposits: { title: 'How deposits work', points: [
+    'Your bank shows several checks deposited together as one amount.  A deposit here groups them the same way, so the two match.',
+    'ACH and wire payments don\'t need this.  They\'re already in the bank.',
+    'If the bank took a fee, add it as a negative amount.',
+    'Don\'t type customer money in as something else.  Record the payment first, or it would be counted as income twice.',
   ] },
   customers: { title: 'How customers work', points: [
     'A customer is anyone you bill.  Their email, address, and payment terms will fill in on invoices.',

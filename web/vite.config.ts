@@ -5,5 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { proxy: { '/api': 'http://localhost:5185' } },
-  build: { outDir: '../src/SmartLedger.Server/wwwroot', emptyOutDir: true },
+  // The page is served from the same computer, so one larger file loads instantly.
+  build: { outDir: '../src/SmartLedger.Server/wwwroot', emptyOutDir: true, chunkSizeWarningLimit: 2000 },
 })

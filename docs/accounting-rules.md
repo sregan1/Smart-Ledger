@@ -12,3 +12,6 @@
 10. **Voiding a paid invoice** releases its payments and credits.  The payment stays on the books as unused credit.
 11. **Sales tax** is worked out once on the taxable total, then rounded to the cent.
 12. **Retained earnings** roll forward automatically at each fiscal year start.
+13. **Customer payments** debit the bank or Undeposited Funds and credit Accounts Receivable.  Each part applied to an invoice counts on the later of the payment date and the invoice date.
+14. **Money not applied to an invoice** stays as a credit in Accounts Receivable, on both bases, until it's applied.  It isn't income before then.
+15. **Undeposited Funds** changes only through payments and deposits, so it always matches the checks on hand.  A deposited payment's amount, date, and account are locked while it's in the deposit.

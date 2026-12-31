@@ -130,33 +130,38 @@ public class SalesService(LedgerDb db, LedgerService ledger)
 
     public Task ApplyCreditAsync(int creditId, int invoiceId, decimal amount, DateOnly date, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
     {
-        var credit = await LoadAsync(TransactionType.CreditMemo, creditId);
+        // Unused money from a payment works just like a credit memo.
+        var payment = await db.Payments.Include(p => p.Transaction).SingleOrDefaultAsync(p => p.Id == creditId);
+        var memo = payment is null ? await LoadAsync(TransactionType.CreditMemo, creditId) : null;
+        var (credit, customerId, total) = (payment?.Transaction ?? memo!.Transaction, payment?.CustomerId ?? memo!.CustomerId, payment?.Cents ?? memo!.TotalCents);
+        var what = payment is null ? $"credit memo {credit.Number}" : $"payment {credit.Number}".Trim();
         var invoice = await LoadAsync(TransactionType.Invoice, invoiceId);
-        if (credit.Transaction.IsVoid || invoice.Transaction.IsVoid) throw new LedgerException("A void document can't be used.");
-        if (credit.CustomerId != invoice.CustomerId) throw new LedgerException("The credit and the invoice belong to different customers.");
-        if (date < credit.Transaction.Date || date < invoice.Transaction.Date) throw new LedgerException("The date can't be before the invoice or the credit memo.");
+        if (credit.IsVoid || invoice.Transaction.IsVoid) throw new LedgerException("A void document can't be used.");
+        if (customerId != invoice.CustomerId) throw new LedgerException("The credit and the invoice belong to different customers.");
+        if (payment is not null) date = PaymentService.CountsOn(credit.Date, invoice.Transaction.Date);
+        if (date < credit.Date || date < invoice.Transaction.Date) throw new LedgerException("The date can't be before the invoice or the credit memo.");
         if (date > DateOnly.FromDateTime(DateTime.Today).AddYears(5)) throw new LedgerException("Check the date.  It's too far in the future.");
         var cents = Money.ToCents(amount);
         if (cents <= 0) throw new LedgerException("Enter an amount greater than zero.");
-        var left = credit.TotalCents - await UsesOf(creditId).SumAsync(a => a.Cents);
-        if (cents > left) throw new LedgerException($"This credit memo has only {Money.Format(left)} left.");
+        var left = total - await UsesOf(creditId).SumAsync(a => a.Cents);
+        if (cents > left) throw new LedgerException($"This {(payment is null ? "credit memo" : "payment")} has only {Money.Format(left)} left.");
         var owed = invoice.TotalCents - await UsesOf(invoiceId).SumAsync(a => a.Cents);
         if (cents > owed) throw new LedgerException($"This invoice has only {Money.Format(owed)} left to pay.");
         var reason = await ledger.CheckPeriodAsync(overrideReason, date);
 
         db.Applications.Add(new Application { SourceId = creditId, InvoiceId = invoiceId, Date = date, Cents = cents });
-        Log(user, "Applied", "CreditMemo", creditId, $"{Money.Format(cents)} of credit memo {credit.Transaction.Number} applied to invoice {invoice.Transaction.Number}", reason);
+        Log(user, "Applied", credit.Type.ToString(), creditId, $"{Money.Format(cents)} of {what} applied to invoice {invoice.Transaction.Number}", reason);
         return await db.SaveChangesAsync();
     });
 
     public Task RemoveCreditAsync(int applicationId, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
     {
         var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i.Transaction)
-            .SingleOrDefaultAsync(a => a.Id == applicationId && a.Source.Type == TransactionType.CreditMemo) ?? throw new RecordNotFoundException("applied credit");
+            .SingleOrDefaultAsync(a => a.Id == applicationId && (a.Source.Type == TransactionType.CreditMemo || a.Source.Type == TransactionType.Payment)) ?? throw new RecordNotFoundException("applied credit");
         var reason = await ledger.CheckPeriodAsync(overrideReason, application.Date);
         db.Applications.Remove(application);
-        Log(user, "Unapplied", "CreditMemo", application.SourceId,
-            $"{Money.Format(application.Cents)} of credit memo {application.Source.Number} removed from invoice {application.Invoice.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
+        Log(user, "Unapplied", application.Source.Type.ToString(), application.SourceId,
+            $"{Money.Format(application.Cents)} of {(application.Source.Type == TransactionType.Payment ? "payment" : "credit memo")} {application.Source.Number} removed from invoice {application.Invoice.Transaction.Number} (applied {application.Date:yyyy-MM-dd})", reason);
         return await db.SaveChangesAsync();
     });
 

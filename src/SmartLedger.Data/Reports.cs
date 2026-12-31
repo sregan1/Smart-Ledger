@@ -142,13 +142,33 @@ public class ReportService(LedgerDb db)
         add("Invoices match the ledger", wrong.Count == 0 && missing == 0, "Every invoice and credit memo agrees with its entry.",
             $"These don't agree: {string.Join(", ", wrong)}{(missing > 0 ? $" ({missing} missing)" : "")}.");
 
+        var payments = await db.Payments.AsNoTracking().Select(p => new
+        {
+            p.Id, p.Transaction.Date, p.Transaction.IsVoid, p.Cents, p.DepositId, DepositVoid = p.Deposit != null && p.Deposit.Transaction.IsVoid, p.Account.Role,
+            Receivable = p.Transaction.Lines.Where(l => l.Account.Type == AccountType.AccountsReceivable).Sum(l => l.Cents), Received = p.Transaction.Lines.Where(l => l.AccountId == p.AccountId).Sum(l => l.Cents),
+        }).ToListAsync();
+        var strayPayments = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Payment && !db.Payments.Any(p => p.Id == t.Id)) || (t.Type == TransactionType.Deposit && !db.Deposits.Any(p => p.Id == t.Id)));
+        var badPayments = payments.Count(p => p.Receivable != -p.Cents || p.Received != p.Cents || (p.DepositId is not null && (p.IsVoid || p.DepositVoid || p.Role != SystemRole.UndepositedFunds)));
+        var deposited = payments.Where(p => p.DepositId is not null).GroupBy(p => p.DepositId!.Value).ToDictionary(g => g.Key, g => g.Sum(p => p.Cents));
+        var badDeposits = (await db.Deposits.AsNoTracking().Where(d => !d.Transaction.IsVoid).Select(d => new
+        {
+            d.Id, d.Cents, Banked = d.Transaction.Lines.Where(l => l.AccountId == d.AccountId).Sum(l => l.Cents), FromFunds = d.Transaction.Lines.Where(l => l.Account.Role == SystemRole.UndepositedFunds).Sum(l => l.Cents),
+        }).ToListAsync()).Count(d => d.Banked != d.Cents || -d.FromFunds != deposited.GetValueOrDefault(d.Id));
+        add("Payments and deposits match the ledger", badPayments + badDeposits + strayPayments == 0, "Every payment and deposit agrees with its entry.",
+            $"{badPayments} payments and {badDeposits} deposits don't agree, and {strayPayments} are missing details.");
+        var waiting = payments.Where(p => !p.IsVoid && p.Role == SystemRole.UndepositedFunds && p.DepositId is null).Sum(p => p.Cents);
+        var funds = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.UndepositedFunds).SumAsync(l => l.Cents);
+        add("Undeposited Funds matches the checks you're holding", waiting == funds, $"Both come to {Money.Format(funds)}.", $"The ledger says {Money.Format(funds)}, but payments waiting come to {Money.Format(waiting)}.");
+
         var used = applications.SelectMany(a => new[] { (Id: a.InvoiceId, a.Cents), (Id: a.SourceId, a.Cents) }).GroupBy(u => u.Id).ToDictionary(g => g.Key, g => g.Sum(u => u.Cents));
         var byId = documents.ToDictionary(d => d.Id);
         var misused = documents.Where(d => used.GetValueOrDefault(d.Id) > (d.IsVoid ? 0 : d.TotalCents)).Select(d => d.Number)
-            .Concat(applications.Where(a => a.SourceVoid || a.Date < a.SourceDate || a.Date < byId[a.InvoiceId].Date).Select(a => byId[a.InvoiceId].Number)).Distinct().ToList();
+            .Concat(applications.Where(a => a.SourceVoid || a.Date < a.SourceDate || a.Date < byId[a.InvoiceId].Date).Select(a => byId[a.InvoiceId].Number))
+            .Concat(payments.Where(p => used.GetValueOrDefault(p.Id) > (p.IsVoid ? 0 : p.Cents)).Select(p => $"payment {p.Id}")).Distinct().ToList();
         add("Payments and credits are applied correctly", misused.Count == 0, "Nothing is paid twice or overpaid.", $"Check these: {string.Join(", ", misused)}.");
 
-        var owed = documents.Where(d => !d.IsVoid).Sum(d => (d.Type == TransactionType.Invoice ? 1 : -1) * (d.TotalCents - used.GetValueOrDefault(d.Id)));
+        var owed = documents.Where(d => !d.IsVoid).Sum(d => (d.Type == TransactionType.Invoice ? 1 : -1) * (d.TotalCents - used.GetValueOrDefault(d.Id)))
+            - payments.Where(p => !p.IsVoid).Sum(p => p.Cents - used.GetValueOrDefault(p.Id));
         var ledger = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Type == AccountType.AccountsReceivable).SumAsync(l => l.Cents);
         add("What customers owe matches their invoices", owed == ledger, $"Both come to {Money.Format(ledger)}.",
             $"The ledger says {Money.Format(ledger)}, but open invoices come to {Money.Format(owed)}.");
