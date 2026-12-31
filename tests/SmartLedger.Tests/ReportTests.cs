@@ -107,6 +107,35 @@ public class ReportTests
     }
 
     [Fact]
+    public async Task Home_counts_an_invoice_as_late_the_day_after_it_is_due_and_leaves_out_void_ones()
+    {
+        await using var s = await ExampleAsync();
+        var mistake = await s.InvoiceAsync("2027-01-05", 75m, s.Globex);
+        await s.SellAsync(x => x.VoidAsync(TransactionType.Invoice, mistake, 1, "t", null));
+        await using var db = s.Books.Open();
+        var reports = new ReportService(db);
+        var due = await reports.OverviewAsync(new(2027, 1, 20));
+        Assert.Equal((500m, 0m, 1, 0), (due.Owed, due.Overdue, due.UnpaidCount, due.OverdueCount));
+        var after = await reports.OverviewAsync(new(2027, 1, 21));
+        Assert.Equal((500m, 500m, 1, 1), (after.Owed, after.Overdue, after.UnpaidCount, after.OverdueCount));
+    }
+
+    [Fact]
+    public async Task A_months_checklist_shows_how_things_stood_when_it_ended()
+    {
+        await using var s = await ExampleAsync();
+        var check = await s.PayAsync(s.Money("2027-01-25", 40m, "Undeposited Funds"));
+        await s.DepositAsync(s.ToBank("2027-02-03", check));
+        await s.Books.PostAsync(s.Books.Entry("2027-01-02", ("Checking", 10m), ("Opening Balance Equity", -10m)));
+        await using var db = s.Books.Open();
+        var reports = new ReportService(db);
+        async Task<BookTask> TaskAsync(int year, int month, TaskKind kind) => (await reports.MonthEndAsync(year, month)).Tasks.Single(t => t.Kind == kind);
+        Assert.Equal((1, 40m), ((await TaskAsync(2027, 1, TaskKind.Deposits)).Count, (await TaskAsync(2027, 1, TaskKind.Deposits)).Amount)); // still in the drawer on January 31
+        Assert.Equal(0, (await TaskAsync(2027, 2, TaskKind.Deposits)).Count);
+        Assert.Equal((0, 1), ((await TaskAsync(2026, 12, TaskKind.StartingBalances)).Count, (await TaskAsync(2027, 1, TaskKind.StartingBalances)).Count));
+    }
+
+    [Fact]
     public async Task Aging_sorts_by_lateness_and_looks_back_in_time()
     {
         await using var s = await ExampleAsync();
