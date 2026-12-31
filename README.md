@@ -2,7 +2,11 @@
 
 Open source accounting for small consulting businesses.  It runs on your own computer, opens in your browser, and explains what it's doing in plain language.
 
-> **Early development.  Don't rely on it for your books yet.**
+### [Download Smart Ledger for Windows](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe)
+
+Open the file and approve the Windows prompt.  It installs, starts, and opens in your browser.  To update later, do the same again.
+
+> **Early development.**  Keep your current accounting software running beside it until you've compared the two.
 
 ## What works today
 
@@ -26,9 +30,9 @@ Open source accounting for small consulting businesses.  It runs on your own com
 
 See the [user guide](docs/USER-GUIDE.md) and the [accounting rules](docs/accounting-rules.md).
 
-## Install it on Windows
+## Build the installer
 
-There's no public release yet.  To build the installer yourself, install [Inno Setup 7](https://jrsoftware.org/isdl.php) and run `installer\build.ps1`.  It adds a Windows service that only this computer can reach.  See the [user guide](docs/USER-GUIDE.md#installing-and-updating) for updating, removing, and resetting a password.
+Most people only need the download above.  To build it yourself, install [Inno Setup 7](https://jrsoftware.org/isdl.php) and run `installer\build.ps1`.  It adds a Windows service that only this computer can reach.  See the [user guide](docs/USER-GUIDE.md#installing-and-updating) for updating, removing, and resetting a password.
 
 ## Run it from source
 

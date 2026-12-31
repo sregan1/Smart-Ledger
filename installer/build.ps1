@@ -53,4 +53,4 @@ Set-Content "$publish\THIRD-PARTY-NOTICES.txt" $notices.ToString()
 Copy-Item "$root\LICENSE" "$publish\LICENSE.txt"
 
 & $Compiler /Qp "/DVersion=$version" "$PSScriptRoot\SmartLedger.iss"
-Get-Item "$PSScriptRoot\Output\SmartLedger-$version-Setup.exe"
+Get-Item "$PSScriptRoot\Output\SmartLedger-Setup.exe"

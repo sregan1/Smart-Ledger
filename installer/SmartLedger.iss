@@ -14,30 +14,27 @@ AppVersion={#Version}
 VersionInfoVersion={#Version}
 AppPublisher=Smart Ledger
 DefaultDirName={autopf}\Smart Ledger
+; No questions: approve the Windows prompt, and it installs and opens.
+DisableWelcomePage=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
+DisableReadyPage=yes
+DisableFinishedPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-LicenseFile=..\LICENSE
 SetupIconFile=SmartLedger.ico
 UninstallDisplayIcon={app}\SmartLedger.ico
 WizardStyle=modern dynamic
 OutputDir=Output
-OutputBaseFilename=SmartLedger-{#Version}-Setup
+; Always the same name, so one download link keeps working.
+OutputBaseFilename=SmartLedger-Setup
 ; The service is stopped below, so nothing should be in use.
 CloseApplications=no
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
-
-[Messages]
-en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nIt runs quietly in the background, and you use it in your web browser.  Your books stay on this computer.%n%nIf Smart Ledger is already installed, this updates it.  Your books are backed up before anything in them changes.
-en.FinishedLabel=Smart Ledger is ready.  Open it any time from the Start menu.
-
-[Tasks]
-Name: "desktop"; Description: "Add a shortcut to the desktop"
 
 [InstallDelete]
 ; Files from an earlier version that the new one may not have.
@@ -49,23 +46,14 @@ Source: "SmartLedger.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Smart Ledger"; Filename: "{#Url}"; IconFilename: "{app}\SmartLedger.ico"
-Name: "{autodesktop}\Smart Ledger"; Filename: "{#Url}"; IconFilename: "{app}\SmartLedger.ico"; Tasks: desktop
 
 [Registry]
 ; Lets the service write to the Windows event log, where to look when it won't start.
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\SmartLedger.Server"; ValueType: expandsz; ValueName: "EventMessageFile"; ValueData: "{app}\System.Diagnostics.EventLog.Messages.dll"; Flags: uninsdeletekey
 
-[Run]
-Filename: "{#Url}"; Description: "Open Smart Ledger"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: IsRunning
-
 [Code]
 var
   Stopped, Finished, Running: Boolean;
-
-function IsRunning: Boolean;
-begin
-  Result := Running;
-end;
 
 function Run(const Tool, Params: String): Integer;
 begin
@@ -158,6 +146,8 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -169,6 +159,8 @@ begin
       SuppressibleMsgBox(GetExceptionMessage, mbError, MB_OK, IDOK);
     end;
     Finished := True;
+    // Opened as the person who started setup, not as the administrator who approved it.
+    if Running and not WizardSilent then ShellExecAsOriginalUser('open', '{#Url}', '', '', SW_SHOWNORMAL, ewNoWait, Code);
     if not Running then
       SuppressibleMsgBox('Smart Ledger was installed but didn''t start.  Restart your computer and open it from the Start menu.' + #13#10#13#10 +
         'If it still doesn''t open, look in Event Viewer under Windows Logs, Application, for "SmartLedger.Server".', mbError, MB_OK, IDOK);

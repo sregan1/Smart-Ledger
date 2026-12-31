@@ -4,11 +4,13 @@ This version covers your invoices, payments, deposits, credit memos, expenses, t
 
 ## Installing and updating
 
-1. Run **SmartLedger-x.y.z-Setup.exe**.  Windows asks for an administrator's approval, because Smart Ledger runs in the background as a service.
-2. The installer isn't signed yet, so Windows may say it's from an unknown publisher.  Only continue if you downloaded it from this project's Releases page.  Then choose **More info**, and **Run anyway**.
-3. Open **Smart Ledger** from the Start menu.  It opens in your browser at http://localhost:5185, and only from this computer.
+1. [Download the installer](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe) and open it.
+2. The installer isn't signed yet, so Windows may warn you about it.  Only continue if you downloaded it from this project's Releases page.  Then choose **More info**, and **Run anyway**.
+3. Approve the Windows prompt.  An administrator has to, because Smart Ledger runs in the background as a service.
 
-**To update**, run the newer installer.  Your books are backed up first if the new version changes how they're stored.
+That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it from the Start menu, or go to http://localhost:5185.  It works only from this computer.
+
+**To update**, download and open the newer installer.  Your books are backed up first if the new version changes how they're stored.
 
 **To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
 
