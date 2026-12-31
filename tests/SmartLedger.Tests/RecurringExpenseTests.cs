@@ -59,6 +59,18 @@ public class RecurringExpenseTests
         Assert.Equal(fit, ExpectedCharges.Fit(expected, actual, new(2027, 3, 1), new DateOnly(2027, 3, 1).AddDays(days), every, named));
 
     [Fact]
+    public async Task The_same_amount_paid_to_someone_else_is_not_it()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        var (landlord, other) = (await VendorAsync(b, "Lakeside"), await VendorAsync(b, "Someone Else"));
+        var id = await SaveAsync(b, Rent(b, true, vendor: landlord));
+        await SpendAsync(b, "2027-01-01", 1500, other);
+        Assert.Equal("2027-01-01", await NextAsync(b, id));
+        await SpendAsync(b, "2027-01-02", 1500, landlord);
+        Assert.Equal("2027-02-01", await NextAsync(b, id));
+    }
+
+    [Fact]
     public async Task Recorded_for_you_once_for_each_date()
     {
         await using var b = await TestBooks.CreateAsync();

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using SmartLedger.Core;
 using SmartLedger.Data;
 
@@ -57,6 +58,8 @@ public class EquipmentTests
         Assert.Equal(10000, WriteOffs.Suggest(360000, new(2027, 6, 30), 3, new(2027, 6, 30)));
         Assert.Equal(0, WriteOffs.Suggest(360000, new(2027, 7, 1), 3, new(2027, 6, 30)));
         // Its years are over, so whatever's left goes.
+        // Half of 66.67 is 33.335, which rounds up.
+        Assert.Equal(3334, WriteOffs.Suggest(6667, new(2026, 1, 1), 3, new(2027, 12, 31)));
         Assert.Equal(777, WriteOffs.Suggest(777, new(2010, 1, 1), 5, new(2027, 12, 31)));
         Assert.Equal(0, WriteOffs.Suggest(-5, new(2027, 1, 1), 5, new(2027, 12, 31)));
     }
@@ -166,6 +169,7 @@ public class EquipmentTests
         await using var b = await TestBooks.CreateAsync();
         var id = await AddAsync(b, "2027-01-04", 3000);
         await RecordAsync(b, 2027);
+        await using (var look = b.Open()) Assert.True((await look.Transactions.SingleAsync(t => t.Type == TransactionType.WriteOff)).IsAdjusting);
         await SellAsync(b, id, "2028-04-10", received);
         var balances = await b.BalancesAsync("2028-12-31");
         Assert.Equal((-3000 + received, -gain), (balances["Checking"], balances.GetValueOrDefault("Gain or Loss on Equipment")));

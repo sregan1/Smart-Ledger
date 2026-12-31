@@ -73,14 +73,14 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Chart of accounts and journal entries | Yes | Entry templates, with a plain-language preview |
 | Cash and accrual reports | Yes | Switch on any financial report |
 | Profit & Loss, Balance Sheet, and cash flow | Yes | Comparisons and drill-down |
-| Aging, by customer, by vendor, trial balance, and general ledger | Yes | |
+| Unpaid invoices and bills by age, by customer, by vendor, trial balance, and general ledger | Yes | |
 | Budgets, and budget vs. actual | Yes | One budget a year |
 | Closing date and audit trail | Yes | |
 | Tax line mapping | Yes | Form 1120-S only |
 | Saved (memorized) reports | Yes | Dates that move along, your choice of columns, and sets that download together |
 | PDF and Excel export | Yes | |
 | Accountant's copy | Partly | One file with the year's reports.  The accountant can't send changes back |
-| Report customization | Partly | Dates, basis, and comparisons.  You can't choose columns or save a report |
+| Report customization | Partly | Dates, basis, comparisons, and columns.  Few filters, and no reports of your own design |
 
 ### Setup and safety
 
@@ -106,6 +106,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
+| Billing a cost on a bill to a customer | Later | Works for expenses today, but not for bills |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Classes or tags | Later | Split income and costs by line of business |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |
@@ -125,7 +126,7 @@ Any of these can move up if there's a good reason.
 
 | Feature | Why not | Do this instead |
 |---|---|---|
-| Payroll calculation and filing | Tax rules change constantly in every state, and a mistake brings penalties | Use a payroll service, and import each pay run |
+| Payroll calculation and filing | Tax rules change constantly in every state, and a mistake brings penalties | Use a payroll service, and record each payday from its summary |
 | Filing taxes, 1099s, or sales tax | Needs government approval and yearly upkeep | Export the totals to a filing service or accountant |
 | Processing card payments ourselves | Security rules, fraud, and licensing | Link to a payment company |
 | Inventory, assemblies, barcodes, and warehouses | Not for a services business, and it touches every part of the books | A product built for stock |
