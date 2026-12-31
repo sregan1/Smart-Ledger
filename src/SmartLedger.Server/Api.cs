@@ -43,6 +43,7 @@ public static class Api
         MapBackups(api);
         api.MapLists();
         api.MapSales();
+        api.MapEmail();
     }
 
     private static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";

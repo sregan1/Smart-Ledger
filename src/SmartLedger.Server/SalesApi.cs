@@ -79,13 +79,20 @@ public static class SalesApi
             await LoadAsync(db, type, await sales.VoidAsync(type, id, input.Version, Name(user), input.OverrideReason)));
         group.MapGet("/{id:int}/pdf", async (int id, LedgerDb db) =>
         {
-            var sale = await Documents(db, type).SingleOrDefaultAsync(s => s.Id == id) ?? throw new RecordNotFoundException("document");
-            var applied = await db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).SumAsync(a => a.Cents);
-            var pdf = SalesPdf.Create(await db.Company.AsNoTracking().SingleAsync(), sale, applied);
-            var file = string.Concat($"{(type == TransactionType.Invoice ? "Invoice" : "Credit memo")} {sale.Transaction.Number}".Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_'));
-            return Results.File(pdf, "application/pdf", file + ".pdf");
+            var sale = await DocumentAsync(db, type, id);
+            return Results.File(await PdfAsync(db, sale), "application/pdf", FileName(sale));
         });
+        EmailApi.MapDocumentEmail(group, type);
     }
+
+    internal static async Task<SalesDocument> DocumentAsync(LedgerDb db, TransactionType type, int id) =>
+        await Documents(db, type).SingleOrDefaultAsync(s => s.Id == id) ?? throw new RecordNotFoundException(type == TransactionType.Invoice ? "invoice" : "credit memo");
+
+    internal static async Task<byte[]> PdfAsync(LedgerDb db, SalesDocument sale) => SalesPdf.Create(await db.Company.AsNoTracking().SingleAsync(), sale,
+        await db.Applications.Where(a => a.InvoiceId == sale.Id || a.SourceId == sale.Id).SumAsync(a => a.Cents));
+
+    internal static string FileName(SalesDocument sale) => string.Concat($"{(sale.Transaction.Type == TransactionType.Invoice ? "Invoice" : "Credit memo")} {sale.Transaction.Number}"
+        .Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_')) + ".pdf";
 
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
@@ -107,7 +114,7 @@ public static class SalesApi
 
     private static async Task<SaleInfo> LoadAsync(LedgerDb db, TransactionType type, int id)
     {
-        var s = await Documents(db, type).SingleOrDefaultAsync(s => s.Id == id) ?? throw new RecordNotFoundException(type == TransactionType.Invoice ? "invoice" : "credit memo");
+        var s = await DocumentAsync(db, type, id);
         var applied = await db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).OrderBy(a => a.Date).ThenBy(a => a.Id)
             .Select(a => a.InvoiceId == id
                 ? new { a.Id, a.Source.Type, OtherId = a.SourceId, a.Source.Number, a.Date, a.Cents }

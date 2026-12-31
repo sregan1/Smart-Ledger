@@ -27,13 +27,31 @@ Payment terms are managed in **Settings**.
 2. Pick the customer.  Their address, terms, and due date fill in.
 3. Add a line for each thing you're billing.  Choosing a service fills in its rate.  For a discount, use a quantity of -1.
 4. Choose **What will this do?** to see the effect, then **Save invoice**.
-5. **Download PDF**, send it to your customer, and choose **Mark as sent**.
+5. Choose **Email**, check the message, and **Send**.  Or choose **Download PDF**, send it yourself, and choose **Mark as sent**.
 
 An invoice counts as soon as it's saved.  On cash-basis reports, its income waits until you're paid.
 
 Set your usual message and sales tax rate in **Settings**.
 
 To fix an invoice, choose **Edit**.  To cancel it, choose **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
+
+## Email
+
+Set this up once under **Settings**, then **Set up email**.  Afterwards, use **Send test**.
+
+**Microsoft 365.**  An administrator registers Smart Ledger with Microsoft once:
+
+1. At [entra.microsoft.com](https://entra.microsoft.com), choose **App registrations**, then **New registration**.  Name it Smart Ledger, for accounts in your organization only.
+2. For **Redirect URI**, choose **Public client/native (mobile & desktop)** and enter the address shown on the Email page, exactly.
+3. Copy the **Application (client) ID** and **Directory (tenant) ID** into Smart Ledger.
+4. Under **API permissions**, add the Microsoft Graph delegated permission **Mail.Send**.
+5. In Smart Ledger, choose **Sign in with Microsoft**.
+
+Smart Ledger can send mail as you but can't read it.
+
+**Another provider.**  Enter the SMTP server, port, user name, and password your provider gives you.  Gmail and many others need an *app password*.  For Microsoft 365, use the sign-in above: Microsoft is phasing out SMTP passwords.
+
+You can change the standard wording for invoices and credit memos on the same page.  Every email is listed on its invoice, with whether it was sent.  If one says **May not have been sent**, the connection dropped partway: check before sending again.
 
 ## Credit memos
 

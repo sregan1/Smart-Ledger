@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { api, unwrap } from '../api/client'
+import { EmailDialog, EmailHistory } from '../components/email'
 import { useClosedPeriod } from '../components/override'
 import { StatusBadge } from '../components/status'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
@@ -18,6 +19,8 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const sale = useQuery(saleQuery(kind, id))
   const [voiding, setVoiding] = useState(false)
   const [applying, setApplying] = useState(false)
+  const [emailing, setEmailing] = useState(false)
+  const [sentTo, setSentTo] = useState('')
   const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
   const sent = useMutation({
     mutationFn: (value: boolean) => unwrap(api.PUT('/api/invoices/{id}/sent', { params: { path: { id } }, body: { sent: value } })),
@@ -44,10 +47,12 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
             <Button onClick={() => setVoiding(true)}>Void</Button>
             <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>
           </>}
-          <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">Download PDF</a>
+          <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">Download PDF</a>
+          {!isVoid && <Button variant="primary" onClick={() => { setSentTo(''); setEmailing(true) }}>Email</Button>}
         </div>
       </header>
       <ErrorNote error={sent.error} />
+      {sentTo && <SuccessNote>Emailed to {sentTo}.</SuccessNote>}
       {isVoid && <p className="card text-sm">This {k.name} is void.  It stays on file but no longer counts.</p>}
       {!isVoid && s.balance > 0 && usable.length > 0 && (
         <SuccessNote>
@@ -105,6 +110,9 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
         </section>
       )}
 
+      <EmailHistory kind={kind} id={id} />
+
+      {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
       {voiding && <VoidDialog kind={kind} sale={s} onClose={() => setVoiding(false)} />}
       {applying && <ApplyDialog kind={kind} sale={s} others={usable} onClose={() => setApplying(false)} />}
       {removing && <RemoveDialog applied={removing} onClose={() => setRemoving(null)} />}

@@ -8,6 +8,7 @@ Open source accounting for small consulting businesses.  It runs on your own com
 
 - Setup with a starting chart of accounts for a services business taxed as an S corporation
 - Invoices and credit memos with your logo, PDFs, optional sales tax, and cash or accrual figures
+- Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
 - Journal entries with a plain-language preview, editing, voiding, and a full change history
 - A closing date that locks finished periods

@@ -45,6 +45,11 @@ builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ListService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<SalesService>();
+builder.Services.AddSingleton<EmailSecrets>();
+builder.Services.AddSingleton<PendingSignIns>();
+builder.Services.AddScoped<MicrosoftMail>();
+builder.Services.AddScoped<EmailSender>();
+builder.Services.AddHttpClient(MicrosoftMail.ClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
 
 var keys = builder.Services.AddDataProtection().SetApplicationName("SmartLedger");
 if (!describingApi)

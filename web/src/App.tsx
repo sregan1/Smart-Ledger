@@ -6,6 +6,7 @@ import { Accounts } from './pages/accounts'
 import { SignIn, Setup } from './pages/auth'
 import { Backups } from './pages/backups'
 import { Customers } from './pages/customers'
+import { EmailConnected, EmailSettings } from './pages/email-settings'
 import { SaleEditor } from './pages/sales-editor'
 import { SalesList } from './pages/sales-list'
 import { SaleView } from './pages/sales-view'
@@ -53,6 +54,8 @@ const router = createRouter({
     page('/history', History),
     page('/glossary', Glossary),
     page('/settings', Settings),
+    page('/settings/email', EmailSettings),
+    page('/email-connected', EmailConnected),
   ]),
 })
 

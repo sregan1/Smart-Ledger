@@ -7,7 +7,21 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace SmartLedger.Data;
 
 /// <summary>Sign-in accounts.  Kept apart from the books so that backups never contain passwords.</summary>
-public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<IdentityUser>(options);
+public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<IdentityUser>(options)
+{
+    public DbSet<EmailSettings> Email => Set<EmailSettings>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        base.OnModelCreating(model);
+        model.Entity<EmailSettings>(e =>
+        {
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.Property(s => s.Method).HasConversion<string>();
+            e.ToTable(t => t.HasCheckConstraint("CK_Email_Single", "Id = 1"));
+        });
+    }
+}
 
 /// <summary>One company's books.</summary>
 public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
@@ -21,6 +35,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<EmailRecord> Emails => Set<EmailRecord>();
     public DbSet<CompanySettings> Company => Set<CompanySettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
@@ -95,6 +111,16 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_Lines_NotZero", "Cents <> 0"));
+        });
+        model.Entity<EmailTemplate>(e =>
+        {
+            e.HasKey(t => t.Type);
+            e.Property(t => t.Type).HasConversion<string>();
+        });
+        model.Entity<EmailRecord>(e =>
+        {
+            e.Property(r => r.Status).HasConversion<string>();
+            e.HasOne(r => r.Transaction).WithMany().HasForeignKey(r => r.TransactionId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<AuditEntry>().HasIndex(a => new { a.EntityType, a.EntityId });
         model.Entity<CompanySettings>(e =>

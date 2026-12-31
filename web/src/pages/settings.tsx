@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
-import { companyQuery, sessionQuery, termsQuery } from '../queries'
+import { companyQuery, emailQuery, sessionQuery, termsQuery } from '../queries'
 
 export function Settings() {
   const company = useQuery(companyQuery)
@@ -18,6 +19,7 @@ export function Settings() {
       {company.data ? <>
         <CompanyForm company={company.data} />
         <Invoicing company={company.data} />
+        <EmailCard />
         <Logo hasLogo={company.data.hasLogo} />
         <ClosingDate closingDate={company.data.closingDate} />
       </> : <Loading />}
@@ -93,6 +95,20 @@ function Invoicing({ company }: { company: Schemas['CompanyInfo'] }) {
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save invoice settings</Button>
     </form>
+  )
+}
+
+function EmailCard() {
+  const email = useQuery(emailQuery)
+  return (
+    <section className="card flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="font-semibold">Email</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{email.data?.ready ? `Sending from ${email.data.fromAddress}.` : 'Not set up yet.  Set it up to email invoices from here.'}</p>
+        <ErrorNote error={email.error} />
+      </div>
+      <Link to="/settings/email"><Button>{email.data?.ready ? 'Change email' : 'Set up email'}</Button></Link>
+    </section>
   )
 }
 

@@ -38,6 +38,11 @@ export const salesQuery = (kind: SaleKind, customerId?: number) =>
   queryOptions({ queryKey: ['sales', kind, customerId ?? 'all'], queryFn: () => saleCalls[kind].list(customerId) })
 export const saleQuery = (kind: SaleKind, n: number) => queryOptions({ queryKey: ['sale', kind, n], queryFn: () => saleCalls[kind].get(n) })
 
+export const emailsQuery = (kind: SaleKind, n: number) => queryOptions({
+  queryKey: ['emails', kind, n],
+  queryFn: () => unwrap(kind === 'Invoice' ? api.GET('/api/invoices/{id}/emails', id(n)) : api.GET('/api/credit-memos/{id}/emails', id(n))),
+})
+
 export const statusText: Record<Schemas['SalesStatus'], string> = {
   NotSent: 'Not sent', Sent: 'Sent', PartlyPaid: 'Partly paid', Paid: 'Paid', Overdue: 'Overdue', Void: 'Void', Unused: 'Unused', PartlyUsed: 'Partly used', Used: 'Used',
 }

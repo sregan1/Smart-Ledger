@@ -8,7 +8,7 @@ export const pageHelp = {
   ] },
   invoices: { title: 'How invoices work', points: [
     'An invoice counts as soon as you save it: what the customer owes you goes up, and so does your income.  On cash-basis reports, the income waits until you\'re paid.',
-    '"Not sent" only reminds you to send it.  Download the PDF, email it, then choose "Mark as sent".',
+    '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent".',
     'Editing changes the original; the earlier version is kept in History.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
   ] },
@@ -56,6 +56,12 @@ export const pageHelp = {
     'Company details and your logo will appear on invoices.',
     'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',
     'Set the closing date after finishing a period, so it can\'t be changed by accident.',
+  ] },
+  email: { title: 'How email works', points: [
+    'Invoices go out from your own email address, so replies come to you.',
+    'You always see the message and can change it before it\'s sent.  The PDF is attached for you.',
+    'Every email is listed on its invoice.  "Sent" means your mail provider accepted it; a wrong address may still bounce back to your inbox.',
+    'Restoring a backup on another computer means setting up email again there, because passwords aren\'t kept in backups.',
   ] },
   history: { title: 'About history', points: [
     'Every change to your books is recorded here and can\'t be edited or removed.',
