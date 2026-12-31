@@ -59,6 +59,7 @@ public static class Api
         api.MapUpdates();
         api.MapRecurringExpenses();
         api.MapPayroll();
+        api.MapSavedReports();
         api.MapRefunds();
         api.MapProjects();
         api.MapTime();

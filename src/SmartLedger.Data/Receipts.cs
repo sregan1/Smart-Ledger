@@ -122,7 +122,7 @@ public partial class ReportService
         var spending = new SpendingService(db, new LedgerService(db));
         var missing = await new ReceiptService(db, spending, new LedgerService(db)).MissingAsync(from, to);
         var rows = missing.OrderBy(m => m.Date).ThenBy(m => m.ExpenseId).Select(m => new ReportRow(ReportRowKind.Line, 0, [Text(m.Date), m.Name, m.Category, m.AccountName], [m.Amount], null, m.ExpenseId, TransactionType.Expense)).ToList();
-        if (rows.Count > 0) rows.Add(new(ReportRowKind.Total, 0, [missing.Count == 1 ? "1 charge" : $"{missing.Count} charges", "", "", ""], [missing.Sum(m => m.Amount)]));
+        if (rows.Count > 0) rows.Add(new(ReportRowKind.Total, 0, ["", "", "", missing.Count == 1 ? "1 charge" : $"{missing.Count} charges"], [missing.Sum(m => m.Amount)]));
         return new("Charges Without a Receipt", ["Date", "Paid to", "Category", "Paid from"], [new("Amount")], rows);
     }
 }

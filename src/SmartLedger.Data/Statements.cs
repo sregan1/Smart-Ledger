@@ -10,8 +10,9 @@ public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
 /// <param name="From">Not needed for reports about a single day.</param>
 /// <param name="CashBasis">Leave out to use the company's usual basis.</param>
 /// <param name="AccountId">General ledger only: show just this account.</param>
+/// <param name="Hide">Headings of columns to leave out.</param>
 /// <param name="Detail">Show each transaction under its customer or vendor.</param>
-public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false);
+public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false, string[]? Hide = null);
 
 /// <summary>Hours are held in minutes, and shown as 1:05.</summary>
 public enum ReportValueKind { Money, Percent, Hours }
@@ -23,8 +24,29 @@ public enum ReportRowKind { Section, Line, Detail, Subtotal, Total }
 /// <param name="Values">One for each value column.  Empty means nothing to show, which isn't the same as zero.</param>
 public record ReportRow(ReportRowKind Kind, int Level, IReadOnlyList<string> Texts, IReadOnlyList<decimal?> Values, int? AccountId = null, int? TransactionId = null, TransactionType? TransactionType = null, int? ProjectId = null);
 
+/// <param name="Choices">Headings of the columns that can be left out, including any that are.</param>
 /// <summary>One shape for every report, so the screen, PDF, and spreadsheet always show the same figures.</summary>
-public record Report(ReportKind Kind, string Title, string Company, string Period, string Basis, bool CashBasis, IReadOnlyList<string> TextColumns, IReadOnlyList<ReportColumn> Columns, IReadOnlyList<ReportRow> Rows, string FileName);
+public record Report(ReportKind Kind, string Title, string Company, string Period, string Basis, bool CashBasis, IReadOnlyList<string> TextColumns, IReadOnlyList<ReportColumn> Columns, IReadOnlyList<ReportRow> Rows, string FileName, IReadOnlyList<string> Choices)
+{
+    /// <summary>Leaves out columns by their headings.  The first one and at least one amount always stay.</summary>
+    public Report Without(IReadOnlyCollection<string> hide)
+    {
+        var texts = Enumerable.Range(0, TextColumns.Count).Where(i => i == 0 || !hide.Contains(TextColumns[i])).ToList();
+        var values = Enumerable.Range(0, Columns.Count).Where(i => Columns[i].From is not null || !hide.Contains(Columns[i].Label)).ToList();
+        if (values.Count == 0) values = [.. Enumerable.Range(0, Columns.Count)];
+        return this with
+        {
+            TextColumns = [.. texts.Select(i => TextColumns[i])], Columns = [.. values.Select(i => Columns[i])],
+            Rows = [.. Rows.Select(r =>
+            {
+                List<string> kept = [.. texts.Select(i => r.Texts[i])];
+                // A total's name is in the last text column, wherever that ends up.
+                if (r.Kind is ReportRowKind.Section or ReportRowKind.Subtotal or ReportRowKind.Total) kept[^1] = r.Texts[^1];
+                return r with { Texts = kept, Values = [.. values.Select(i => r.Values[i])] };
+            })],
+        };
+    }
+}
 
 public partial class ReportService
 {
@@ -66,8 +88,9 @@ public partial class ReportService
             _ => throw new LedgerException("Choose a report."),
         };
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnbilledWork;
-        return new(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
-            texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}");
+        var choices = texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
+        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind == ReportKind.Aging ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
+            texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}", choices.Count > 1 ? choices : []).Without(options.Hide ?? []);
     }
 
     private record Built(string Title, IReadOnlyList<string> Texts, IReadOnlyList<ReportColumn> Columns, List<ReportRow> Rows);

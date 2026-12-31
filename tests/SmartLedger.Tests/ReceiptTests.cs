@@ -147,7 +147,7 @@ public class ReceiptTests
         await using (var db = b.Open())
         {
             var report = await new ReportService(db).CreateAsync(ReportKind.MissingReceipts, new(new(2027, 3, 31), new(2027, 3, 1)));
-            Assert.Equal((3, "2 charges", 165m, ""), (report.Rows.Count, report.Rows[^1].Texts[0], report.Rows[^1].Values[0], report.Basis));
+            Assert.Equal((3, "2 charges", 165m, ""), (report.Rows.Count, report.Rows[^1].Texts[^1], report.Rows[^1].Values[0], report.Basis));
         }
         await DoAsync(b, s => s.SetLeastAsync(80m));
         Assert.Equal("90", (await Missing()).Replace(".00", ""));

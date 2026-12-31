@@ -74,6 +74,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Budgets, and budget vs. actual | Yes | One budget a year |
 | Closing date and audit trail | Yes | |
 | Tax line mapping | Yes | Form 1120-S only |
+| Saved (memorized) reports | Yes | Dates that move along, your choice of columns, and sets that download together |
 | PDF and Excel export | Yes | |
 | Accountant's copy | Partly | One file with the year's reports.  The accountant can't send changes back |
 | Report customization | Partly | Dates, basis, and comparisons.  You can't choose columns or save a report |
@@ -104,7 +105,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
 | Bills to pay later | Later | Enter, schedule, and pay, with an unpaid bills report |
 | 1099 totals | Later | Totals per contractor, to hand to a filing service |
-| Saved reports | Later | Keep your own dates, columns, and filters |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Fixed assets and depreciation schedule | Later | A list, with a yearly entry to approve |
 | Classes or tags | Later | Split income and costs by line of business |

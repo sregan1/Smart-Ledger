@@ -49,8 +49,10 @@ public static class ReportFiles
 
         var width = wide ? 9.8 : 7.3;
         var valueWidth = Math.Min(1.25, width * 0.78 / values);
-        // Date, type, number, name, and note need different amounts of room.
-        double[] textWidths = texts == 1 ? [width - (values * valueWidth)] : [0.85, 1.0, 0.8, 2.0, width - 4.65 - (values * valueWidth)];
+        // Dates and numbers need little room.  Names and notes share the rest.
+        double?[] known = [.. report.TextColumns.Select(t => texts == 1 ? null : t switch { "Date" or "Payday" => 0.9, "Type" => 1.0, "Number" => 0.8, _ => (double?)null })];
+        var left = width - (values * valueWidth) - known.Sum(w => w ?? 0);
+        double[] textWidths = [.. known.Select(w => w ?? left / known.Count(k => k is null))];
         var table = section.AddTable();
         table.LeftPadding = table.RightPadding = 3;
         table.TopPadding = table.BottomPadding = 2;
@@ -74,7 +76,7 @@ public static class ReportFiles
             // A heading alone at the bottom of a page helps no one.
             if (row.Kind == ReportRowKind.Section) { r.KeepWith = 1; r.TopPadding = 6; }
             if (row.Kind is ReportRowKind.Subtotal or ReportRowKind.Total) r.Borders.Top = new Border { Color = row.Kind == ReportRowKind.Total ? Muted : Rule, Width = row.Kind == ReportRowKind.Total ? 1 : 0.5 };
-            if (row.Kind is ReportRowKind.Section or ReportRowKind.Subtotal && texts > 1)
+            if (strong && texts > 1)
             {
                 // The account name runs across all the text columns.
                 r.Cells[0].MergeRight = texts - 1;

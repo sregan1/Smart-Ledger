@@ -74,6 +74,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Estimate> Estimates => Set<Estimate>();
     public DbSet<RecurringInvoice> Recurring => Set<RecurringInvoice>();
     public DbSet<RecurringRun> RecurringRuns => Set<RecurringRun>();
+    public DbSet<SavedReport> SavedReports => Set<SavedReport>();
+    public DbSet<ReportSet> ReportSets => Set<ReportSet>();
     public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
@@ -200,6 +202,21 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.Transaction).WithOne().HasForeignKey<Transfer>(x => x.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.From).WithMany().HasForeignKey(x => x.FromAccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<SavedReport>(e =>
+        {
+            e.Property(r => r.Name).UseCollation("NOCASE");
+            e.HasIndex(r => r.Name).IsUnique();
+            e.Property(r => r.Kind).HasConversion<string>();
+            e.Property(r => r.Dates).HasConversion<string>();
+            e.Property(r => r.Compare).HasConversion<string>();
+            e.Property(r => r.Version).IsConcurrencyToken();
+            e.HasOne<Account>().WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ReportSet>(e =>
+        {
+            e.Property(s => s.Name).UseCollation("NOCASE");
+            e.HasIndex(s => s.Name).IsUnique();
         });
         model.Entity<PayRun>(e =>
         {

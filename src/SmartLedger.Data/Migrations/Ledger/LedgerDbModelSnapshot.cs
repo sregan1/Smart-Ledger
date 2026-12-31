@@ -1663,6 +1663,29 @@ namespace SmartLedger.Data.Migrations.Ledger
                         });
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.ReportSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.PrimitiveCollection<string>("ReportIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ReportSets");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.RunningTimer", b =>
                 {
                     b.Property<int>("Id")
@@ -1804,6 +1827,62 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("ServiceId");
 
                     b.ToTable("SalesLine");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.SavedReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("CashBasis")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Compare")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Dates")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Detail")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("From")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Hide")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SavedReports");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Service", b =>
@@ -2691,6 +2770,14 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Project");
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.SavedReport", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SmartLedger.Data.Service", b =>

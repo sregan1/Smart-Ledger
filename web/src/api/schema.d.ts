@@ -866,6 +866,7 @@ export interface paths {
                     Compare?: components["schemas"]["ReportCompare"];
                     AccountId?: number;
                     Detail?: boolean;
+                    Hide?: string[];
                 };
                 header?: never;
                 path: {
@@ -910,6 +911,7 @@ export interface paths {
                     Compare?: components["schemas"]["ReportCompare"];
                     AccountId?: number;
                     Detail?: boolean;
+                    Hide?: string[];
                 };
                 header?: never;
                 path: {
@@ -952,6 +954,7 @@ export interface paths {
                     Compare?: components["schemas"]["ReportCompare"];
                     AccountId?: number;
                     Detail?: boolean;
+                    Hide?: string[];
                 };
                 header?: never;
                 path: {
@@ -6680,6 +6683,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedReports"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavedReportInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedId"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavedReportInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedId"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportSetInput"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportSetInput"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/report-sets/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refunds/{id}": {
         parameters: {
             query?: never;
@@ -10463,6 +10714,7 @@ export interface components {
             columns: components["schemas"]["ReportColumn"][];
             rows: components["schemas"]["ReportRow"][];
             fileName: string;
+            choices: string[];
         };
         ReportColumn: {
             label: string;
@@ -10474,6 +10726,8 @@ export interface components {
         };
         /** @enum {unknown} */
         ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
+        /** @enum {unknown} */
+        ReportDates: "Fixed" | "ThisMonth" | "LastMonth" | "ThisQuarter" | "LastQuarter" | "ThisYearToDate" | "ThisYear" | "LastYear" | "Everything";
         /** @enum {unknown} */
         ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll";
         ReportRow: {
@@ -10492,6 +10746,16 @@ export interface components {
         };
         /** @enum {unknown} */
         ReportRowKind: "Section" | "Line" | "Detail" | "Subtotal" | "Total";
+        ReportSetInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            reportIds: number[];
+        };
+        ReportSetInput: {
+            name: string;
+            reportIds: number[];
+        };
         /**
          * @default Money
          * @enum {unknown}
@@ -10629,6 +10893,53 @@ export interface components {
             /** Format: double */
             balance: number;
             status: components["schemas"]["SalesStatus"];
+        };
+        SavedId: {
+            /** Format: int32 */
+            id: number;
+        };
+        SavedReportInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            version: number;
+            name: string;
+            kind: components["schemas"]["ReportKind"];
+            dates: components["schemas"]["ReportDates"];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            cashBasis: boolean;
+            compare: components["schemas"]["ReportCompare"];
+            detail: boolean;
+            /** Format: int32 */
+            accountId: null | number;
+            hide: string[];
+        };
+        SavedReportInput: {
+            name: string;
+            kind: components["schemas"]["ReportKind"];
+            dates: components["schemas"]["ReportDates"];
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            cashBasis: boolean;
+            compare: components["schemas"]["ReportCompare"];
+            detail: boolean;
+            /** Format: int32 */
+            accountId: null | number;
+            hide: string[];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+        };
+        SavedReports: {
+            reports: components["schemas"]["SavedReportInfo"][];
+            sets: components["schemas"]["ReportSetInfo"][];
         };
         SaveReconciliation: {
             /** Format: date */

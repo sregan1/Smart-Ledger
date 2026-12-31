@@ -191,7 +191,9 @@ export const pageHelp = {
     'Reports are built from your entries each time you open them, so they\'re always current.',
     'Choose any number to see what it\'s made of, then open an entry to fix it.',
     'Cash basis counts income when you\'re paid.  Accrual counts it when you bill.  Most small consulting businesses file on the cash basis, but check with your accountant.',
-    'Every report can be saved as a PDF or an Excel file.',
+    'Every report can be downloaded as a PDF or an Excel file.',
+    'If you use the same choices often, choose "Save this report".  It keeps the choices, not the numbers, and dates such as "Last month" move along by themselves.',
+    'Put several saved reports in a set to download them all at once.',
   ] },
   ProfitAndLoss: { title: 'Why these numbers?', points: [
     'This is what you earned, less what it cost to earn it, between two dates.  What\'s left is your profit.',

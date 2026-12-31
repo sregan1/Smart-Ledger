@@ -60,15 +60,18 @@ public static class YearEndApi
             new() { ["CompanyName"] = company.Name, ["YearEnd"] = EmailApi.Long(end) }, async () => Pack(await reports.YearPackageAsync(year)));
     }
 
+    /// <summary>A name you chose may hold characters that mean something in a path.</summary>
+    private static string Safe(string name) => string.Concat(name.Select(c => char.IsControl(c) || @"\/:*?""<>|".Contains(c) ? '_' : c));
+
     /// <summary>One file with each report twice: a PDF to read, and an Excel file to work with.</summary>
-    internal static byte[] Pack(IReadOnlyList<Report> reports)
+    public static byte[] Pack(IReadOnlyList<Report> reports)
     {
         using var output = new MemoryStream();
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
             for (var i = 0; i < reports.Count; i++)
                 foreach (var (folder, end, bytes) in new[] { ("PDF", "pdf", ReportFiles.Pdf(reports[i])), ("Excel", "xlsx", ReportFiles.Excel(reports[i])) })
                 {
-                    using var file = zip.CreateEntry($"{folder}/{i + 1} {reports[i].FileName}.{end}", CompressionLevel.Fastest).Open();
+                    using var file = zip.CreateEntry($"{folder}/{i + 1} {Safe(reports[i].FileName)}.{end}", CompressionLevel.Fastest).Open();
                     file.Write(bytes);
                 }
         return output.ToArray();

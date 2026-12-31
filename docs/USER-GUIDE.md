@@ -510,13 +510,26 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 | **Unbilled Work** | What have I done and not billed? |
 | **Estimates** | What have I offered, and what came of it? |
 | **Tax Summary** | Where does each amount go on the tax return? |
+| **Payroll Summary** | Do my paydays match my provider's totals? |
+| **Charges Without a Receipt** | Which receipts am I missing? |
 | **Trial Balance** | What's the balance of every account?  Accountants ask for this. |
 | **General Ledger** | What's every entry behind every balance? |
 
 - Choose the dates, and whether income counts **when paid (cash)** or **when billed (accrual)**.
 - **Compare with** the period before, a year earlier, or month by month.
 - Choose any underlined number to see what it's made of, then open an entry to fix it.
-- Save any report as **PDF** or **Excel**.
+- **Columns** leaves out the ones you don't need, on reports that offer it.
+- Download any report as **PDF** or **Excel**.
+
+### Save a report you use often
+
+1. Set the dates and other choices, then choose **Save this report**.
+2. Name it, such as "Last quarter by month."
+3. Choose how its dates move.  "Last month" is always the month before you open it.  "Always" keeps the exact dates.
+
+Saved reports are at the top of **Reports**.  They keep your choices, not the numbers, so the figures are always current.  To change one, open it, make new choices, then choose **Change or copy**.
+
+**New set of reports** puts several together.  **Download** gets them all in one file, each as a PDF and an Excel workbook, which is handy at month end.
 
 ### Which work is worth it?
 

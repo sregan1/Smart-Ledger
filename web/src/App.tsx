@@ -53,10 +53,10 @@ import { sessionQuery } from './queries'
 const root = createRootRoute({ component: Shell, notFoundComponent: () => <p>That page doesn't exist.  Choose one from the menu.</p> })
 const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component })
 
-/** A page whose "new" form can be opened from the menu, or that can start on one customer. */
+/** A page whose "new" form can be opened from the menu, or that can start on one customer or saved report. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean } => ({ ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean; saved?: number } => ({ ...(Number(s.saved) > 0 ? { saved: Number(s.saved) } : {}), ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -134,7 +134,7 @@ const router = createRouter({
     formPage('/projects', Projects),
     byId('/projects/$id', (id) => <ProjectView id={id} />),
     page('/reports', Reports),
-    page('/reports/$kind', ReportPage),
+    formPage('/reports/$kind', ReportPage),
     page('/reports/ledger/$account/$from/$to/$basis', LedgerView),
     page('/backups', Backups),
     page('/history', History),
