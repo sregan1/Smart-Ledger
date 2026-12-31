@@ -6,11 +6,13 @@ import { ErrorNote, Loading } from './components/ui'
 import { Accounts } from './pages/accounts'
 import { SignIn, Setup } from './pages/auth'
 import { Backups } from './pages/backups'
+import { Bank, BankRules } from './pages/bank'
 import { Customers } from './pages/customers'
 import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
 import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
+import { Reconcile, ReconcileWork } from './pages/reconcile'
 import { SaleEditor } from './pages/sales-editor'
 import { SalesList } from './pages/sales-list'
 import { SaleView } from './pages/sales-view'
@@ -63,6 +65,10 @@ const router = createRouter({
     page('/expenses/new', () => <ExpenseEditor />),
     byId('/expenses/$id', (id) => <ExpenseView id={id} />),
     byId('/expenses/$id/edit', (id) => <ExpenseEditor id={id} />),
+    page('/bank', Bank),
+    page('/bank/rules', BankRules),
+    page('/reconcile', Reconcile),
+    byId('/reconcile/$id', (id) => <ReconcileWork id={id} />),
     formPage('/transfers', Transfers),
     formPage('/vendors', Vendors),
     page('/accounts', Accounts),

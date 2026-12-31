@@ -3624,10 +3624,691 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankAccountInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/accounts/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BankImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankImportResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/accounts/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    status: components["schemas"]["BankLineStatus"];
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankLineInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/accounts/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcceptRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcceptResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MatchRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddPaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/lines/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UndoRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankRuleInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartReconciliation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveReconciliation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliations/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveReconciliation"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliations/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconciliationInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptRequest: {
+            lineIds: number[];
+        };
+        AcceptResult: {
+            /** Format: int32 */
+            done: number;
+            problems: string[];
+        };
         AccountInfo: {
             /** Format: int32 */
             id: number;
@@ -3648,6 +4329,26 @@ export interface components {
         };
         /** @enum {unknown} */
         AccountType: "Bank" | "AccountsReceivable" | "OtherCurrentAsset" | "FixedAsset" | "CreditCard" | "AccountsPayable" | "CurrentLiability" | "LongTermLiability" | "Equity" | "Income" | "CostOfServices" | "Expense" | "OtherIncome" | "OtherExpense";
+        AddCategoryRequest: {
+            /** Format: int32 */
+            vendorId: null | number;
+            memo: string;
+            lines: components["schemas"]["ExpenseLineInput"][];
+            rememberText?: null | string;
+            overrideReason?: null | string;
+        };
+        AddPaymentRequest: {
+            /** Format: int32 */
+            customerId: number;
+            applied: components["schemas"]["PaymentShare"][];
+            overrideReason?: null | string;
+        };
+        AddTransferRequest: {
+            /** Format: int32 */
+            otherAccountId: number;
+            memo: string;
+            overrideReason?: null | string;
+        };
         AppliedInfo: {
             /** Format: int32 */
             id: number;
@@ -3702,6 +4403,106 @@ export interface components {
         };
         /** @enum {unknown} */
         BackupKind: "Automatic" | "Manual" | "BeforeRestore" | "BeforeUpdate";
+        BankAccountInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            isCard: boolean;
+            /** Format: double */
+            bookBalance: number;
+            /** Format: int32 */
+            toReview: number;
+            /** Format: date-time */
+            lastImport: null | string;
+            /** Format: double */
+            bankBalance: null | number;
+            /** Format: date */
+            bankBalanceDate: null | string;
+        };
+        BankCandidate: {
+            /** Format: int32 */
+            transactionId: number;
+            type: components["schemas"]["TransactionType"];
+            /** Format: date */
+            date: string;
+            number: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+        };
+        BankFileProblem: {
+            /** Format: int32 */
+            row: number;
+            text: string;
+            reason: string;
+        };
+        BankImportRequest: {
+            fileName: string;
+            text: string;
+            columns: null | components["schemas"]["CsvColumns"];
+            apply: boolean;
+        };
+        BankImportResult: {
+            isCsv: boolean;
+            headers: string[];
+            columns: null | components["schemas"]["CsvColumns"];
+            lines: components["schemas"]["BankPreviewLine"][];
+            problems: components["schemas"]["BankFileProblem"][];
+            /** Format: int32 */
+            adding: number;
+            /** Format: int32 */
+            skipping: number;
+            accountEnding: string;
+            applied: boolean;
+        };
+        BankLineInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            date: string;
+            description: string;
+            checkNumber: string;
+            /** Format: double */
+            amount: number;
+            status: components["schemas"]["BankLineStatus"];
+            /** Format: int32 */
+            transactionId: null | number;
+            transactionType: null | components["schemas"]["TransactionType"];
+            wasAdded: boolean;
+            suggestion: components["schemas"]["SuggestionKind"];
+            matches: components["schemas"]["BankCandidate"][];
+            invoices: components["schemas"]["InvoiceCandidate"][];
+            /** Format: int32 */
+            vendorId: null | number;
+            /** Format: int32 */
+            categoryId: null | number;
+            warning: string;
+        };
+        /** @enum {unknown} */
+        BankLineStatus: "ToReview" | "Matched" | "Excluded";
+        BankPreviewLine: {
+            /** Format: int32 */
+            row: number;
+            /** Format: date */
+            date: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+            isNew: boolean;
+            note: string;
+        };
+        BankRuleInfo: {
+            /** Format: int32 */
+            id: number;
+            text: string;
+            moneyIn: boolean;
+            /** Format: int32 */
+            vendorId: null | number;
+            vendorName: null | string;
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+        };
         BookCheck: {
             name: string;
             passed: boolean;
@@ -3743,6 +4544,22 @@ export interface components {
         Credentials: {
             userName: string;
             password: string;
+        };
+        CsvColumns: {
+            /** Format: int32 */
+            date?: null | number;
+            /** Format: int32 */
+            description?: null | number;
+            /** Format: int32 */
+            amount?: null | number;
+            /** Format: int32 */
+            moneyIn?: null | number;
+            /** Format: int32 */
+            moneyOut?: null | number;
+            /** Format: int32 */
+            checkNumber?: null | number;
+            /** @default false */
+            flipSign: boolean;
         };
         CustomerInfo: {
             /** Format: int32 */
@@ -4008,6 +4825,16 @@ export interface components {
             willImport: boolean;
             note: string;
         };
+        InvoiceCandidate: {
+            /** Format: int32 */
+            invoiceId: number;
+            number: string;
+            /** Format: int32 */
+            customerId: number;
+            customerName: string;
+            /** Format: double */
+            balance: number;
+        };
         InvoicingUpdate: {
             salesTaxName: string;
             /** Format: double */
@@ -4059,6 +4886,10 @@ export interface components {
             /** Format: double */
             credit: number;
             memo: string;
+        };
+        MatchRequest: {
+            /** Format: int32 */
+            transactionId: number;
         };
         MicrosoftFinish: {
             code: string;
@@ -4162,6 +4993,57 @@ export interface components {
             depositedOn: null | string;
             waiting: boolean;
             isVoid: boolean;
+        };
+        ReconcileItem: {
+            /** Format: int32 */
+            transactionId: number;
+            type: components["schemas"]["TransactionType"];
+            /** Format: date */
+            date: string;
+            number: string;
+            description: string;
+            /** Format: double */
+            amount: number;
+            cleared: boolean;
+            atBank: boolean;
+        };
+        ReconciliationInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            isCard: boolean;
+            /** Format: date */
+            statementDate: string;
+            /** Format: double */
+            beginning: number;
+            /** Format: double */
+            ending: number;
+            /** Format: double */
+            cleared: number;
+            /** Format: double */
+            difference: number;
+            /** Format: double */
+            bookBalance: number;
+            /** Format: date-time */
+            completedAt: null | string;
+            user: string;
+            canReopen: boolean;
+            items: components["schemas"]["ReconcileItem"][];
+        };
+        ReconciliationSummary: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            /** Format: date */
+            statementDate: string;
+            /** Format: double */
+            ending: number;
+            /** Format: date-time */
+            completedAt: null | string;
         };
         RemoveCredit: {
             overrideReason?: null | string;
@@ -4273,6 +5155,13 @@ export interface components {
             balance: number;
             status: components["schemas"]["SalesStatus"];
         };
+        SaveReconciliation: {
+            /** Format: date */
+            statementDate: string;
+            /** Format: double */
+            endingBalance: number;
+            transactionIds: number[];
+        };
         SentUpdate: {
             sent: boolean;
         };
@@ -4323,6 +5212,16 @@ export interface components {
             user: string;
             password?: null | string;
         };
+        StartReconciliation: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: date */
+            statementDate: string;
+            /** Format: double */
+            endingBalance: number;
+        };
+        /** @enum {unknown} */
+        SuggestionKind: "None" | "Match" | "Payment" | "Category";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense";
         TermInfo: {
@@ -4415,6 +5314,9 @@ export interface components {
             debit: number;
             /** Format: double */
             credit: number;
+        };
+        UndoRequest: {
+            overrideReason?: null | string;
         };
         VendorInfo: {
             /** Format: int32 */

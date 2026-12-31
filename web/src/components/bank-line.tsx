@@ -1,0 +1,204 @@
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { api, unwrap, type Schemas } from '../api/client'
+import { ruleText, typeText, type BankAccount, type BankLine } from '../bank'
+import { formatDate, formatMoney, parseAmount, parseNumber, toCents } from '../format'
+import { availableQuery, openInvoices, spreadOldestFirst } from '../payments'
+import { customersQuery } from '../queries'
+import { salesQuery } from '../sales'
+import { isPaidFrom, vendorsQuery } from '../spending'
+import { useClosedPeriod } from './override'
+import { CategorySelect } from './pickers'
+import { Button, ErrorNote, Field, Loading } from './ui'
+
+type Choice = 'match' | 'payment' | 'category' | 'transfer' | 'exclude'
+type Accounts = Schemas['AccountInfo'][]
+interface FormProps { line: BankLine; account: BankAccount; accounts: Accounts; onDone: () => void }
+
+/** Everything a bank line could be.  Only the choices that make sense are offered. */
+export function LineChoices(props: FormProps) {
+  const { line, account } = props
+  const moneyIn = line.amount > 0
+  const choices: { key: Choice; label: string }[] = [
+    ...(line.matches.length ? [{ key: 'match' as const, label: 'Already in my books' }] : []),
+    ...(moneyIn && !account.isCard ? [{ key: 'payment' as const, label: 'A customer paid me' }] : []),
+    { key: 'category', label: moneyIn ? 'A refund or other money in' : 'Something I paid for' },
+    { key: 'transfer', label: account.isCard ? (moneyIn ? 'I paid the card' : 'A cash advance') : 'Between my own accounts' },
+    { key: 'exclude', label: 'Leave it out' },
+  ]
+  const [choice, setChoice] = useState<Choice>(line.suggestion === 'Match' ? 'match' : line.suggestion === 'Payment' ? 'payment' : account.isCard && moneyIn ? 'transfer' : 'category')
+  const Form = { match: Match, payment: Payment, category: Category, transfer: Transfer, exclude: Exclude }[choice]
+  return (
+    <div className="space-y-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-950">
+      <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+        <legend className="mb-2 font-medium">What was this?</legend>
+        {choices.map((c) => <label key={c.key} className="flex items-center gap-2"><input type="radio" name={`choice-${line.id}`} checked={choice === c.key} onChange={() => setChoice(c.key)} /> {c.label}</label>)}
+      </fieldset>
+      <Form {...props} />
+    </div>
+  )
+}
+
+/** Saves, asking for a reason if the date is in a closed period. */
+function useSave(save: (overrideReason: string | null) => Promise<unknown>, onDone: () => void) {
+  const closed = useClosedPeriod()
+  const run = useMutation({ mutationFn: () => closed.run(save, onDone) })
+  return { run, dialog: closed.dialog }
+}
+
+const Warning = ({ children }: { children: React.ReactNode }) => <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{children}</p>
+
+function Match({ line, onDone }: FormProps) {
+  const [pick, setPick] = useState(line.matches[0].transactionId)
+  const save = useMutation({ mutationFn: () => unwrap(api.POST('/api/bank/lines/{id}/match', { params: { path: { id: line.id } }, body: { transactionId: pick } })), onSuccess: onDone })
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      {line.matches.map((m) => (
+        <label key={m.transactionId} className="flex items-center gap-2"><input type="radio" name={`match-${line.id}`} checked={pick === m.transactionId} onChange={() => setPick(m.transactionId)} />
+          {typeText[m.type]} {m.number} on {formatDate(m.date)}{m.description && `: ${m.description}`}</label>
+      ))}
+      <p className="text-slate-600 dark:text-slate-400">Matching links the two.  Your books don't change.</p>
+      <ErrorNote error={save.error} />
+      <Button type="submit" variant="primary" disabled={save.isPending}>Match</Button>
+    </form>
+  )
+}
+
+function Payment({ line, onDone }: FormProps) {
+  const customers = useQuery(customersQuery)
+  const invoices = useQuery(salesQuery('Invoice'))
+  const waiting = useQuery(availableQuery())
+  const total = toCents(line.amount)
+  const [customerId, setCustomerId] = useState(line.invoices[0]?.customerId ?? 0)
+  const [typed, setTyped] = useState<Record<number, string> | null>(line.invoices.length ? { [line.invoices[0].invoiceId]: line.amount.toFixed(2) } : null)
+  const open = openInvoices(invoices.data ?? [], customerId)
+  const applied = typed ?? spreadOldestFirst(open, total)
+  const shares = open.map((i) => ({ invoiceId: i.id, cents: toCents(parseAmount(applied[i.id] ?? '')) }))
+  const left = total - shares.reduce((n, s) => n + s.cents, 0)
+  const { run, dialog } = useSave((overrideReason) => {
+    if (!customerId) throw new Error('Choose the customer who paid.')
+    if (Number.isNaN(left)) throw new Error("An amount isn't a number.  Use digits, such as 250.00.")
+    return unwrap(api.POST('/api/bank/lines/{id}/payment', { params: { path: { id: line.id } }, body: { customerId, applied: shares.filter((s) => s.cents !== 0).map((s) => ({ invoiceId: s.invoiceId, amount: s.cents / 100 })), overrideReason } }))
+  }, onDone)
+  if (!customers.data || !invoices.data) return <Loading />
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      {!!waiting.data?.length && <Warning>You have {waiting.data.length === 1 ? 'a payment' : `${waiting.data.length} payments`} waiting to be deposited.  If this is that deposit, <Link to="/deposits/new" className="font-semibold underline">record the deposit</Link> instead, then come back and match it.</Warning>}
+      <Field label="Who paid?">{(id) => (
+        <select id={id} className="input max-w-sm" value={customerId} onChange={(e) => { setCustomerId(Number(e.target.value)); setTyped(null) }}>
+          <option value={0}>Choose a customer</option>
+          {customers.data.filter((c) => c.isActive || c.id === customerId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      )}</Field>
+      {open.map((i) => (
+        <label key={i.id} className="flex flex-wrap items-center gap-3"><span className="min-w-48 flex-1">Invoice {i.number}, {formatDate(i.date)}, owes {formatMoney(i.owed / 100)}</span>
+          <input className="input max-w-32 text-right" inputMode="decimal" value={applied[i.id] ?? ''} onChange={(e) => setTyped({ ...applied, [i.id]: e.target.value })} /></label>
+      ))}
+      {customerId > 0 && left > 0 && <p>{formatMoney(left / 100)} isn't for an invoice.  It will be kept as credit for this customer.</p>}
+      {left < 0 && <p className="text-red-700 dark:text-red-400">That's {formatMoney(-left / 100)} more than was received.</p>}
+      <ErrorNote error={customers.error ?? invoices.error ?? run.error} />
+      <Button type="submit" variant="primary" disabled={run.isPending}>Record payment</Button>
+      {dialog}
+    </form>
+  )
+}
+
+let nextKey = 0
+
+function Category({ line, account, accounts, onDone }: FormProps) {
+  const vendors = useQuery(vendorsQuery)
+  const total = toCents(Math.abs(line.amount))
+  const moneyIn = line.amount > 0
+  const [vendorId, setVendorId] = useState(line.vendorId ?? 0)
+  const [memo, setMemo] = useState('')
+  const [lines, setLines] = useState([{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2) }])
+  const [remember, setRemember] = useState(false)
+  const [text, setText] = useState(ruleText(line.description))
+  const typeOf = (id: number) => accounts.find((a) => a.id === id)?.type ?? ''
+  const left = total - lines.reduce((n, l) => n + (l.amount.trim() ? toCents(parseNumber(l.amount)) : 0), 0)
+  const isIncome = moneyIn && lines.some((l) => ['Income', 'OtherIncome'].includes(typeOf(l.accountId)))
+  const { run, dialog } = useSave((overrideReason) => {
+    if (lines.some((l) => !l.accountId)) throw new Error('Choose a category for every line.')
+    if (Number.isNaN(left) || lines.some((l) => !l.amount.trim())) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")
+    if (left !== 0) throw new Error(`The lines must add up to ${formatMoney(total / 100)}.`)
+    return unwrap(api.POST('/api/bank/lines/{id}/add', { params: { path: { id: line.id } }, body: {
+      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount) })), rememberText: remember && lines.length === 1 ? text : null, overrideReason,
+    } }))
+  }, onDone)
+  const change = (key: number, patch: Partial<(typeof lines)[0]>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  const pickVendor = (id: number) => {
+    setVendorId(id)
+    const usual = vendors.data?.find((v) => v.id === id)?.accountId
+    if (usual && lines.length === 1 && !lines[0].accountId) setLines([{ ...lines[0], accountId: usual }])
+  }
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      {isIncome && line.invoices.length > 0 && <Warning>This is the same amount as unpaid invoice {line.invoices[0].number} from {line.invoices[0].customerName}.  If it's their payment, choose "A customer paid me" instead, or the income would be counted twice.</Warning>}
+      {isIncome && line.invoices.length === 0 && !account.isCard && <p className="text-slate-600 dark:text-slate-400">If a customer sent this for an invoice, choose "A customer paid me" instead.  Use this for things like bank interest.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={moneyIn ? 'From (optional)' : 'Paid to (optional)'}>{(id) => (
+          <select id={id} className="input" value={vendorId} onChange={(e) => pickVendor(Number(e.target.value))}>
+            <option value={0}>No vendor</option>
+            {vendors.data?.filter((v) => v.isActive || v.id === vendorId).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+        )}</Field>
+        <Field label="Note (optional)">{(id) => <input id={id} className="input" placeholder={line.description} value={memo} onChange={(e) => setMemo(e.target.value)} />}</Field>
+      </div>
+      {lines.map((l, i) => (
+        <div key={l.key} className="flex gap-3">
+          <CategorySelect aria-label={`Category ${i + 1}`} accounts={accounts} value={l.accountId} onChange={(accountId) => change(l.key, { accountId })} />
+          {lines.length > 1 && <>
+            <input className="input max-w-32 text-right" inputMode="decimal" aria-label={`Amount ${i + 1}`} value={l.amount} onChange={(e) => change(l.key, { amount: e.target.value })} />
+            <Button variant="ghost" aria-label={`Remove line ${i + 1}`} onClick={() => { const rest = lines.filter((x) => x.key !== l.key); setLines(rest.length === 1 ? [{ ...rest[0], amount: (total / 100).toFixed(2) }] : rest) }}>Remove</Button>
+          </>}
+        </div>
+      ))}
+      <button type="button" className="underline underline-offset-2" onClick={() => setLines([...lines, { key: ++nextKey, accountId: 0, amount: left > 0 ? (left / 100).toFixed(2) : '' }])}>Split into another category</button>
+      {lines.length > 1 && left !== 0 && !Number.isNaN(left) && <p className="text-red-700 dark:text-red-400">{left > 0 ? `${formatMoney(left / 100)} still to sort.` : `${formatMoney(-left / 100)} too much.`}</p>}
+      {lines.length === 1 && <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Suggest this next time a line contains</label>
+        <input className="input max-w-56" aria-label="Words to look for" disabled={!remember} value={text} onChange={(e) => setText(e.target.value)} />
+      </div>}
+      <ErrorNote error={vendors.error ?? run.error} />
+      <Button type="submit" variant="primary" disabled={run.isPending}>Add to my books</Button>
+      {dialog}
+    </form>
+  )
+}
+
+function Transfer({ line, account, accounts, onDone }: FormProps) {
+  const [other, setOther] = useState(0)
+  const { run, dialog } = useSave((overrideReason) => {
+    if (!other) throw new Error('Choose the other account.')
+    return unwrap(api.POST('/api/bank/lines/{id}/transfer', { params: { path: { id: line.id } }, body: { otherAccountId: other, memo: '', overrideReason } }))
+  }, onDone)
+  const own = accounts.filter((a) => a.isActive && a.id !== account.id)
+  const others = own.filter((a) => ['LongTermLiability', 'CurrentLiability', 'Equity', 'OtherCurrentAsset', 'FixedAsset'].includes(a.type) && !['UndepositedFunds', 'RetainedEarnings', 'OpeningBalanceEquity'].includes(a.role))
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      <Field label={line.amount > 0 ? 'Where did it come from?' : 'Where did it go?'} hint="Paying a credit card, moving money to savings, and taking money out as an owner all go here.  None of them are expenses.">{(id) => (
+        <select id={id} className="input max-w-sm" value={other} onChange={(e) => setOther(Number(e.target.value))}>
+          <option value={0}>Choose an account</option>
+          <optgroup label="Banks and cards">{own.filter(isPaidFrom).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
+          <optgroup label="Owners, loans, and other">{others.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
+        </select>
+      )}</Field>
+      <p className="text-slate-600 dark:text-slate-400">If you import the other account too, its side of this will be matched to the same transfer.</p>
+      <ErrorNote error={run.error} />
+      <Button type="submit" variant="primary" disabled={run.isPending}>Record transfer</Button>
+      {dialog}
+    </form>
+  )
+}
+
+function Exclude({ line, onDone }: FormProps) {
+  const save = useMutation({ mutationFn: () => unwrap(api.POST('/api/bank/lines/{id}/exclude', { params: { path: { id: line.id } } })), onSuccess: onDone })
+  return (
+    <div className="space-y-3">
+      <p>Only do this for a duplicate, or if you've recorded it another way.  Your books won't match your statement if you leave out something real.  For something personal, choose "Between my own accounts" and Shareholder Distributions.</p>
+      <ErrorNote error={save.error} />
+      <Button disabled={save.isPending} onClick={() => save.mutate()}>Leave it out</Button>
+    </div>
+  )
+}

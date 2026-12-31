@@ -1,0 +1,334 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using SmartLedger.Core;
+
+namespace SmartLedger.Data;
+
+/// <summary>One file brought in from a bank.</summary>
+public class BankImport
+{
+    public int Id { get; set; }
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    public string FileName { get; set; } = "";
+    public DateTime At { get; set; }
+    public string User { get; set; } = "";
+    /// <summary>What the bank said the balance was, when the file includes it.</summary>
+    public long? BalanceCents { get; set; }
+    public DateOnly? BalanceDate { get; set; }
+}
+
+public enum BankLineStatus { ToReview, Matched, Excluded }
+
+/// <summary>What the bank says happened.  It never affects the books until it is matched or added.</summary>
+public class BankLine
+{
+    public int Id { get; set; }
+    public int ImportId { get; set; }
+    public BankImport Import { get; set; } = null!;
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    public DateOnly Date { get; set; }
+    /// <summary>Positive is money in.  This is the same direction as a debit to the account.</summary>
+    public long Cents { get; set; }
+    public string Description { get; set; } = "";
+    public string CheckNumber { get; set; } = "";
+    /// <summary>The bank's own ID, when the file has one.</summary>
+    public string BankId { get; set; } = "";
+    public BankLineStatus Status { get; set; }
+    public int? TransactionId { get; set; }
+    public LedgerTransaction? Transaction { get; set; }
+    /// <summary>The transaction was made from this line, so undoing voids it.</summary>
+    public bool WasAdded { get; set; }
+}
+
+/// <summary>What to suggest when a description contains some text.</summary>
+public class BankRule
+{
+    public int Id { get; set; }
+    public string Text { get; set; } = "";
+    public bool MoneyIn { get; set; }
+    public int? VendorId { get; set; }
+    public Vendor? Vendor { get; set; }
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+}
+
+/// <summary>Remembers a bank's CSV layout, so columns are chosen only once.</summary>
+public class BankLayout
+{
+    public int AccountId { get; set; }
+    public Account Account { get; set; } = null!;
+    public string Headers { get; set; } = "";
+    public string ColumnsJson { get; set; } = "";
+}
+
+public record BankImportRequest(string FileName, string Text, CsvColumns? Columns, bool Apply);
+public record BankPreviewLine(int Row, DateOnly Date, string Description, decimal Amount, bool IsNew, string Note);
+public record BankImportResult(bool IsCsv, IReadOnlyList<string> Headers, CsvColumns? Columns, IReadOnlyList<BankPreviewLine> Lines, IReadOnlyList<BankFileProblem> Problems, int Adding, int Skipping, string AccountEnding, bool Applied);
+
+public enum SuggestionKind { None, Match, Payment, Category }
+public record BankCandidate(int TransactionId, TransactionType Type, DateOnly Date, string Number, string Description, decimal Amount);
+public record InvoiceCandidate(int InvoiceId, string Number, int CustomerId, string CustomerName, decimal Balance);
+public record BankLineInfo(int Id, DateOnly Date, string Description, string CheckNumber, decimal Amount, BankLineStatus Status, int? TransactionId, TransactionType? TransactionType, bool WasAdded,
+    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning);
+
+public record MatchRequest(int TransactionId);
+public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null);
+public record AddPaymentRequest(int CustomerId, IReadOnlyList<PaymentShare> Applied, string? OverrideReason = null);
+public record AddTransferRequest(int OtherAccountId, string Memo, string? OverrideReason = null);
+
+/// <summary>Bank files, matching, and rules.  Suggestions are only suggestions: nothing posts until it's accepted.</summary>
+public class BankService(LedgerDb db, LedgerService ledger, SpendingService spending, PaymentService payments)
+{
+    private const int CheckWindow = 120, UsualWindow = 10;
+
+    public Task<BankImportResult> ImportAsync(int accountId, BankImportRequest input, string user) => ledger.InTransactionAsync<BankImportResult>(async () =>
+    {
+        var account = await AccountAsync(accountId);
+        var isCsv = !BankFiles.IsOfx(input.Text);
+        BankFile file;
+        CsvTable? table = null;
+        CsvColumns? columns = null;
+        if (isCsv)
+        {
+            table = BankFiles.ReadTable(input.Text);
+            var headers = string.Join("|", table.Headers);
+            var layout = await db.BankLayouts.FindAsync(accountId);
+            columns = input.Columns ?? (layout is not null && layout.Headers == headers ? JsonSerializer.Deserialize<CsvColumns>(layout.ColumnsJson)! : BankFiles.Guess(table, account.Type == AccountType.CreditCard));
+            if (!columns.IsComplete && !input.Apply) return new(true, table.Headers, columns, [], [], 0, 0, "", false);
+            file = BankFiles.ReadCsv(table, columns);
+            if (input.Apply)
+            {
+                if (layout is null) db.BankLayouts.Add(layout = new BankLayout { AccountId = accountId });
+                (layout.Headers, layout.ColumnsJson) = (headers, JsonSerializer.Serialize(columns));
+            }
+        }
+        else file = BankFiles.ReadOfx(input.Text);
+
+        var begins = await db.Company.Select(c => c.BooksBegin).SingleAsync();
+        var existing = await db.BankLines.AsNoTracking().Where(l => l.AccountId == accountId).Select(l => new { l.Date, l.Cents, l.Description, l.BankId }).ToListAsync();
+        var ids = existing.Where(l => l.BankId != "").Select(l => (l.BankId, l.Cents)).ToHashSet();
+        // Without a bank ID, count copies: a second identical coffee on the same day is real, but a second import of the first isn't.
+        static string Key(DateOnly date, long cents, string text) => $"{date:yyyyMMdd}|{cents}|{text.ToUpperInvariant()}";
+        var seen = existing.GroupBy(l => Key(l.Date, l.Cents, l.Description)).ToDictionary(g => g.Key, g => g.Count());
+        var similar = existing.GroupBy(l => (l.Date, l.Cents)).ToDictionary(g => g.Key, g => g.Count());
+        var inFile = new Dictionary<string, int>();
+        var preview = new List<BankPreviewLine>();
+        var fresh = new List<BankFileLine>();
+        foreach (var line in file.Lines)
+        {
+            bool known;
+            if (line.BankId != "") known = !ids.Add((line.BankId, line.Cents));
+            else
+            {
+                var key = Key(line.Date, line.Cents, line.Description);
+                var copy = inFile[key] = inFile.GetValueOrDefault(key) + 1;
+                known = copy <= seen.GetValueOrDefault(key);
+            }
+            var early = line.Date < begins;
+            var note = known ? "Already imported" : early ? "Before your books begin" : similar.ContainsKey((line.Date, line.Cents)) ? "Same date and amount as one you already have.  Check it when you review." : "";
+            preview.Add(new(line.Row, line.Date, line.Description, Money.FromCents(line.Cents), !known && !early, note));
+            if (!known && !early) fresh.Add(line);
+        }
+
+        var applied = input.Apply && fresh.Count > 0;
+        if (applied)
+        {
+            var import = new BankImport { AccountId = accountId, FileName = Path.GetFileName(input.FileName), At = DateTime.UtcNow, User = user, BalanceCents = file.BalanceCents, BalanceDate = file.BalanceDate };
+            db.BankLines.AddRange(fresh.Select(l => new BankLine { Import = import, AccountId = accountId, Date = l.Date, Cents = l.Cents, Description = l.Description, CheckNumber = l.CheckNumber, BankId = l.BankId }));
+            Log(user, "Imported", $"{fresh.Count} bank lines for {account.Name} from {import.FileName}");
+        }
+        if (input.Apply) await db.SaveChangesAsync();
+        return new(isCsv, table?.Headers ?? [], columns, preview, file.Problems, fresh.Count, preview.Count - fresh.Count, file.AccountEnding, applied);
+    });
+
+    public async Task<List<BankLineInfo>> LinesAsync(int accountId, BankLineStatus status)
+    {
+        var lines = await db.BankLines.AsNoTracking().Include(l => l.Transaction).Where(l => l.AccountId == accountId && l.Status == status).OrderByDescending(l => l.Date).ThenByDescending(l => l.Id).Take(1000).ToListAsync();
+        if (status != BankLineStatus.ToReview || lines.Count == 0)
+            return [.. lines.Select(l => new BankLineInfo(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, l.TransactionId, l.Transaction?.Type, l.WasAdded, SuggestionKind.None, [], [], null, null, ""))];
+
+        var open = await UnmatchedAsync(accountId, lines.Min(l => l.Date).AddDays(-CheckWindow), lines.Max(l => l.Date).AddDays(UsualWindow));
+        var invoices = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid)
+            .Select(s => new { s.Id, s.Transaction.Number, s.Transaction.Date, s.CustomerId, s.Customer.Name, Owed = s.TotalCents - db.Applications.Where(a => a.InvoiceId == s.Id).Sum(a => a.Cents) }).Where(s => s.Owed > 0).ToListAsync();
+        var rules = (await db.BankRules.AsNoTracking().ToListAsync()).OrderByDescending(r => r.Text.Length).ToList();
+        var handled = (await db.BankLines.Where(l => l.AccountId == accountId && l.Status != BankLineStatus.ToReview).Select(l => new { l.Date, l.Cents, l.ImportId }).ToListAsync()).ToLookup(l => (l.Date, l.Cents), l => l.ImportId);
+        var isBank = (await AccountAsync(accountId)).Type == AccountType.Bank;
+        // Each entry in the books is suggested as the best answer only once, so two equal lines don't both claim it.
+        var claimed = new HashSet<int>();
+        var result = new List<BankLineInfo>();
+        foreach (var l in lines.OrderBy(l => l.Date).ThenBy(l => l.Id))
+        {
+            var matches = open.Where(o => o.Cents == l.Cents && Near(o, l)).OrderBy(o => claimed.Contains(o.Id)).ThenByDescending(o => l.CheckNumber != "" && o.Number == l.CheckNumber).ThenBy(o => Math.Abs(o.Date.DayNumber - l.Date.DayNumber)).ThenBy(o => o.Id).Take(5).ToList();
+            var bills = l.Cents > 0 && isBank ? invoices.Where(i => i.Owed == l.Cents && i.Date <= l.Date).Take(5).ToList() : [];
+            var rule = rules.FirstOrDefault(r => r.MoneyIn == l.Cents > 0 && l.Description.Contains(r.Text, StringComparison.OrdinalIgnoreCase));
+            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : bills.Count > 0 ? SuggestionKind.Payment : rule is not null ? SuggestionKind.Category : SuggestionKind.None;
+            result.Add(new(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, null, null, false, kind,
+                [.. matches.Select(m => new BankCandidate(m.Id, m.Type, m.Date, m.Number, m.Description, Money.FromCents(m.Cents)))],
+                [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], rule?.VendorId, rule?.AccountId,
+                handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : ""));
+        }
+        result.Reverse();
+        return result;
+    }
+
+    private record Open(int Id, TransactionType Type, DateOnly Date, string Number, string Description, long Cents);
+
+    /// <summary>A check can take months to be cashed.  Anything else reaches the bank within days.</summary>
+    private static bool Near(Open entry, BankLine line)
+    {
+        var days = line.Date.DayNumber - entry.Date.DayNumber;
+        return days >= -UsualWindow && days <= (line.CheckNumber != "" && entry.Number == line.CheckNumber ? CheckWindow : UsualWindow);
+    }
+
+    /// <summary>Entries on this account that no bank line has claimed yet.</summary>
+    private async Task<List<Open>> UnmatchedAsync(int accountId, DateOnly from, DateOnly to)
+    {
+        var rows = await db.Transactions.Where(t => !t.IsVoid && t.Date >= from && t.Date <= to && t.Lines.Any(l => l.AccountId == accountId)
+                && !db.BankLines.Any(b => b.AccountId == accountId && b.TransactionId == t.Id))
+            .Select(t => new { t.Id, t.Type, t.Date, t.Number, t.Memo, Cents = t.Lines.Where(l => l.AccountId == accountId).Sum(l => l.Cents) }).ToListAsync();
+        var names = await EntryNames.ForAsync(db, [.. rows.Select(r => r.Id)]);
+        return [.. rows.Select(r => new Open(r.Id, r.Type, r.Date, r.Number, EntryNames.Describe(names.GetValueOrDefault(r.Id), r.Memo), r.Cents))];
+    }
+
+    public Task MatchAsync(int lineId, int transactionId, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        var entry = (await UnmatchedAsync(line.AccountId, DateOnly.MinValue, DateOnly.MaxValue)).SingleOrDefault(o => o.Id == transactionId) ?? throw new LedgerException("That entry is already matched, or is no longer there.  Reload the page and try again.");
+        if (entry.Cents != line.Cents) throw new LedgerException($"The bank says {Money.Format(line.Cents)}, but that entry is for {Money.Format(entry.Cents)}.  Fix the entry first, or choose another.");
+        return await FinishAsync(line, transactionId, false, user);
+    });
+
+    /// <summary>Records the line as spending, a refund, or other income.</summary>
+    public Task AddAsync(int lineId, AddCategoryRequest input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        var total = input.Lines.Sum(l => Money.ToCents(l.Amount));
+        if (total != Math.Abs(line.Cents)) throw new LedgerException($"The lines add up to {Money.Format(total)}, but the bank says {Money.Format(Math.Abs(line.Cents))}.");
+        var ids = input.Lines.Select(l => l.AccountId).ToList();
+        var classes = (await db.Accounts.Where(a => ids.Contains(a.Id)).Select(a => a.Type).ToListAsync()).Select(AccountRules.ClassOf).ToList();
+        var memo = string.IsNullOrWhiteSpace(input.Memo) ? line.Description : input.Memo;
+        int id;
+        // Interest and the like is income, not a refund of something you bought.
+        if (line.Cents > 0 && (await AccountAsync(line.AccountId)).Type == AccountType.Bank && classes.Any(c => c != AccountClass.Expense))
+            id = await payments.CreateDepositAsync(new(line.Date, line.AccountId, memo, [], [.. input.Lines.Select(l => new DepositLineInput(l.AccountId, l.Description, l.Amount))], 0, input.OverrideReason), user);
+        else id = await spending.CreateAsync(new ExpenseInput(line.Date, input.VendorId, line.AccountId, line.Cents > 0, line.CheckNumber, memo, input.Lines, 0, input.OverrideReason), user);
+
+        if (!string.IsNullOrWhiteSpace(input.RememberText))
+        {
+            if (input.Lines.Count != 1) throw new LedgerException("A rule can only remember one category.");
+            await SaveRuleAsync(input.RememberText, line.Cents > 0, input.VendorId, input.Lines[0].AccountId, user);
+        }
+        return await FinishAsync(line, id, true, user);
+    });
+
+    public Task AddPaymentAsync(int lineId, AddPaymentRequest input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        if (line.Cents < 0) throw new LedgerException("Money went out on this line, so it can't be a customer's payment.");
+        var id = await payments.CreateAsync(new(input.CustomerId, line.Date, Money.FromCents(line.Cents), PaymentMethod.Ach, "", line.AccountId, line.Description, input.Applied, 0, input.OverrideReason), user);
+        return await FinishAsync(line, id, true, user);
+    });
+
+    public Task AddTransferAsync(int lineId, AddTransferRequest input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        var (from, to) = line.Cents < 0 ? (line.AccountId, input.OtherAccountId) : (input.OtherAccountId, line.AccountId);
+        var id = await spending.CreateAsync(new TransferInput(line.Date, from, to, Money.FromCents(Math.Abs(line.Cents)), "", string.IsNullOrWhiteSpace(input.Memo) ? line.Description : input.Memo, 0, input.OverrideReason), user);
+        return await FinishAsync(line, id, true, user);
+    });
+
+    public Task ExcludeAsync(int lineId, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        line.Status = BankLineStatus.Excluded;
+        Log(user, "Excluded", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)}");
+        return await db.SaveChangesAsync();
+    });
+
+    /// <summary>Puts a line back to be reviewed.  If the entry was made from this line, it is voided.</summary>
+    public Task UndoAsync(int lineId, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await db.BankLines.Include(l => l.Transaction).SingleOrDefaultAsync(l => l.Id == lineId && l.Status != BankLineStatus.ToReview) ?? throw new RecordNotFoundException("bank line");
+        var (entry, added) = (line.Transaction, line.WasAdded);
+        if (entry is not null && await db.ReconciledItems.AnyAsync(i => i.TransactionId == entry.Id && i.AccountId == line.AccountId && i.Reconciliation.CompletedAt != null))
+            throw new LedgerException("This is part of a finished reconciliation.  Reopen that first if it's really wrong.");
+        (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.ToReview, null, false);
+        Log(user, "Undone", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)} put back to review");
+        await db.SaveChangesAsync();
+        if (entry is { IsVoid: false } && added)
+            _ = entry.Type switch
+            {
+                TransactionType.Payment => await payments.VoidAsync(entry.Id, entry.Version, user, overrideReason),
+                TransactionType.Deposit => await payments.VoidDepositAsync(entry.Id, entry.Version, user, overrideReason),
+                TransactionType.Transfer => await spending.VoidTransferAsync(entry.Id, entry.Version, user, overrideReason),
+                _ => await spending.VoidAsync(entry.Id, entry.Version, user, overrideReason),
+            };
+        return 0;
+    });
+
+    /// <summary>Accepts the suggestion for each line, one at a time, so one problem doesn't stop the rest.</summary>
+    public async Task<(int Done, List<string> Problems)> AcceptAsync(int accountId, IReadOnlyList<int> lineIds, string user)
+    {
+        var (done, problems) = (0, new List<string>());
+        foreach (var line in (await LinesAsync(accountId, BankLineStatus.ToReview)).Where(l => lineIds.Contains(l.Id)).Reverse())
+        {
+            try
+            {
+                // Payments aren't accepted in bulk: which customer paid is worth a look.
+                if (line.Suggestion == SuggestionKind.Match) await MatchAsync(line.Id, line.Matches[0].TransactionId, user);
+                else if (line.Suggestion == SuggestionKind.Category) await AddAsync(line.Id, new(line.VendorId, "", [new(line.CategoryId!.Value, "", Math.Abs(line.Amount))]), user);
+                else continue;
+                done++;
+            }
+            catch (LedgerException e)
+            {
+                db.ChangeTracker.Clear();
+                problems.Add($"{line.Description}: {e.Message}");
+            }
+        }
+        return (done, problems);
+    }
+
+    public async Task SaveRuleAsync(string text, bool moneyIn, int? vendorId, int accountId, string user)
+    {
+        text = text.Trim();
+        if (text.Length is < 3 or > 100) throw new LedgerException("Use at least three letters for a rule, so it doesn't catch too much.");
+        if (!await db.Accounts.AnyAsync(a => a.Id == accountId)) throw new LedgerException("Choose a category for the rule.");
+        var rule = (await db.BankRules.Where(r => r.MoneyIn == moneyIn).ToListAsync()).FirstOrDefault(r => r.Text.Equals(text, StringComparison.OrdinalIgnoreCase));
+        if (rule is null) db.BankRules.Add(rule = new BankRule { Text = text, MoneyIn = moneyIn });
+        (rule.VendorId, rule.AccountId) = (vendorId, accountId);
+        Log(user, "Saved rule", $"When a bank line contains \"{text}\"");
+        await db.SaveChangesAsync();
+    }
+
+    public async Task DeleteRuleAsync(int id, string user)
+    {
+        var rule = await db.BankRules.FindAsync(id) ?? throw new RecordNotFoundException("rule");
+        db.BankRules.Remove(rule);
+        Log(user, "Removed rule", $"When a bank line contains \"{rule.Text}\"");
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<int> FinishAsync(BankLine line, int transactionId, bool added, string user)
+    {
+        (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.Matched, transactionId, added);
+        Log(user, added ? "Added" : "Matched", $"Bank line {line.Date:yyyy-MM-dd} {line.Description} {Money.Format(line.Cents)}");
+        return await db.SaveChangesAsync();
+    }
+
+    private async Task<BankLine> ReviewableAsync(int id)
+    {
+        var line = await db.BankLines.FindAsync(id) ?? throw new RecordNotFoundException("bank line");
+        return line.Status == BankLineStatus.ToReview ? line : throw new LedgerException("That line has already been handled.  Reload the page to see the latest.");
+    }
+
+    private async Task<Account> AccountAsync(int id)
+    {
+        var account = await db.Accounts.FindAsync(id);
+        return account is { Type: AccountType.Bank or AccountType.CreditCard } ? account : throw new LedgerException("Choose a bank account or credit card.");
+    }
+
+    private void Log(string user, string action, string summary) => db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user, Action = action, EntityType = "Bank", Summary = summary });
+}

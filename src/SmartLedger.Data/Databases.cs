@@ -38,6 +38,12 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Transfer> Transfers => Set<Transfer>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<BankImport> BankImports => Set<BankImport>();
+    public DbSet<BankLine> BankLines => Set<BankLine>();
+    public DbSet<BankRule> BankRules => Set<BankRule>();
+    public DbSet<BankLayout> BankLayouts => Set<BankLayout>();
+    public DbSet<Reconciliation> Reconciliations => Set<Reconciliation>();
+    public DbSet<ReconciledItem> ReconciledItems => Set<ReconciledItem>();
     public DbSet<Application> Applications => Set<Application>();
     public DbSet<JournalLine> Lines => Set<JournalLine>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -147,6 +153,42 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(x => x.To).WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Attachment>().HasOne(a => a.Transaction).WithMany().HasForeignKey(a => a.TransactionId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Reconciliation>(e =>
+        {
+            e.HasOne(r => r.Account).WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(r => r.AccountId).IsUnique().HasFilter("CompletedAt IS NULL").HasDatabaseName("IX_Reconciliations_OneOpen");
+            e.HasIndex(r => new { r.AccountId, r.StatementDate });
+        });
+        model.Entity<ReconciledItem>(e =>
+        {
+            // An entry can be ticked off only once per account, ever.
+            e.HasKey(i => new { i.AccountId, i.TransactionId });
+            e.HasOne(i => i.Reconciliation).WithMany(r => r.Items).HasForeignKey(i => i.ReconciliationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(i => i.Transaction).WithMany().HasForeignKey(i => i.TransactionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<BankImport>().HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<BankLine>(e =>
+        {
+            e.Property(l => l.Status).HasConversion<string>();
+            e.HasOne(l => l.Import).WithMany().HasForeignKey(l => l.ImportId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Transaction).WithMany().HasForeignKey(l => l.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(l => new { l.AccountId, l.Status });
+            // One bank line per entry per account.  A transfer has a line on each side.
+            e.HasIndex(l => new { l.AccountId, l.TransactionId }).IsUnique().HasFilter("TransactionId IS NOT NULL");
+            e.ToTable(t => t.HasCheckConstraint("CK_BankLines_Matched", "(Status = 'Matched') = (TransactionId IS NOT NULL)"));
+        });
+        model.Entity<BankRule>(e =>
+        {
+            e.HasOne(r => r.Vendor).WithMany().HasForeignKey(r => r.VendorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(r => r.Account).WithMany().HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<BankLayout>(e =>
+        {
+            e.HasKey(l => l.AccountId);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<Application>(e =>
         {
             e.HasOne(a => a.Source).WithMany().HasForeignKey(a => a.SourceId).OnDelete(DeleteBehavior.Restrict);

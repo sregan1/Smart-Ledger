@@ -56,6 +56,7 @@ public class LedgerService(LedgerDb db)
         db.Lines.RemoveRange(entry.Lines);
         entry.Lines = [];
         Apply(entry, draft);
+        await CheckBankAsync(entry, draft.Date);
         entry.Version++;
         await SaveAsync();
 
@@ -71,7 +72,12 @@ public class LedgerService(LedgerDb db)
         var usedOverride = await CheckPeriodAsync(overrideReason, entry.Date);
 
         var before = Snapshot(entry, detail?.Before);
+        if (await db.ReconciledItems.Where(i => i.TransactionId == id && i.Reconciliation.CompletedAt != null).Select(i => new { i.Account.Name, i.Reconciliation.StatementDate }).FirstOrDefaultAsync() is { } done)
+            throw new LedgerException($"This was ticked off on your {done.Name} statement of {done.StatementDate:MMMM d, yyyy}, so it can't be voided.  If it's really wrong, reopen that reconciliation first.");
+        db.ReconciledItems.RemoveRange(await db.ReconciledItems.Where(i => i.TransactionId == id).ToListAsync());
         entry.IsVoid = true;
+        // What the bank said still happened, so its lines go back to be reviewed.
+        foreach (var line in await db.BankLines.Where(b => b.TransactionId == id).ToListAsync()) (line.Status, line.TransactionId, line.WasAdded) = (BankLineStatus.ToReview, null, false);
         entry.Version++;
         await SaveAsync();
 
@@ -121,6 +127,18 @@ public class LedgerService(LedgerDb db)
         if (draft.Type is not (TransactionType.Payment or TransactionType.Deposit) && accounts.Values.Any(a => a.Role == SystemRole.UndepositedFunds))
             throw new LedgerException("Undeposited Funds changes only through customer payments and deposits, so that it always matches the checks you're holding.");
         return accounts;
+    }
+
+    /// <summary>An entry matched to a bank line, or ticked off on a finished statement, must keep agreeing with it.</summary>
+    private async Task CheckBankAsync(LedgerTransaction entry, DateOnly date)
+    {
+        long Now(int accountId) => entry.Lines.Where(l => l.AccountId == accountId).Sum(l => l.Cents);
+        foreach (var item in await db.ReconciledItems.AsNoTracking().Include(i => i.Account).Include(i => i.Reconciliation).Where(i => i.TransactionId == entry.Id && i.Reconciliation.CompletedAt != null).ToListAsync())
+            if (Now(item.AccountId) != item.Cents || (date > item.Reconciliation.StatementDate && date != db.Entry(entry).Property(t => t.Date).OriginalValue))
+                throw new LedgerException($"This was ticked off on your {item.Account.Name} statement of {item.Reconciliation.StatementDate:MMMM d, yyyy}, so its amount and account can't change, and its date can't move past the statement.  You can still change the category.  If it's really wrong, reopen that reconciliation first.");
+        foreach (var line in await db.BankLines.AsNoTracking().Include(b => b.Account).Where(b => b.TransactionId == entry.Id).ToListAsync())
+            if (Now(line.AccountId) != line.Cents)
+                throw new LedgerException($"This is matched to a {Money.Format(line.Cents)} line from your bank ({line.Account.Name}), so its amount and account can't change.  Undo the match on the Bank activity page first.");
     }
 
     /// <summary>Refuses changes to a closed period unless a reason is given.</summary>

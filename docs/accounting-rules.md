@@ -17,3 +17,7 @@
 15. **Undeposited Funds** changes only through payments and deposits, so it always matches the checks on hand.  A deposited payment's amount, date, and account are locked while it's in the deposit.
 16. **Expenses** credit the bank account or card and debit the categories.  Card purchases count on the purchase date, on both bases.
 17. **Transfers** only touch balance sheet accounts, so they never change profit.  Paying a credit card is a transfer.
+18. **Bank lines** never affect the ledger by themselves.  Each is matched to one entry with exactly the same amount on that account, or makes one.
+19. **Duplicate bank lines** are recognized by the bank's ID and amount.  Without an ID, copies with the same date, amount, and description are counted, so two real purchases both come in but a repeat import doesn't.
+20. **Matched entries** can't change amount or account until the match is undone.  Voiding one puts its bank line back to review.
+21. **Reconciliations** run in date order, each beginning where the last ended, and finish only at a difference of zero.  Finished items can't be voided or change amount or account.  Only the latest can be reopened.

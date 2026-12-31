@@ -162,6 +162,22 @@ public class ReportService(LedgerDb db)
         var straySpending = await db.Transactions.CountAsync(t => (t.Type == TransactionType.Expense && !db.Expenses.Any(e => e.Id == t.Id)) || (t.Type == TransactionType.Transfer && !db.Transfers.Any(e => e.Id == t.Id)));
         add("Expenses and transfers match the ledger", badExpenses + badTransfers + straySpending == 0, "Every expense and transfer agrees with its entry.",
             $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
+        var badMatches = await db.BankLines.CountAsync(b => b.TransactionId != null && (b.Transaction!.IsVoid || b.Transaction.Lines.Where(l => l.AccountId == b.AccountId).Sum(l => l.Cents) != b.Cents));
+        add("Matched entries agree with the bank", badMatches == 0, "Every matched entry has the bank's amount.", $"{badMatches} matched entries differ from the bank.");
+        var ticked = await db.ReconciledItems.AsNoTracking().Where(i => i.Reconciliation.CompletedAt != null)
+            .Select(i => new { i.ReconciliationId, i.Cents, i.Transaction.IsVoid, Now = i.Transaction.Lines.Where(l => l.AccountId == i.AccountId).Sum(l => l.Cents) }).ToListAsync();
+        var badStatements = ticked.Where(i => i.IsVoid || i.Now != i.Cents).Select(i => i.ReconciliationId).ToHashSet();
+        var tickedTotal = ticked.GroupBy(i => i.ReconciliationId).ToDictionary(g => g.Key, g => g.Sum(i => i.Cents));
+        foreach (var account in (await db.Reconciliations.AsNoTracking().Where(r => r.CompletedAt != null).OrderBy(r => r.StatementDate).ToListAsync()).GroupBy(r => r.AccountId))
+        {
+            var start = 0L;
+            foreach (var r in account)
+            {
+                if (r.BeginningCents != start || r.EndingCents - r.BeginningCents != tickedTotal.GetValueOrDefault(r.Id)) badStatements.Add(r.Id);
+                start = r.EndingCents;
+            }
+        }
+        add("Finished reconciliations still hold", badStatements.Count == 0, "Nothing ticked off on a statement has changed.", $"{badStatements.Count} reconciliations no longer agree with the books.");
         var waiting = payments.Where(p => !p.IsVoid && p.Role == SystemRole.UndepositedFunds && p.DepositId is null).Sum(p => p.Cents);
         var funds = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Account.Role == SystemRole.UndepositedFunds).SumAsync(l => l.Cents);
         add("Undeposited Funds matches the checks you're holding", waiting == funds, $"Both come to {Money.Format(funds)}.", $"The ledger says {Money.Format(funds)}, but payments waiting come to {Money.Format(waiting)}.");

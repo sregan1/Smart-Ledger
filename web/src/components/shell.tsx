@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, FileMinus, FileText, History, Home, Landmark, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Scale, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, CreditCard, FileMinus, FileText, History, Home, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Plus, Receipt, Scale, Settings, Store, Sun, Users, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
@@ -26,6 +26,8 @@ const groups = [
     { to: '/vendors', label: 'Vendors', icon: Store },
   ] },
   { title: 'Your books', items: [
+    { to: '/bank', label: 'Bank activity', icon: CreditCard },
+    { to: '/reconcile', label: 'Reconcile', icon: ListChecks },
     { to: '/trial-balance', label: 'Trial balance', icon: Scale },
     { to: '/accounts', label: 'Chart of accounts', icon: Wallet },
     { to: '/journal', label: 'Journal entries', icon: NotebookPen },
@@ -59,7 +61,7 @@ export function Shell() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-white focus:p-2 dark:focus:bg-slate-900">Skip to content</a>
-      <nav aria-label="Main" className="shrink-0 border-b border-slate-200 bg-white p-3 md:w-60 md:border-r md:border-b-0 dark:border-slate-800 dark:bg-slate-900">
+      <nav aria-label="Main" className="print:hidden shrink-0 border-b border-slate-200 bg-white p-3 md:w-60 md:border-r md:border-b-0 dark:border-slate-800 dark:bg-slate-900">
         <p className="px-2 text-lg font-bold text-emerald-700 dark:text-emerald-400">Smart Ledger</p>
         <p className="mb-3 truncate px-2 text-xs text-slate-500 dark:text-slate-400">{session.data?.companyName}</p>
         <NewMenu />
@@ -80,7 +82,7 @@ export function Shell() {
         </div>
       </nav>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 print:hidden dark:border-slate-800 dark:bg-slate-900">
           <Search />
           <Button variant="ghost" className="ml-auto" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}

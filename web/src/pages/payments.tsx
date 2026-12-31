@@ -11,7 +11,7 @@ import { Button, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../c
 import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, parseAmount, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
-import { describePayment, methodText, paymentQuery, paymentsQuery } from '../payments'
+import { describePayment, methodText, openInvoices, paymentQuery, paymentsQuery, spreadOldestFirst } from '../payments'
 import { accountsQuery, customersQuery } from '../queries'
 import { salesQuery } from '../sales'
 
@@ -85,22 +85,10 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
 
   const inDeposit = payment?.depositId != null
   const mine = (invoiceId: number) => toCents(payment?.applied.find((a) => a.invoiceId === invoiceId)?.amount ?? 0)
-  const openFor = (customerId: number) => invoices.filter((i) => i.customerId === customerId)
-    .map((i) => ({ ...i, owed: toCents(i.balance) + mine(i.id) })).filter((i) => i.owed > 0 && i.status !== 'Void').sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id)
+  const openFor = (customerId: number) => openInvoices(invoices, customerId, mine)
   const open = openFor(form.customerId)
 
-  const spread = (customerId: number, amount: string) => {
-    let left = toCents(parseAmount(amount))
-    if (Number.isNaN(left)) return {}
-    const result: Record<number, string> = {}
-    for (const i of openFor(customerId)) {
-      const part = Math.min(left, i.owed)
-      if (part <= 0) break
-      result[i.id] = (part / 100).toFixed(2)
-      left -= part
-    }
-    return result
-  }
+  const spread = (customerId: number, amount: string) => spreadOldestFirst(openFor(customerId), toCents(parseAmount(amount)))
 
   const received = toCents(parseAmount(form.amount))
   const shares = open.map((i) => ({ invoiceId: i.id, cents: toCents(parseAmount(applied[i.id] ?? '')) }))

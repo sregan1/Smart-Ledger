@@ -4,7 +4,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Button, Dialog, ErrorNote, SuccessNote } from './ui'
 
 /** QuickBooks often saves CSV files in the older Windows encoding, which would garble accented names. */
-async function readText(file: File) {
+export async function readText(file: File) {
   const bytes = await file.arrayBuffer()
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { return new TextDecoder('windows-1252').decode(bytes) }
 }

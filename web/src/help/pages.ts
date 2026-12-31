@@ -3,7 +3,7 @@ export interface PageHelp { title: string; points: string[] }
 export const pageHelp = {
   home: { title: 'About this version', points: [
     'Work down the checklist to get your books ready.',
-    'Smart Ledger is being built in stages.  Invoicing, payments, and expenses work now; bank imports, reconciliation, and financial statements are still to come.',
+    'Smart Ledger is being built in stages.  Invoicing, payments, expenses, bank imports, and reconciling work now; financial statements are still to come.',
     'Keep using your current accounting software until those are ready.',
   ] },
   invoices: { title: 'How invoices work', points: [
@@ -35,6 +35,21 @@ export const pageHelp = {
     'If one purchase covers several categories, split it.',
     'Attach the receipt as a PDF or photo.  It\'s stored in your books, so your backups include it.',
     'Not sure of the category?  Use Uncategorized Expense and ask your accountant later.',
+  ] },
+  bank: { title: 'How bank activity works', points: [
+    'Download your activity from the bank\'s website as a QFX, OFX, or CSV file, then import it here.  QFX or OFX is best: each line has its own ID.',
+    'Importing doesn\'t change your books.  Each line waits here until you say what it was.',
+    'If you already entered it, match it.  That keeps it from being counted twice.  If not, add it from here.',
+    'It\'s safe to import dates that overlap.  Lines you already have are skipped.',
+    'Rules remember what you chose, so next month most lines are one click.  You still approve each one.',
+    'Leave out only lines that aren\'t the business\'s, or that are truly duplicates.',
+  ] },
+  reconcile: { title: 'How reconciling works', points: [
+    'Reconciling means checking your books against the bank\'s own statement, once a month.  It\'s how you find anything missed, doubled, or mistyped.',
+    'Enter the ending date and balance from the statement, then tick each item that appears on it.  Anything matched to your bank is ticked for you.',
+    'When the difference reaches zero, you\'re done.  Anything not ticked, such as a check nobody has cashed, waits for a later statement.',
+    'Finished items are protected: their amounts can\'t change unless you reopen the reconciliation.  You can still fix a category.',
+    'Never add a made-up entry just to reach zero.  A difference always has a cause.',
   ] },
   transfers: { title: 'How transfers work', points: [
     'A transfer moves money between your own accounts.  It never changes your profit.',

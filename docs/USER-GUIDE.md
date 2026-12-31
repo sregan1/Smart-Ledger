@@ -1,6 +1,6 @@
 # Smart Ledger User Guide
 
-This version covers your invoices, payments, deposits, credit memos, expenses, transfers, customers, vendors, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+This version covers your invoices, payments, deposits, credit memos, expenses, transfers, bank imports, reconciling, customers, vendors, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
 ## First run
 
@@ -97,6 +97,41 @@ Use a transfer to move money between your own accounts.  These are never expense
 | Moving money to savings | Checking | Savings |
 | Taking money out as an owner | Checking | Shareholder Distributions |
 | Putting your own money in | Additional Paid-In Capital | Checking |
+
+## Bank activity
+
+Instead of typing everything, bring in what your bank already knows.
+
+1. On your bank's website, download your activity as **QFX**, **OFX**, or **CSV**.  QFX or OFX is best.
+2. Open **Bank activity**, choose the account, and **Import bank file**.
+3. For a CSV, check that money out shows as negative.  If columns are wrong, open **Which column is which**.  Your choices are remembered.
+4. Work through **To review**.  Nothing affects your books until you do.
+
+| If the line is | Choose |
+|---|---|
+| Something you already entered | **Match** |
+| Something you paid for | **Something I paid for**, then a category |
+| A customer's ACH or wire | **A customer paid me**, then the invoice |
+| Checks you deposited | Record the deposit first, then **Match** |
+| A card payment, savings, or an owner's draw | **Between my own accounts** |
+| A duplicate | **Leave it out** |
+
+Tick **Suggest this next time** to make a rule.  Next month, that line needs only one click, and **Accept all** handles every suggestion at once.
+
+Importing the same dates twice is safe; lines you already have are skipped.  If you switch between CSV and QFX for the same dates, watch for the duplicate warning.  **Undo**, under **Done**, puts a line back to review.
+
+## Reconciling
+
+Do this once a month for each bank account and card, with the statement in hand.
+
+1. Open **Reconcile**, then **Start reconciling**.
+2. Enter the statement's ending date and balance.
+3. Tick each item on the statement.  Anything matched to your bank is ticked already.
+4. When the difference is zero, choose **Finish**.
+
+If it isn't zero, the hint under the totals points to likely causes.  Items not on the statement, such as an uncashed check, stay unticked and appear next month.
+
+Finished items are protected.  You can still change their category.  To correct an amount, open the most recent reconciliation and choose **Reopen**.
 
 ## Accounts
 
