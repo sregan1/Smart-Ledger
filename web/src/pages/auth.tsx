@@ -66,7 +66,7 @@ export function Setup() {
           <p className="text-xs text-slate-500 dark:text-slate-400">We'll create a starting list of accounts for a services business taxed as an S corporation.  You can rename and add accounts later.</p>
         </> : <>
           <Field label="User name">{(id) => <input id={id} className="input" autoComplete="username" required autoFocus value={form.userName} onChange={set('userName')} />}</Field>
-          <Field label="Password" hint="At least 12 characters.  A few unrelated words works well.  There's no password reset yet, so keep it somewhere safe.">
+          <Field label="Password" hint="At least 12 characters.  A few unrelated words works well.  Keep it somewhere safe.">
             {(id) => <input id={id} className="input" type="password" autoComplete="new-password" required minLength={12} value={form.password} onChange={set('password')} />}
           </Field>
           <Field label="Type the password again">{(id) => <input id={id} className="input" type="password" autoComplete="new-password" required value={form.confirm} onChange={set('confirm')} />}</Field>

@@ -34,7 +34,9 @@ var configured = builder.Configuration["SmartLedger:DataPath"];
 var paths = new DataPaths(string.IsNullOrWhiteSpace(configured)
     ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SmartLedger")
     : Path.Combine(builder.Environment.ContentRootPath, configured));
-if (!describingApi) DataFolder.Prepare(paths);
+var resettingPassword = args is [PasswordReset.Command];
+if (resettingPassword) builder.Logging.ClearProviders();
+if (!describingApi && !resettingPassword) DataFolder.Prepare(paths);
 
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton<BooksGate>();
@@ -114,6 +116,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 }));
 
 var app = builder.Build();
+if (resettingPassword) return await PasswordReset.RunAsync(app.Services);
 
 if (!describingApi)
 {
@@ -136,3 +139,4 @@ app.Map("/api/{**rest}", () => Results.NotFound()).ExcludeFromDescription();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
+return 0;

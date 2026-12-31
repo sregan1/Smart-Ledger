@@ -1,0 +1,53 @@
+# Installs, updates, and removes Smart Ledger for real.  Only for a throwaway machine, such as GitHub's.
+param([Parameter(Mandatory)][string]$Setup)
+$ErrorActionPreference = 'Stop'
+if (!$env:CI) { throw 'This changes the computer it runs on, so it only runs in CI.' }
+$url = 'http://localhost:5185'
+$data = "$env:ProgramData\SmartLedger"
+$app = "$env:ProgramFiles\Smart Ledger"
+
+function Confirm-That($name, $ok) { if ($ok) { "ok    $name" } else { Get-Content "$env:TEMP\setup.log" -ErrorAction Ignore | Select-Object -Last 60; Get-WinEvent -LogName Application -MaxEvents 10 -ErrorAction Ignore | Format-List TimeCreated, ProviderName, Message; throw "FAILED  $name" } }
+function Invoke-Silent($file, $more) { (Start-Process $file -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $more) -Wait -PassThru).ExitCode }
+function Get-Reply($path) { try { (Invoke-WebRequest "$url$path" -UseBasicParsing).StatusCode } catch { $_.Exception.Message } }
+
+# Someone could have made this folder first, to keep a way in.
+New-Item $data -ItemType Directory | Out-Null
+icacls $data /grant '*S-1-5-32-545:(OI)(CI)F' | Out-Null
+
+Confirm-That 'installs' ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+Confirm-That 'answers' ((Get-Reply '/api/health') -eq 200)
+Confirm-That 'shows its page' ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<title>Smart Ledger')
+$service = Get-CimInstance Win32_Service -Filter "Name='SmartLedger'"
+Confirm-That 'runs under its own account' ($service.StartName -eq 'NT SERVICE\SmartLedger' -and $service.StartMode -eq 'Auto')
+Confirm-That 'path is quoted' ($service.PathName -eq "`"$app\SmartLedger.Server.exe`"")
+$who = @((Get-Acl $data).Access | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+Confirm-That "only the right accounts can open the books ($who)" (($who -join '|') -eq 'BUILTIN\Administrators|NT AUTHORITY\SYSTEM|NT SERVICE\SmartLedger')
+$who = @((Get-Acl "$data\company.db").Access | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+Confirm-That "the same goes for the files ($who)" (($who -join '|') -eq 'BUILTIN\Administrators|NT AUTHORITY\SYSTEM|NT SERVICE\SmartLedger')
+Confirm-That 'nothing outside this PC can connect' (@(Get-NetTCPConnection -LocalPort 5185 -State Listen).LocalAddress.Where({ $_ -notin '127.0.0.1', '::1' }).Count -eq 0)
+
+# Set up a company, so there's something to lose.
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+function Send-Json($method, $path, $body) {
+    $token = (Invoke-RestMethod "$url/api/session" -WebSession $session).token
+    Invoke-RestMethod "$url$path" -Method $method -WebSession $session -ContentType 'application/json' -Headers @{ 'X-SmartLedger-Token' = $token } -Body ($body | ConvertTo-Json)
+}
+Send-Json POST '/api/setup' @{ companyName = 'Check Co'; booksBegin = '2027-01-01'; userName = 'owner'; password = 'correct horse battery' } | Out-Null
+$before = (Get-Item "$data\company.db").CreationTimeUtc
+
+Confirm-That 'updates over itself' ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+Confirm-That 'answers after the update' ((Get-Reply '/api/health') -eq 200)
+Confirm-That 'kept the books' ((Get-Item "$data\company.db").CreationTimeUtc -eq $before -and (Invoke-RestMethod "$url/api/company" -WebSession $session).name -eq 'Check Co')
+
+"a brand new secret`na brand new secret" | & "$app\SmartLedger.Server.exe" reset-password
+Confirm-That 'resets a password' ($LASTEXITCODE -eq 0)
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Send-Json POST '/api/login' @{ userName = 'owner'; password = 'a brand new secret' } | Out-Null
+Confirm-That 'signs in with it' ((Invoke-RestMethod "$url/api/company" -WebSession $session).name -eq 'Check Co')
+
+Invoke-Silent "$app\unins000.exe" @() | Out-Null
+for ($i = 0; $i -lt 40 -and (Test-Path "$app\SmartLedger.Server.exe"); $i++) { Start-Sleep -Milliseconds 500 }
+Confirm-That 'removes the program and service' (!(Test-Path "$app\SmartLedger.Server.exe") -and !(Get-Service SmartLedger -ErrorAction Ignore))
+Confirm-That 'leaves the books' (Test-Path "$data\company.db")
+Confirm-That 'installs again' ((Invoke-Silent $Setup "/LOG=$env:TEMP\setup.log") -eq 0)
+Confirm-That 'finds the old books' (!(Invoke-RestMethod "$url/api/session").setupNeeded)

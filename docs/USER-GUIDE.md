@@ -2,10 +2,30 @@
 
 This version covers your invoices, payments, deposits, credit memos, expenses, transfers, bank imports, reconciling, customers, vendors, services, accounts, journal entries, reports, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
+## Installing and updating
+
+1. Run **SmartLedger-x.y.z-Setup.exe**.  Windows asks for an administrator's approval, because Smart Ledger runs in the background as a service.
+2. The installer isn't signed yet, so Windows may say it's from an unknown publisher.  Only continue if you downloaded it from this project's Releases page.  Then choose **More info**, and **Run anyway**.
+3. Open **Smart Ledger** from the Start menu.  It opens in your browser at http://localhost:5185, and only from this computer.
+
+**To update**, run the newer installer.  Your books are backed up first if the new version changes how they're stored.
+
+**To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
+
+**Moving to another computer?**  Download a backup from **Backups**, install Smart Ledger there, and restore it.
+
+## Forgot your password?
+
+You need to be an administrator on this computer.
+
+1. Right-click the Start button, and choose **Terminal (Admin)**.
+2. Paste this line, and press Enter: `& "C:\Program Files\Smart Ledger\SmartLedger.Server.exe" reset-password`
+3. Type the new password twice.
+
 ## First run
 
 1. Enter your company name and the date your books begin.
-2. Choose a user name and a password of at least 12 characters.  **There's no password reset yet**, so keep it somewhere safe.
+2. Choose a user name and a password of at least 12 characters.
 3. Follow the checklist on the Home page.
 
 ## Starting balances

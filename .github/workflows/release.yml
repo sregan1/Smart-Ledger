@@ -1,4 +1,4 @@
-# Publishes a release when a vX.Y.Z tag is pushed.  An installer will replace the zip later.
+# Publishes a release when a vX.Y.Z tag is pushed.
 name: Release
 on:
   push:
@@ -22,13 +22,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - run: npm ci && npm run build
-        working-directory: web
-        shell: bash
-      - run: dotnet publish src/SmartLedger.Server -c Release -r win-x64 --self-contained -o publish
-      - run: Compress-Archive publish/* SmartLedger-${{ github.ref_name }}-win-x64.zip
+      - name: Build the installer
         shell: pwsh
-      - run: gh release create "$GITHUB_REF_NAME" SmartLedger-*.zip --title "Smart Ledger $GITHUB_REF_NAME" --generate-notes
+        run: installer/build.ps1 -Compiler (installer/get-inno.ps1 "$env:RUNNER_TEMP/inno")
+      - name: Install, update, and remove it
+        shell: pwsh
+        run: installer/check.ps1 (Get-Item installer/Output/*.exe).FullName
+      - run: gh release create "$GITHUB_REF_NAME" installer/Output/*.exe --title "Smart Ledger $GITHUB_REF_NAME" --generate-notes
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

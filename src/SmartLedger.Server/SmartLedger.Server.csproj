@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <ApplicationIcon>../../installer/SmartLedger.ico</ApplicationIcon>
     <!-- The web app generates its types from this file. -->
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../web/api</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>

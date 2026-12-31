@@ -20,9 +20,14 @@ Open source accounting for small consulting businesses.  It runs on your own com
 - A closing date that locks finished periods
 - Profit & Loss, Balance Sheet, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Daily and on-demand backups, restore, and a "Verify books" health check
+- A Windows installer that updates in place and leaves your books alone when removed
 - Company details and logo, sign-in, light and dark themes
 
 See the [user guide](docs/USER-GUIDE.md) and the [accounting rules](docs/accounting-rules.md).
+
+## Install it on Windows
+
+There's no public release yet.  To build the installer yourself, install [Inno Setup 7](https://jrsoftware.org/isdl.php) and run `installer\build.ps1`.  It adds a Windows service that only this computer can reach.  See the [user guide](docs/USER-GUIDE.md#installing-and-updating) for updating, removing, and resetting a password.
 
 ## Run it from source
 
