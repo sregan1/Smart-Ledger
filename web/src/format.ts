@@ -29,6 +29,20 @@ export const parseRate = (text: string): number => {
   if (t === '') return 0
   return /^(\d+|\d{1,3}(,\d{3})+)?(\.\d{1,4})?$/.test(t) ? Number(t.replace(/,/g, '')) : NaN
 }
+
+/** A quantity or rate that may be negative.  Blank is NaN, because leaving one out is usually a mistake. */
+export const parseNumber = (text: string): number => {
+  const t = text.trim()
+  if (t === '') return NaN
+  return t.startsWith('-') ? -parseRate(t.slice(1) || 'x') : parseRate(t)
+}
+
+/** Adds days to a calendar date without any time zone or daylight saving shift. */
+export const addDays = (iso: string, days: number) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
 export const formatRate = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 
 export const toCents = (n: number) => Math.round(n * 100)

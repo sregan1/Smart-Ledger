@@ -1,0 +1,195 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { api, unwrap } from '../api/client'
+import { useClosedPeriod } from '../components/override'
+import { StatusBadge } from '../components/status'
+import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
+import { formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
+import { saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
+
+const quantity = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 })
+const latest = (...dates: string[]) => dates.reduce((a, b) => (a > b ? a : b))
+
+export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
+  const k = saleKinds[kind]
+  const invoice = kind === 'Invoice'
+  const client = useQueryClient()
+  const sale = useQuery(saleQuery(kind, id))
+  const [voiding, setVoiding] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
+  const sent = useMutation({
+    mutationFn: (value: boolean) => unwrap(api.PUT('/api/invoices/{id}/sent', { params: { path: { id } }, body: { sent: value } })),
+    onSuccess: () => client.invalidateQueries(),
+  })
+  // The other kind of document this customer has, with something left on it.
+  const others = useQuery({ ...salesQuery(invoice ? 'CreditMemo' : 'Invoice', sale.data?.customerId), enabled: !!sale.data })
+  const usable = (others.data ?? []).filter((o) => o.balance > 0)
+
+  if (sale.isPending) return <Loading />
+  if (sale.isError) return <><ErrorNote error={sale.error} /><Link to={k.list} className="underline">Back to the list</Link></>
+  const s = sale.data
+  const isVoid = s.status === 'Void'
+
+  return (
+    <>
+      <Link to={k.list} className="text-sm underline underline-offset-2">All {invoice ? 'invoices' : 'credit memos'}</Link>
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold">{k.title} {s.number}</h1>
+        <StatusBadge status={s.status} />
+        <div className="ml-auto flex flex-wrap gap-2">
+          {!isVoid && <>
+            {invoice && <Button disabled={sent.isPending} onClick={() => sent.mutate(!s.sentAt)}>{s.sentAt ? 'Mark as not sent' : 'Mark as sent'}</Button>}
+            <Button onClick={() => setVoiding(true)}>Void</Button>
+            <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>
+          </>}
+          <a href={`${k.api}/${id}/pdf`} download className="inline-flex items-center rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">Download PDF</a>
+        </div>
+      </header>
+      <ErrorNote error={sent.error} />
+      {isVoid && <p className="card text-sm">This {k.name} is void.  It stays on file but no longer counts.</p>}
+      {!isVoid && s.balance > 0 && usable.length > 0 && (
+        <SuccessNote>
+          {invoice ? `${s.customerName} has unused credit you can put toward this invoice.` : `${s.customerName} has an unpaid invoice you can use this credit on.`}{' '}
+          <button type="button" className="font-semibold underline" onClick={() => setApplying(true)}>Apply credit</button>
+        </SuccessNote>
+      )}
+
+      <article className={`card space-y-5 ${isVoid ? 'opacity-60' : ''}`}>
+        <div className="flex flex-wrap justify-between gap-6 text-sm">
+          <div><p className="text-slate-600 dark:text-slate-400">{invoice ? 'Bill to' : 'Credit to'}</p><p className="whitespace-pre-line">{s.billTo || s.customerName}</p></div>
+          <dl className="grid grid-cols-[auto_auto] gap-x-4 text-right">
+            <dt className="text-slate-600 dark:text-slate-400">Date</dt><dd>{formatDate(s.date)}</dd>
+            {invoice && <>
+              {s.termName && <><dt className="text-slate-600 dark:text-slate-400">Terms</dt><dd>{s.termName}</dd></>}
+              <dt className="text-slate-600 dark:text-slate-400">Due</dt><dd>{formatDate(s.dueDate)}</dd>
+            </>}
+          </dl>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-label="Lines">
+            <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Description</th><th className="px-3 text-right">Quantity</th><th className="px-3 text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
+            <tbody>{s.lines.map((l, i) => (
+              <tr key={i} className="border-b border-slate-100 align-top dark:border-slate-800">
+                <td className="py-2 whitespace-pre-line">{l.description}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{quantity(l.quantity)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatRate(l.rate)}</td>
+                <td className="py-2 text-right tabular-nums">{formatMoney(l.amount)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <dl className="ml-auto grid w-fit grid-cols-[auto_8rem] gap-x-4 gap-y-1 text-right text-sm tabular-nums">
+          {s.tax !== 0 && <><dt>Subtotal</dt><dd>{formatMoney(s.subtotal)}</dd><dt>{s.taxName} ({s.taxPercent}%)</dt><dd>{formatMoney(s.tax)}</dd></>}
+          <dt>Total</dt><dd>{formatMoney(s.total)}</dd>
+          <dt className="text-base font-semibold">{invoice ? 'Still owed' : 'Credit left'}</dt><dd className="text-base font-semibold">{formatMoney(s.balance)}</dd>
+        </dl>
+        {s.message && <p className="text-sm whitespace-pre-line">{s.message}</p>}
+      </article>
+
+      {s.applied.length > 0 && (
+        <section className="card">
+          <h2 className="mb-2 font-semibold">{invoice ? 'Payments and credits' : 'Used on'}</h2>
+          <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            {s.applied.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-3 py-1">
+                <span>{formatDate(a.date)}</span>
+                {a.otherType === 'Payment' ? <span>Payment {a.otherNumber}</span>
+                  : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
+                <span className="ml-auto tabular-nums">{formatMoney(a.amount)}</span>
+                {a.otherType !== 'Payment' && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)} credit`} onClick={() => setRemoving(a)}>Remove</Button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {voiding && <VoidDialog kind={kind} sale={s} onClose={() => setVoiding(false)} />}
+      {applying && <ApplyDialog kind={kind} sale={s} others={usable} onClose={() => setApplying(false)} />}
+      {removing && <RemoveDialog applied={removing} onClose={() => setRemoving(null)} />}
+    </>
+  )
+}
+
+function VoidDialog({ kind, sale, onClose }: { kind: SaleKind; sale: Sale; onClose: () => void }) {
+  const k = saleKinds[kind]
+  const client = useQueryClient()
+  const closed = useClosedPeriod()
+  const run = useMutation({
+    mutationFn: () => closed.run((overrideReason) => saleCalls[kind].void(sale.id, { version: sale.version, overrideReason }), () => { void client.invalidateQueries(); onClose() }),
+  })
+  return (
+    <Dialog title={`Void ${k.name} ${sale.number}?`} onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <p>It will stop counting in every balance and report.  It stays on file, marked Void, and can't be brought back.  To fix a mistake instead, use Edit.</p>
+        {sale.applied.length > 0 && <p className="font-medium">{kind === 'Invoice'
+          ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
+          : 'The invoices this credit was used on will go back to being owed.'}</p>}
+        <ErrorNote error={run.error} />
+        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it</Button><Button variant="danger" disabled={run.isPending} onClick={() => run.mutate()}>Void {k.name}</Button></div>
+      </div>
+      {closed.dialog}
+    </Dialog>
+  )
+}
+
+function ApplyDialog({ kind, sale, others, onClose }: { kind: SaleKind; sale: Sale; others: Awaited<ReturnType<typeof saleCalls.Invoice.list>>; onClose: () => void }) {
+  const invoice = kind === 'Invoice'
+  const client = useQueryClient()
+  const closed = useClosedPeriod()
+  const most = (o: (typeof others)[number]) => Math.min(o.balance, sale.balance).toFixed(2)
+  const [otherId, setOther] = useState(others[0].id)
+  const [amount, setAmount] = useState(most(others[0]))
+  const other = others.find((o) => o.id === otherId) ?? others[0]
+  const earliest = latest(sale.date, other.date)
+  const [date, setDate] = useState(latest(today(), earliest))
+  const run = useMutation({
+    mutationFn: async () => {
+      const value = parseAmount(amount)
+      if (Number.isNaN(value)) throw new Error("The amount isn't a number.  Use digits, such as 250.00.")
+      await closed.run((overrideReason) => unwrap(api.POST('/api/applied-credits', {
+        body: { creditId: invoice ? other.id : sale.id, invoiceId: invoice ? sale.id : other.id, amount: value, date, overrideReason },
+      })), () => { void client.invalidateQueries(); onClose() })
+    },
+  })
+  return (
+    <Dialog title="Apply credit" onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+        <Field label={invoice ? 'Credit memo' : 'Invoice'}>
+          {(id) => (
+            <select id={id} className="input" value={otherId} onChange={(e) => {
+              const o = others.find((x) => x.id === Number(e.target.value))!
+              setOther(o.id); setAmount(most(o)); setDate(latest(date, sale.date, o.date))
+            }}>{others.map((o) => <option key={o.id} value={o.id}>{o.number}, {formatMoney(o.balance)} {invoice ? 'left' : 'owed'}</option>)}</select>
+          )}
+        </Field>
+        <Field label="Amount to apply">{(id) => <input id={id} className="input text-right" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
+        <Field label="Date" hint="Usually today.">{(id) => <input id={id} className="input" type="date" required min={earliest} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        <p className="text-sm text-slate-600 dark:text-slate-400">This lowers what {sale.customerName} still has to pay.  No money moves.</p>
+        <ErrorNote error={run.error} />
+        <div className="flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" disabled={run.isPending}>Apply</Button></div>
+      </form>
+      {closed.dialog}
+    </Dialog>
+  )
+}
+
+function RemoveDialog({ applied, onClose }: { applied: Sale['applied'][number]; onClose: () => void }) {
+  const client = useQueryClient()
+  const closed = useClosedPeriod()
+  const run = useMutation({
+    mutationFn: () => closed.run((overrideReason) => unwrap(api.POST('/api/applied-credits/{id}/remove', { params: { path: { id: applied.id } }, body: { overrideReason } })),
+      () => { void client.invalidateQueries(); onClose() }),
+  })
+  return (
+    <Dialog title="Remove this credit?" onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <p>{formatMoney(applied.amount)} goes back to being owed on the invoice, and back to being unused on the credit memo.</p>
+        <ErrorNote error={run.error} />
+        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it</Button><Button variant="danger" disabled={run.isPending} onClick={() => run.mutate()}>Remove credit</Button></div>
+      </div>
+      {closed.dialog}
+    </Dialog>
+  )
+}

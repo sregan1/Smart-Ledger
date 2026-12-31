@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, RouterProvider, useParams } from '@tanstack/react-router'
 import { Shell } from './components/shell'
 import { ErrorNote, Loading } from './components/ui'
 import { Accounts } from './pages/accounts'
 import { SignIn, Setup } from './pages/auth'
 import { Backups } from './pages/backups'
 import { Customers } from './pages/customers'
+import { SaleEditor } from './pages/sales-editor'
+import { SalesList } from './pages/sales-list'
+import { SaleView } from './pages/sales-view'
 import { Services } from './pages/services'
 import { Glossary, History } from './pages/reference'
 import { Home } from './pages/home'
@@ -13,6 +16,7 @@ import { Journal } from './pages/journal'
 import { Settings } from './pages/settings'
 import { TrialBalance } from './pages/trial-balance'
 import { sessionQuery } from './queries'
+import type { SaleKind } from './sales'
 
 const root = createRootRoute({ component: Shell, notFoundComponent: () => <p>That page doesn't exist.  Choose one from the menu.</p> })
 const page = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({ getParentRoute: () => root, path, component })
@@ -23,9 +27,23 @@ const formPage = <P extends string>(path: P, component: () => React.ReactNode) =
   validateSearch: (s: Record<string, unknown>): { new?: boolean } => (s.new ? { new: true } : {}),
 })
 
+function SaleById({ kind, edit }: { kind: SaleKind; edit?: boolean }) {
+  const id = Number(useParams({ strict: false }).id)
+  // The key gives each document a fresh page, so nothing carries over from the last one.
+  return edit ? <SaleEditor key={id} kind={kind} id={id} /> : <SaleView key={id} kind={kind} id={id} />
+}
+
 const router = createRouter({
   routeTree: root.addChildren([
     page('/', Home),
+    page('/invoices', () => <SalesList key="Invoice" kind="Invoice" />),
+    page('/invoices/new', () => <SaleEditor key="Invoice" kind="Invoice" />),
+    page('/invoices/$id', () => <SaleById kind="Invoice" />),
+    page('/invoices/$id/edit', () => <SaleById kind="Invoice" edit />),
+    page('/credit-memos', () => <SalesList key="CreditMemo" kind="CreditMemo" />),
+    page('/credit-memos/new', () => <SaleEditor key="CreditMemo" kind="CreditMemo" />),
+    page('/credit-memos/$id', () => <SaleById kind="CreditMemo" />),
+    page('/credit-memos/$id/edit', () => <SaleById kind="CreditMemo" edit />),
     page('/accounts', Accounts),
     formPage('/customers', Customers),
     formPage('/services', Services),

@@ -1,6 +1,6 @@
 # Smart Ledger User Guide
 
-This version covers your customers, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+This version covers your invoices, credit memos, customers, services, accounts, journal entries, the trial balance, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
 
 ## First run
 
@@ -20,6 +20,26 @@ This version covers your customers, services, accounts, journal entries, the tri
 In Smart Ledger choose **Import list** and pick the file.  Check which column is which and review the preview before importing.  Import only adds new names.  Balances aren't imported.
 
 Payment terms are managed in **Settings**.
+
+## Invoices
+
+1. Choose **New**, then **Invoice**.
+2. Pick the customer.  Their address, terms, and due date fill in.
+3. Add a line for each thing you're billing.  Choosing a service fills in its rate.  For a discount, use a quantity of -1.
+4. Choose **What will this do?** to see the effect, then **Save invoice**.
+5. **Download PDF**, send it to your customer, and choose **Mark as sent**.
+
+An invoice counts as soon as it's saved.  On cash-basis reports, its income waits until you're paid.
+
+Set your usual message and sales tax rate in **Settings**.
+
+To fix an invoice, choose **Edit**.  To cancel it, choose **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
+
+## Credit memos
+
+Use a credit memo to lower what a customer owes after billing.  Create it from **New**, then open it (or the invoice) and choose **Apply credit**.  You can use part of a credit now and the rest later.
+
+*Example:* you billed 10 hours but worked 8.  Create a credit memo for 2 hours at the same rate, then apply it to the invoice.
 
 ## Accounts
 
@@ -42,7 +62,7 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 
 ## Trial balance
 
-Shows every account's balance on a date.  Total debits and credits must match.  Profit from earlier years appears in Retained Earnings.
+Shows every account's balance on a date, counting income either when paid (cash) or when billed (accrual).  Total debits and credits must match.  Profit from earlier years appears in Retained Earnings.
 
 ## Backups
 

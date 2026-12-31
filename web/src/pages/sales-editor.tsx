@@ -1,0 +1,235 @@
+import { useRef, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useBlocker, useNavigate } from '@tanstack/react-router'
+import { Trash2 } from 'lucide-react'
+import { api, unwrap, type Schemas } from '../api/client'
+import { PageHeader, Tip } from '../components/help'
+import { useClosedPeriod } from '../components/override'
+import { EffectPreview } from '../components/preview'
+import { Button, ErrorNote, Field, Loading } from '../components/ui'
+import { addDays, formatMoney, parseNumber, today } from '../format'
+import { pageHelp } from '../help/pages'
+import { accountsQuery, companyQuery, customersQuery, servicesQuery, termsQuery } from '../queries'
+import { saleCalls, saleKinds, saleQuery, type Sale, type SaleKind, type SalesInput } from '../sales'
+
+type Customer = Schemas['CustomerInfo']
+
+/** Loads everything the form starts from, so it never opens half filled in. */
+export function SaleEditor({ kind, id }: { kind: SaleKind; id?: number }) {
+  const customers = useQuery(customersQuery)
+  const company = useQuery(companyQuery)
+  const accounts = useQuery(accountsQuery)
+  const services = useQuery(servicesQuery)
+  const terms = useQuery(termsQuery)
+  const sale = useQuery({ ...saleQuery(kind, id ?? 0), enabled: id !== undefined })
+  const error = customers.error ?? company.error ?? accounts.error ?? services.error ?? terms.error ?? sale.error
+  if (error) return <ErrorNote error={error} />
+  if (!customers.data || !company.data || !accounts.data || !services.data || !terms.data || (id !== undefined && !sale.data)) return <Loading />
+  return <Form key={id ?? 'new'} kind={kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} />
+}
+
+interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean }
+let lineKey = 0
+
+/** Name and address for the invoice, without repeating the name if the address already starts with it. */
+function billToFor(c: Customer) {
+  const name = c.companyName || c.name
+  const first = c.billingAddress.split('\n')[0].trim().toLowerCase()
+  return (first === name.toLowerCase() || first === c.name.toLowerCase() ? [c.billingAddress] : [name, c.billingAddress]).filter(Boolean).join('\n')
+}
+
+function Form({ kind, sale, customers, company, accounts, services, terms }: {
+  kind: SaleKind; sale?: Sale; customers: Customer[]; company: Schemas['CompanyInfo']; accounts: Schemas['AccountInfo'][]
+  services: Schemas['ServiceInfo'][]; terms: Schemas['TermInfo'][]
+}) {
+  const k = saleKinds[kind]
+  const invoice = kind === 'Invoice'
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const closed = useClosedPeriod()
+  const next = useQuery({ queryKey: ['next-number', kind], queryFn: () => saleCalls[kind].next(), enabled: !sale })
+
+  const income = accounts.filter((a) => a.type === 'Income' || a.type === 'OtherIncome')
+  const usualAccount = (income.find((a) => a.isActive && a.name === 'Consulting Income') ?? income.find((a) => a.isActive))?.id ?? 0
+  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false })
+
+  const [form, setForm] = useState(() => sale
+    ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
+    : { customerId: 0, number: '', date: today(), dueDate: today(), termName: '', billTo: '', message: invoice ? company.invoiceMessage : '', tax: String(company.salesTaxPercent) })
+  const [lines, setLines] = useState<Line[]>(() => sale
+    ? sale.lines.map((l) => ({ key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable }))
+    : [blank()])
+  const [version] = useState(sale?.version ?? 0)
+  const [showTax, setShowTax] = useState(form.tax !== '0' || lines.some((l) => l.taxable))
+  const dirty = useRef(false)
+  useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm(`Leave without saving this ${k.name}?`), enableBeforeUnload: () => dirty.current })
+
+  // Lines nobody has filled in are ignored.
+  const used = lines.filter((l) => l.serviceId || l.description.trim() || l.rate.trim())
+  const amounts = used.map((l) => ({ quantity: parseNumber(l.quantity), rate: parseNumber(l.rate), taxable: showTax && l.taxable }))
+  const taxPercent = showTax ? parseNumber(form.tax) : 0
+  const readable = !Number.isNaN(taxPercent) && amounts.every((a) => !Number.isNaN(a.quantity) && !Number.isNaN(a.rate))
+  // The server does the arithmetic, so what you see is exactly what will be saved.
+  const totals = useQuery({
+    queryKey: ['sales-totals', amounts, taxPercent], enabled: readable && used.length > 0, placeholderData: keepPreviousData, staleTime: Infinity, gcTime: 60_000,
+    queryFn: () => unwrap(api.POST('/api/sales/totals', { body: { lines: amounts, taxPercent } })),
+  })
+  const shown = readable && used.length > 0 ? totals.data : undefined
+  const amountOf = (key: number) => { const at = used.findIndex((l) => l.key === key); return at < 0 || shown?.amounts.length !== used.length ? '' : formatMoney(shown.amounts[at]) }
+
+  const body = (overrideReason: string | null): SalesInput => ({
+    ...form, taxPercent, version, overrideReason, dueDate: invoice ? form.dueDate : form.date, termName: invoice ? form.termName : '',
+    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, ...amounts[i] })),
+  })
+  const check = () => {
+    if (!form.customerId) throw new Error('Choose a customer.')
+    if (used.length === 0) throw new Error('Add at least one line, with a description and a rate.')
+    if (!readable) throw new Error('A quantity, rate, or tax rate is blank or isn\'t a number.  Use digits, such as 1.5 or 185.00.')
+  }
+  const preview = useMutation({ mutationFn: async () => { check(); return saleCalls[kind].preview(body(null)) } })
+  const save = useMutation({
+    mutationFn: async () => {
+      check()
+      let saved: Sale | undefined
+      await closed.run(
+        async (reason) => { saved = sale ? await saleCalls[kind].update(sale.id, body(reason)) : await saleCalls[kind].create(body(reason)) },
+        () => {
+          dirty.current = false
+          void client.invalidateQueries()
+          void navigate({ to: k.view, params: { id: String(saved!.id) } })
+        },
+      )
+    },
+  })
+
+  // Any change makes an earlier preview or error out of date.
+  const touched = () => { dirty.current = true; preview.reset(); save.reset() }
+  const change = (patch: Partial<typeof form>) => { touched(); setForm({ ...form, ...patch }) }
+  const changeLine = (key: number, patch: Partial<Line>) => { touched(); setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l))) }
+  const dueFrom = (date: string, termName: string) => { const t = terms.find((x) => x.name === termName); return t && date ? addDays(date, t.dueDays) : form.dueDate }
+
+  const pickCustomer = (id: number) => {
+    const c = customers.find((x) => x.id === id)
+    if (!c) { change({ customerId: 0 }); return }
+    const termName = c.termName ?? ''
+    change({ customerId: id, billTo: billToFor(c), termName, dueDate: termName ? dueFrom(form.date, termName) : form.dueDate })
+  }
+  const pickService = (key: number, id: number) => {
+    const s = services.find((x) => x.id === id)
+    if (!s) { changeLine(key, { serviceId: 0 }); return }
+    changeLine(key, { serviceId: id, description: s.description || s.name, rate: String(s.rate), accountId: s.incomeAccountId, taxable: s.taxable })
+    if (s.taxable && company.salesTaxPercent > 0) setShowTax(true)
+  }
+
+  const locked = (sale?.applied.length ?? 0) > 0
+  const customerChoices = customers.filter((c) => c.isActive || c.id === sale?.customerId)
+
+  return (
+    <>
+      <PageHeader title={sale ? `Edit ${k.name} ${sale.number}` : `New ${k.name}`} help={invoice ? pageHelp.invoices : pageHelp.creditMemos}
+        plain={invoice ? 'Who to bill, and for what.' : 'Who gets the credit, and why.'} />
+      {customers.length === 0 && <p className="card text-sm">You need a customer first.  <Link className="font-medium underline" to="/customers" search={{ new: true }}>Add a customer</Link></p>}
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        <section className="card grid gap-4 sm:grid-cols-2" aria-label="Details">
+          <Field label="Customer" hint={locked ? "Can't change while payments or credits are applied." : undefined}>
+            {(id) => (
+              <select id={id} className="input" required disabled={locked} value={form.customerId || ''} onChange={(e) => pickCustomer(Number(e.target.value))}>
+                <option value="">Choose a customer</option>
+                {customerChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            )}
+          </Field>
+          <Field label="Number" hint={sale ? undefined : 'Leave blank to use the next number.'}>
+            {(id) => <input id={id} className="input" maxLength={40} required={!!sale} placeholder={next.data?.number} value={form.number} onChange={(e) => change({ number: e.target.value })} />}
+          </Field>
+          <Field label={invoice ? 'Invoice date' : 'Date'}>
+            {(id) => <input id={id} className="input" type="date" required value={form.date} onChange={(e) => change({ date: e.target.value, dueDate: dueFrom(e.target.value, form.termName) })} />}
+          </Field>
+          {invoice && <div className="grid grid-cols-2 gap-3">
+            <Field label="Payment terms">
+              {(id) => (
+                <select id={id} className="input" value={form.termName} onChange={(e) => change({ termName: e.target.value, dueDate: dueFrom(form.date, e.target.value) })}>
+                  <option value="">Custom</option>
+                  {form.termName && !terms.some((t) => t.name === form.termName) && <option>{form.termName}</option>}
+                  {terms.map((t) => <option key={t.id}>{t.name}</option>)}
+                </select>
+              )}
+            </Field>
+            <Field label="Due date">{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value, termName: '' })} />}</Field>
+          </div>}
+          <div className="sm:col-span-2">
+            <Field label={invoice ? 'Bill to' : 'Credit to'} hint="Filled in from the customer.  Changes here affect only this document.">
+              {(id) => <textarea id={id} className="input" rows={4} value={form.billTo} onChange={(e) => change({ billTo: e.target.value })} />}
+            </Field>
+          </div>
+        </section>
+
+        <section className="card space-y-4" aria-label="Lines">
+          <h2 className="font-semibold">{invoice ? 'What you\'re billing for' : 'What the credit is for'}
+            {invoice && <Tip>For a discount, add a line with a quantity of -1 and the discount as the rate.</Tip>}</h2>
+          {lines.map((l, i) => (
+            <fieldset key={l.key} className="space-y-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+              <legend className="sr-only">Line {i + 1}</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_6rem_7rem_8rem_2.5rem] sm:items-end">
+                <label className="col-span-2 text-xs font-medium sm:col-span-1">Service
+                  <select className="input mt-1" value={l.serviceId} onChange={(e) => pickService(l.key, Number(e.target.value))}>
+                    <option value={0}>None: type it in</option>
+                    {services.filter((s) => s.isActive || s.id === l.serviceId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-medium">Quantity<input className="input mt-1 text-right" inputMode="decimal" value={l.quantity} onChange={(e) => changeLine(l.key, { quantity: e.target.value })} /></label>
+                <label className="text-xs font-medium">Rate<input className="input mt-1 text-right" inputMode="decimal" value={l.rate} onChange={(e) => changeLine(l.key, { rate: e.target.value })} /></label>
+                <div className="text-right text-xs font-medium">Amount<div className={`mt-1 py-2 text-sm tabular-nums ${totals.isPlaceholderData ? 'opacity-50' : ''}`}>{amountOf(l.key) || '—'}</div></div>
+                <Button variant="ghost" className="justify-self-end" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => { touched(); setLines(lines.filter((x) => x.key !== l.key)) }}><Trash2 size={15} /></Button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_16rem]">
+                <label className="text-xs font-medium">Description<textarea className="input mt-1" rows={2} value={l.description} onChange={(e) => changeLine(l.key, { description: e.target.value })} /></label>
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium">Counts as
+                    <select className="input mt-1" value={l.accountId} onChange={(e) => changeLine(l.key, { accountId: Number(e.target.value) })}>
+                      {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                  </label>
+                  {showTax && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
+                </div>
+              </div>
+            </fieldset>
+          ))}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex gap-2">
+              <Button onClick={() => { touched(); setLines([...lines, blank()]) }}>Add line</Button>
+              {!showTax && <Button variant="ghost" onClick={() => setShowTax(true)}>Add sales tax</Button>}
+            </div>
+            <dl className="ml-auto grid grid-cols-[auto_8rem] items-center gap-x-4 gap-y-1 text-right text-sm" aria-live="polite">
+              {showTax && <>
+                <dt>Subtotal</dt><dd className="tabular-nums">{shown ? formatMoney(shown.subtotal) : '—'}</dd>
+                <dt className="flex items-center justify-end gap-2"><label htmlFor="tax-rate">{company.salesTaxName} %</label><input id="tax-rate" className="input w-20 text-right" inputMode="decimal" value={form.tax} onChange={(e) => change({ tax: e.target.value })} /></dt>
+                <dd className="tabular-nums">{shown ? formatMoney(shown.tax) : '—'}</dd>
+              </>}
+              <dt className="text-base font-semibold">Total</dt><dd className="text-base font-semibold tabular-nums">{shown ? formatMoney(shown.total) : '—'}</dd>
+            </dl>
+          </div>
+          {!readable && used.length > 0 && <p className="text-right text-sm text-amber-700 dark:text-amber-400">A number is missing or can't be read.</p>}
+          <ErrorNote error={readable ? totals.error : null} />
+        </section>
+
+        <section className="card">
+          <Field label="Message to the customer" hint="Printed at the bottom.  You can set a usual message in Settings.">
+            {(id) => <textarea id={id} className="input" rows={3} value={form.message} onChange={(e) => change({ message: e.target.value })} />}
+          </Field>
+        </section>
+
+        {preview.data && <EffectPreview lines={preview.data} note={invoice
+          ? "On cash-basis reports, this income doesn't count until you're paid."
+          : "On cash-basis reports, a credit changes your income only once it's applied to an invoice."} />}
+        <ErrorNote error={preview.error ?? save.error} />
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button className="mr-auto" onClick={() => preview.mutate()} disabled={preview.isPending}>What will this do?</Button>
+          <Button onClick={() => void navigate(sale ? { to: k.view, params: { id: String(sale.id) } } : { to: k.list })}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>Save {k.name}</Button>
+        </div>
+      </form>
+      {closed.dialog}
+    </>
+  )
+}

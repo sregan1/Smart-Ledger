@@ -3,8 +3,19 @@ export interface PageHelp { title: string; points: string[] }
 export const pageHelp = {
   home: { title: 'About this version', points: [
     'Work down the checklist to get your books ready.',
-    'Smart Ledger is being built in stages.  Invoices, payments, expenses, and bank imports are still to come.',
+    'Smart Ledger is being built in stages.  Invoices and credit memos work now; payments, expenses, and bank imports are still to come.',
     'Keep using your current accounting software until those are ready.',
+  ] },
+  invoices: { title: 'How invoices work', points: [
+    'An invoice counts as soon as you save it: what the customer owes you goes up, and so does your income.  On cash-basis reports, the income waits until you\'re paid.',
+    '"Not sent" only reminds you to send it.  Download the PDF, email it, then choose "Mark as sent".',
+    'Editing changes the original; the earlier version is kept in History.',
+    'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
+  ] },
+  creditMemos: { title: 'How credit memos work', points: [
+    'A credit memo is the opposite of an invoice: it lowers what a customer owes and takes back the income.',
+    'After saving it, apply it to one or more of the customer\'s unpaid invoices.  You can use part now and the rest later.',
+    'Choose the same "Counts as" account as the original invoice line, so the right income is reduced.',
   ] },
   customers: { title: 'How customers work', points: [
     'A customer is anyone you bill.  Their email, address, and payment terms will fill in on invoices.',
@@ -31,6 +42,7 @@ export const pageHelp = {
   trialBalance: { title: 'Why these numbers?', points: [
     'Each line is the total of every entry in that account up to the date you choose.',
     'Income and expenses start over at the beginning of each year.  Profit from earlier years appears in Retained Earnings.',
+    'On the cash basis, unpaid invoices are left out, and income appears when it\'s received.  On accrual, it appears when you bill.',
     'The two totals must match.  If they ever differ, run Verify Books on the Backups page.',
   ] },
   backups: { title: 'How backups work', points: [

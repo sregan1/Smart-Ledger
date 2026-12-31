@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, BookOpen, History, Home, LogOut, Moon, NotebookPen, Package, Plus, Users, Scale, Settings, Sun, Wallet } from 'lucide-react'
+import { Archive, BookOpen, FileMinus, FileText, History, Home, LogOut, Moon, NotebookPen, Package, Plus, Users, Scale, Settings, Sun, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { glossary } from '../help/glossary'
 import { initialTheme, usePreference } from '../preferences'
 import { accountsQuery, customersQuery, sessionQuery } from '../queries'
+import { salesQuery } from '../sales'
 import { Button } from './ui'
 
 const nav = [
   { to: '/', label: 'Home', icon: Home },
+  { to: '/invoices', label: 'Invoices', icon: FileText },
+  { to: '/credit-memos', label: 'Credit memos', icon: FileMinus },
   { to: '/customers', label: 'Customers', icon: Users },
   { to: '/services', label: 'Services', icon: Package },
   { to: '/accounts', label: 'Chart of accounts', icon: Wallet },
@@ -78,6 +81,10 @@ function NewMenu() {
       <Button variant="primary" className="w-full" aria-expanded={open} onClick={() => setOpen(!open)}><Plus size={17} /> New</Button>
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          {([['Invoice', '/invoices/new'], ['Credit memo', '/credit-memos/new']] as const).map(([label, to]) => (
+            <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
+              onClick={() => { setOpen(false); void navigate({ to }) }}>{label}</button>
+          ))}
           {([['Customer', '/customers'], ['Service', '/services'], ['Journal entry', '/journal']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: { new: true } }) }}>{label}</button>
@@ -93,9 +100,11 @@ function Search() {
   const navigate = useNavigate()
   const accounts = useQuery(accountsQuery)
   const customers = useQuery(customersQuery)
+  const invoices = useQuery(salesQuery('Invoice'))
   const q = text.trim().toLowerCase()
   const results = q === '' ? [] : [
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
+    ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
     ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
     ...(accounts.data ?? []).filter((a) => `${a.number} ${a.name}`.toLowerCase().includes(q)).map((a) => ({ label: a.name, kind: 'Account', to: '/accounts' as const })),
     ...glossary.filter((g) => `${g.term} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.term, kind: 'Glossary', to: '/glossary' as const })),
@@ -103,7 +112,7 @@ function Search() {
 
   return (
     <div className="relative w-full max-w-sm">
-      <input className="input" type="search" placeholder="Search customers, accounts, and more" aria-label="Search" value={text}
+      <input className="input" type="search" placeholder="Search invoices, customers, and more" aria-label="Search" value={text}
         onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setText('') }} />
       {q !== '' && (
         <ul className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
@@ -111,7 +120,7 @@ function Search() {
           {results.map((r) => (
             <li key={r.kind + r.label}>
               <button type="button" className="flex w-full justify-between rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
-                onClick={() => { setText(''); void navigate({ to: r.to }) }}>
+                onClick={() => { setText(''); void navigate('params' in r ? { to: r.to, params: r.params } : { to: r.to }) }}>
                 {r.label}<span className="text-xs text-slate-500 dark:text-slate-400">{r.kind}</span>
               </button>
             </li>

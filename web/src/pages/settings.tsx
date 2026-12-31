@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
-import { formatDate, today } from '../format'
+import { formatDate, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { companyQuery, sessionQuery, termsQuery } from '../queries'
@@ -17,6 +17,7 @@ export function Settings() {
       <ErrorNote error={company.error} />
       {company.data ? <>
         <CompanyForm company={company.data} />
+        <Invoicing company={company.data} />
         <Logo hasLogo={company.data.hasLogo} />
         <ClosingDate closingDate={company.data.closingDate} />
       </> : <Loading />}
@@ -58,6 +59,39 @@ function CompanyForm({ company }: { company: Schemas['CompanyInfo'] }) {
       <ErrorNote error={save.error} />
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save company</Button>
+    </form>
+  )
+}
+
+function Invoicing({ company }: { company: Schemas['CompanyInfo'] }) {
+  const client = useQueryClient()
+  const [name, setName] = useState(company.salesTaxName)
+  const [percent, setPercent] = useState(String(company.salesTaxPercent))
+  const [message, setMessage] = useState(company.invoiceMessage)
+  const save = useMutation({
+    mutationFn: async () => {
+      const salesTaxPercent = parseRate(percent)
+      if (Number.isNaN(salesTaxPercent)) throw new Error("The sales tax rate isn't a number.  Use digits, such as 6.25.")
+      await unwrap(api.PUT('/api/company/invoicing', { body: { salesTaxName: name, salesTaxPercent, invoiceMessage: message } }))
+    },
+    onSuccess: () => client.invalidateQueries(companyQuery),
+  })
+  return (
+    <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+      <h2 className="font-semibold">Invoices</h2>
+      <Field label="Usual message to customers" hint="Starts off each new invoice.  A good place for how to pay you.">
+        {(id) => <textarea id={id} className="input" rows={3} value={message} onChange={(e) => { setMessage(e.target.value); save.reset() }} />}
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Sales tax rate (%)" hint="Leave at 0 if you don't charge sales tax.  Many places don't tax consulting; ask your accountant.">
+          {(id) => <input id={id} className="input" inputMode="decimal" value={percent} onChange={(e) => { setPercent(e.target.value); save.reset() }} />}
+        </Field>
+        <Field label="Name shown on invoices">{(id) => <input id={id} className="input" value={name} onChange={(e) => { setName(e.target.value); save.reset() }} />}</Field>
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Changes apply to new invoices only.</p>
+      <ErrorNote error={save.error} />
+      {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
+      <Button type="submit" variant="primary" disabled={save.isPending}>Save invoice settings</Button>
     </form>
   )
 }
