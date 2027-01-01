@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.AspNetCore.Antiforgery;
@@ -10,9 +11,20 @@ namespace SmartLedger.Server;
 
 public static class DataFolder
 {
-    /// <summary>Creates the data folder.  A new folder on Windows is closed to other users of the PC.</summary>
+    private const UnixFileMode OnlyMe = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
+    /// <summary>One for the whole PC on Windows, where a service runs it.  On a Mac, each person has their own.</summary>
+    public static string Usual => Path.Combine(Environment.GetFolderPath(OperatingSystem.IsWindows() ? Environment.SpecialFolder.CommonApplicationData : Environment.SpecialFolder.LocalApplicationData), "SmartLedger");
+
+    /// <summary>Takes away the permissions given here from every file this program makes, wherever it is.</summary>
+    [DllImport("libc", EntryPoint = "umask")]
+    private static extern uint Withhold(uint permissions);
+
+    /// <summary>Creates the data folder, closed to other users of the computer.</summary>
     public static void Prepare(DataPaths paths)
     {
+        // Everything for the group and for everyone else.  This covers copies of backups in other folders too.
+        if (!OperatingSystem.IsWindows()) Withhold(0b000_111_111);
         if (!Directory.Exists(paths.Root))
         {
             if (OperatingSystem.IsWindows())
@@ -27,9 +39,11 @@ public static class DataFolder
             }
             else
             {
-                Directory.CreateDirectory(paths.Root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                Directory.CreateDirectory(paths.Root, OnlyMe);
             }
         }
+        // It may have been copied here from another Mac, or made by hand.
+        else if (!OperatingSystem.IsWindows() && File.GetUnixFileMode(paths.Root) != OnlyMe) File.SetUnixFileMode(paths.Root, OnlyMe);
         Directory.CreateDirectory(paths.Keys);
         Directory.CreateDirectory(paths.Backups);
     }

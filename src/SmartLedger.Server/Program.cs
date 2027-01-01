@@ -66,7 +66,7 @@ async Task<WebApplication> BuildAsync(bool practice)
 
     var configured = builder.Configuration["SmartLedger:DataPath"];
     var paths = new DataPaths(string.IsNullOrWhiteSpace(configured)
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SmartLedger")
+        ? DataFolder.Usual
         : Path.Combine(builder.Environment.ContentRootPath, configured));
     if (practice) paths = new DataPaths(Path.Combine(paths.Root, "practice"));
     if (resettingPassword) builder.Logging.ClearProviders();
@@ -146,6 +146,8 @@ async Task<WebApplication> BuildAsync(bool practice)
     {
         keys.PersistKeysToFileSystem(new DirectoryInfo(paths.Keys));
         if (OperatingSystem.IsWindows()) keys.ProtectKeysWithDpapi(protectToLocalMachine: true);
+        // Resetting a password reads nothing that's saved, so it has no need to open the keychain.
+        else if (OperatingSystem.IsMacOS()) KeychainEncryptor.Use(builder.Services, resettingPassword ? null : MacKeychain.Key());
     }
 
     builder.Services.AddIdentityCore<IdentityUser>(o =>
