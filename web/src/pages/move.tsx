@@ -73,13 +73,13 @@ function Content({ step, info, onSaved }: { step: StepKey; info: Info; onSaved: 
   const asOf = formatDate(info.asOf)
   switch (step) {
     case 'Lists': return <>
-      <p><b>Easiest:</b> one portable company file from QuickBooks covers steps 1 to 3.  It also looks for mistakes in the old books.</p>
+      <p><b>Easiest:</b> one portable company file from QuickBooks Desktop, or the file QuickBooks Online exports, covers steps 1 to 3.  It also looks for mistakes in the old books.</p>
       <div><Link to="/quickbooks"><Button variant="primary">Use one QuickBooks file</Button></Link></div>
       <p>Or bring in each list from its own file.  Each page has an <b>Import</b> button that says which file to make.  Do this first, so names already match when invoices and expenses arrive.</p>
       <div className="flex flex-wrap gap-2"><Go to="/customers">Customers ({info.customers})</Go><Go to="/vendors">Vendors ({info.vendors})</Go><Go to="/services">Services ({info.services})</Go></div>
     </>
     case 'Balances': return <>
-      <p>A portable QuickBooks file can <Link to="/quickbooks" className="underline underline-offset-2">fill these in for you</Link>.  Otherwise, copy the QuickBooks Balance Sheet for {asOf}, on the cash basis.  A {'?'} beside each account says whether to type it as positive or negative.</p>
+      <p>Your QuickBooks file can <Link to="/quickbooks" className="underline underline-offset-2">fill these in for you</Link>.  Otherwise, copy the QuickBooks Balance Sheet for {asOf}, on the cash basis.  A {'?'} beside each account says whether to type it as positive or negative.</p>
       <p>{!info.hasBalances ? 'Nothing is entered yet.' : info.difference === 0 ? 'They\'re in, and both sides match.' : <span className="text-red-700 dark:text-red-400">They're off by {formatMoney(Math.abs(info.difference))}, so something is missing or mistyped.</span>}</p>
       <Go to="/start">Starting balances</Go>
     </>

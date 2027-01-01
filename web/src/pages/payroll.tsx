@@ -12,7 +12,7 @@ import { Button, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, parseNumber, toCents } from '../format'
 import { pageHelp } from '../help/pages'
-import { accountsQuery } from '../queries'
+import { accountsQuery, companyQuery } from '../queries'
 import { payRunQuery, payrollQuery, payStartQuery } from '../spending'
 
 type Row = Schemas['PayRunSummary']
@@ -71,6 +71,9 @@ type Amount = (typeof amounts)[number]
 
 function Form({ id, input, accounts, isFirst }: { id?: number; input: Input; accounts: Accounts; isFirst: boolean }) {
   const client = useQueryClient()
+  // Only a corporation has officers.  Anyone else's owner isn't paid wages.
+  const kind = useQuery(companyQuery).data?.kind
+  const hasOfficers = input.officer !== 0 || (kind !== 'SoleProprietor' && kind !== 'Partnership')
   const navigate = useNavigate()
   const closed = useClosedPeriod()
   const [form, setForm] = useState({ date: input.date, bankAccountId: input.bankAccountId, allAtOnce: input.allAtOnce, reference: input.reference, memo: input.memo, accounts: input.accounts })
@@ -119,9 +122,10 @@ function Form({ id, input, accounts, isFirst }: { id?: number; input: Input; acc
         <section className="card space-y-4" aria-label="Wages">
           <h2 className="font-semibold">1. Wages, before anything is taken out</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {money('officer', 'Officer wages', "Yours, and any other shareholder's who works in the business.  The S corporation return lists these on their own line.")}
-            {money('wages', 'Other wages', 'Everyone else.  Leave blank if there\'s nobody else.')}
+            {hasOfficers && money('officer', 'Officer wages', "Yours, and any other shareholder's who works in the business.  The corporation's tax return lists these on their own line.")}
+            {hasOfficers ? money('wages', 'Other wages', 'Everyone else.  Leave blank if there\'s nobody else.') : money('wages', 'Wages', 'For employees.')}
           </div>
+          {!hasOfficers && <p className={muted}>{kind === 'Partnership' ? 'Partners aren\'t paid wages.  Record what they\'re paid for their work as an expense, under Guaranteed Payments to Partners.' : 'You aren\'t an employee of your own business.  Money you take out is a transfer to Owner\'s Draws.'}</p>}
         </section>
         <section className="card space-y-4" aria-label="Taken out of pay">
           <h2 className="font-semibold">2. Taken out of pay</h2>
@@ -153,8 +157,8 @@ function Form({ id, input, accounts, isFirst }: { id?: number; input: Input; acc
         <details className="card" open={missing ? true : undefined}>
           <summary className="cursor-pointer font-semibold">Accounts used, and notes</summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {account('officerId', 'Officer wages go to', costs)}
-            {account('wagesId', 'Other wages go to', costs)}
+            {hasOfficers && <>{account('officerId', 'Officer wages go to', costs)}</>}
+            {account('wagesId', hasOfficers ? 'Other wages go to' : 'Wages go to', costs)}
             {account('taxId', 'Employer taxes go to', costs)}
             {account('contributionId', 'Company contributions go to', costs)}
             {account('owedId', 'Taxes wait in', ['CurrentLiability'])}

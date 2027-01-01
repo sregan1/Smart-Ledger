@@ -12,11 +12,15 @@ public record OldService(string Name, string Description, decimal Rate, string A
 /// <summary>QuickBooks' own record of which invoice or bill a payment or credit paid.</summary>
 public record OldLink(string PaidKey, string OwedKey, long Cents);
 
-/// <summary>Everything read from a QuickBooks portable company file.</summary>
+/// <summary>Everything read from a QuickBooks portable company file, or from what QuickBooks Online exports.</summary>
+/// <param name="Links">Null when the old books don't say, as with QuickBooks Online, so they're worked out.</param>
 /// <param name="Deposited">Payments that went to the bank in a deposit, and when.</param>
 public partial record OldCompany(IReadOnlyList<OldAccount> Accounts, IReadOnlyList<OldPerson> Customers, IReadOnlyList<OldPerson> Vendors, IReadOnlyList<OldService> Services,
-    IReadOnlyList<OldEntry> Entries, IReadOnlyList<OldLink> Links, IReadOnlyDictionary<string, DateOnly> Deposited)
+    IReadOnlyList<OldEntry> Entries, IReadOnlyList<OldLink>? Links, IReadOnlyDictionary<string, DateOnly> Deposited)
 {
+    /// <summary>What was compared with QuickBooks Online's own reports, in words.  Null for a portable file.</summary>
+    public IReadOnlyList<string>? Checks { get; init; }
+
     /// <summary>Entries from a portable file are numbered differently from a report's, so their keys start differently.</summary>
     public const char KeyStart = '@';
 
@@ -183,7 +187,7 @@ public partial record OldCompany(IReadOnlyList<OldAccount> Accounts, IReadOnlyLi
     private static partial Regex LongNumber();
 
     /// <summary>People sometimes name an account after a whole card number.  Keep only the last four digits, and never store the rest.</summary>
-    private static string Hide(string text) => LongNumber().Replace(text, m =>
+    internal static string Hide(string text) => LongNumber().Replace(text, m =>
     {
         var digits = m.Value.Where(char.IsDigit).Select(c => c - '0').Reverse().ToList();
         var sum = digits.Select((d, i) => i % 2 == 0 ? d : d * 2 > 9 ? d * 2 - 9 : d * 2).Sum();

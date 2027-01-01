@@ -29,13 +29,14 @@ export function Portable({ info, onChange }: { info: Info; onChange: (info: Info
 }
 
 function Mistakes({ info }: { info: Info }) {
+  const online = info.checks.length > 0
   return (
     <section className="card space-y-3 text-sm">
       <h2 className="font-semibold">2. Look for mistakes in the old books</h2>
-      <SuccessNote>{info.transactions.toLocaleString()} transactions were read, from {formatDate(info.from)} to {formatDate(info.to)}.  All {info.accounts} accounts add up to the balances QuickBooks has.</SuccessNote>
+      <SuccessNote>{info.transactions.toLocaleString()} transactions were read, from {formatDate(info.from)} to {formatDate(info.to)}.  {online ? info.checks.join('  ') : `All ${info.accounts} accounts add up to the balances QuickBooks has.`}</SuccessNote>
       {info.later > 0 && <p>{count(info.later, 'transaction is', 'transactions are')} dated after {formatDate(info.asOf)}, when these books take over, so {info.later === 1 ? 'it stays' : 'they stay'} in QuickBooks.  Enter {info.later === 1 ? 'it' : 'them'} here, or bring {info.later === 1 ? 'it' : 'them'} in from your bank.</p>}
       {info.concerns.length === 0 ? <p>None of the usual mistakes were found.</p> : <>
-        <p>{info.concerns.length === 1 ? 'One thing is' : `${info.concerns.length} things are`} worth a look.  It's best to fix them in QuickBooks, make a new portable file, and choose that one.  You can also go on without fixing them.</p>
+        <p>{info.concerns.length === 1 ? 'One thing is' : `${info.concerns.length} things are`} worth a look.  It's best to fix them in QuickBooks, {online ? 'export again, and choose the new file' : 'make a new portable file, and choose that one'}.  You can also go on without fixing them.</p>
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">{info.concerns.map((c) => (
           <li key={c.title} className="py-2"><details><summary className="cursor-pointer"><span className="font-medium">{c.title}</span> ({c.count.toLocaleString()}, {formatMoney(Math.abs(c.amount))})</summary>
             <div className="mt-2 space-y-2 pl-4">

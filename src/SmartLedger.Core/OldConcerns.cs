@@ -44,7 +44,7 @@ public static class OldConcerns
         Add("Entries that look the same", "The same kind, day, name, and amount, more than once.  It can be right, such as two identical tickets.", "Compare them with your bank statement, and delete any that are really one.",
             entries.Where(e => e.Name != "" && OldBooks.TypeOf(e.Type) is "check" or "creditcardcharge" or "payment" or "bill" or "invoice").GroupBy(e => (e.Type, e.Date, e.Name.ToLowerInvariant(), Total(e), e.Lines[0].Account)).SelectMany(g => g.Skip(1)).Select(e => new OldConcernLine(e.Date, e.Type, e.Number, e.Name, Total(e))));
 
-        var paid = company.Links.GroupBy(l => l.OwedKey).ToDictionary(g => g.Key, g => g.Sum(l => l.Cents));
+        var paid = (company.Links ?? Guess(entries, l => Is(l, AccountType.AccountsReceivable))).GroupBy(l => l.OwedKey).ToDictionary(g => g.Key, g => g.Sum(l => l.Cents));
         Add("Invoices unpaid for more than a year", "They may never be paid, or the payment may be recorded somewhere else.", "If you've given up on one, ask your accountant how to write it off.  If it was paid, use Receive Payments in QuickBooks.",
             entries.Where(e => OldBooks.TypeOf(e.Type) == "invoice" && (e.Due ?? e.Date) < asOf.AddYears(-1)).Select(e => new OldConcernLine(e.Date, e.Type, e.Number, e.Name, e.Lines.Where(l => Is(l, AccountType.AccountsReceivable)).Sum(l => l.Cents) - paid.GetValueOrDefault(e.Key))).Where(l => l.Cents > 0));
 
@@ -59,6 +59,14 @@ public static class OldConcerns
         Add("Cost accounts with more in than out", "A cost account adds up what you spent, so more coming back than going out usually means something landed in the wrong account.", "Open each account in QuickBooks, and check the money coming in.", Ends((a, end) => AccountRules.ClassOf(a.Type) == AccountClass.Expense && end < 0, -1));
         Add("Income accounts with more out than in", "An income account adds up what you earned, so a total below zero usually means something landed in the wrong account.", "Open each account in QuickBooks, and check the money going out.", Ends((a, end) => AccountRules.ClassOf(a.Type) == AccountClass.Income && end > 0));
         return found;
+    }
+
+    private static List<OldLink> Guess(List<OldEntry> entries, Func<OldLine, bool> isOwed)
+    {
+        long On(OldEntry e) => e.Lines.Where(isOwed).Sum(l => l.Cents);
+        static string Whose(OldEntry e) => e.Name.Split(':')[0];
+        return [.. OldBooks.Match(entries.Where(e => OldBooks.TypeOf(e.Type) == "invoice").Select(e => new Owed(e.Key, Whose(e), e.Name, e.Date, e.Number, On(e))),
+            entries.Where(e => OldBooks.TypeOf(e.Type) is "payment" or "creditmemo").Select(e => new Paid(e.Key, Whose(e), e.Name, e.Date, e.Memo, -On(e)))).Select(p => new OldLink(p.Paid.Key, p.Owed.Key, p.Cents))];
     }
 
     private static long Total(OldEntry e) => e.Lines.Where(l => l.Cents > 0).Sum(l => l.Cents);

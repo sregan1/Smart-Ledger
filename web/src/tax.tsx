@@ -12,7 +12,19 @@ export const isProfit = (type: Schemas['AccountType']) => profitTypes.includes(t
 
 /** The lines an account of this type can go on. */
 export const linesFor = (type: Schemas['AccountType'], lines: TaxLineInfo[]) => lines.filter((l) => (l.part === 'Owners' ? ownerTypes : profitTypes).includes(type))
-export const lineLabel = (l: TaxLineInfo) => (l.number.startsWith('K') ? `Schedule K, line ${l.number.slice(2)}: ${l.name}` : `Line ${l.number}: ${l.name}`)
+export function lineLabel(l: TaxLineInfo) {
+  const schedule = /^(K|L|M-1|M-2) (.+)$/.exec(l.number)
+  if (schedule) return `Schedule ${schedule[1]}, line ${schedule[2]}: ${l.name}`
+  return l.number === '' ? l.name : /^\d/.test(l.number) ? `Line ${l.number}: ${l.name}` : `${l.number}: ${l.name}`
+}
+
+/** How a business is taxed, in the words people use for it. */
+export const businessKinds: { kind: Schemas['BusinessKind']; name: string; about: string; form: string }[] = [
+  { kind: 'SoleProprietor', name: 'Sole proprietor, or an LLC with one owner', about: 'Just you, and you haven\'t asked the IRS for anything else.', form: 'Schedule C, with your own return' },
+  { kind: 'Partnership', name: 'Partnership, or an LLC with several owners', about: 'Two or more owners, each taxed on their share.', form: 'Form 1065' },
+  { kind: 'SCorporation', name: 'S corporation', about: 'A corporation or LLC that filed Form 2553.  Owners who work in it are on payroll.', form: 'Form 1120-S' },
+  { kind: 'Corporation', name: 'C corporation', about: 'The company pays its own income tax.', form: 'Form 1120' },
+]
 
 export function LineOptions({ type, lines }: { type: Schemas['AccountType']; lines: TaxLineInfo[] }) {
   return <><option value="">{isProfit(type) ? 'Not chosen yet' : 'None'}</option>{linesFor(type, lines).map((l) => <option key={l.line} value={l.line}>{lineLabel(l)}</option>)}</>

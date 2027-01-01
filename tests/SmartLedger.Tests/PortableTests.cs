@@ -91,7 +91,7 @@ public class PortableTests
         Assert.Equal((8m, 125m, "Strategy"), (first.Lines[1].Quantity, first.Lines[1].Rate, first.Lines[1].Memo));
         Assert.Equal((2.5m, 130.33m), c.Entries.Where(e => e.Number == "1003").Select(e => (e.Lines[1].Quantity, e.Lines[1].Rate)).Single());
         Assert.Equal("Second, the one that was paid\nin full", c.Entries.Single(e => e.Number == "1002").Lines[1].Memo);
-        Assert.Equal(3, c.Links.Count);
+        Assert.Equal(3, c.Links!.Count);
         Assert.Equal(2, c.Deposited.Count);
     }
 

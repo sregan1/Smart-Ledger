@@ -239,6 +239,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/kind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KindUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KindChange"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/company/closing-date": {
         parameters: {
             query?: never;
@@ -6641,6 +6680,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quickbooks/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortableInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quickbooks/file/{id}": {
         parameters: {
             query?: never;
@@ -12095,6 +12169,11 @@ export interface components {
             hasLastBudget: boolean;
             rows: components["schemas"]["BudgetRow"][];
         };
+        /**
+         * @default SCorporation
+         * @enum {unknown}
+         */
+        BusinessKind: "SCorporation" | "SoleProprietor" | "Partnership" | "Corporation";
         CashPlace: {
             /** Format: int32 */
             accountId: number;
@@ -12177,6 +12256,8 @@ export interface components {
             /** Format: int32 */
             fiscalYearStartMonth: number;
             payLink: string;
+            kind: components["schemas"]["BusinessKind"];
+            taxForm: string;
         };
         CompanyUpdate: {
             name: string;
@@ -12973,6 +13054,16 @@ export interface components {
             /** Format: int32 */
             tagId?: null | number;
         };
+        KindChange: {
+            form: string;
+            adds: string[];
+            unsure: string[];
+        };
+        KindUpdate: {
+            kind: components["schemas"]["BusinessKind"];
+            /** @default false */
+            apply: boolean;
+        };
         LoanCandidate: {
             /** Format: int32 */
             loanId: number;
@@ -13536,6 +13627,7 @@ export interface components {
             later: number;
             lists: components["schemas"]["PortableList"][];
             concerns: components["schemas"]["PortableConcern"][];
+            checks: string[];
         };
         PortableList: {
             kind: components["schemas"]["ImportKind"];
@@ -14335,6 +14427,7 @@ export interface components {
             companyName: string;
             /** Format: date */
             booksBegin: string;
+            kind?: components["schemas"]["BusinessKind"];
         };
         SmtpUpdate: {
             fromName: string;
@@ -14498,7 +14591,7 @@ export interface components {
         /** @enum {unknown} */
         TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp" | "AccountantAsked" | "LoanDue";
         /** @enum {unknown} */
-        TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
+        TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans" | "GuaranteedPayments" | "IncomeTax" | "CarAndTruck" | "Commissions" | "ContractLabor" | "Insurance" | "LegalFees" | "OfficeExpense" | "EquipmentRent" | "Supplies" | "Travel" | "Utilities";
         TaxLineInfo: {
             line: components["schemas"]["TaxLine"];
             number: string;

@@ -43,7 +43,8 @@ export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; respo
 }
 
 /** For sending a file as the whole request body. */
-export async function sendFile<T>(method: 'PUT' | 'POST', url: string, file: File, headers: Record<string, string> = {}): Promise<T> {
+/** One file as it is, or several as a form. */
+export async function sendFile<T>(method: 'PUT' | 'POST', url: string, file: File | FormData, headers: Record<string, string> = {}): Promise<T> {
   const response = await fetch(url, { method, body: file, headers: { ...headers, 'X-SmartLedger-Token': token } })
   const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined)
   if (!response.ok) throw toError(body, response.status)

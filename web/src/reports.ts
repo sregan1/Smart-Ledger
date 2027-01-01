@@ -25,7 +25,7 @@ export const reportList: { kind: Kind; name: string; about: string; term?: strin
   { kind: 'TimeByProject', name: 'Time by Project', about: 'Where your hours went.', detail: 'Show each entry', noBasis: true },
   { kind: 'UnbilledWork', name: 'Unbilled Work', about: 'What you\'ve done or bought for customers and not billed yet, as of now.', oneDay: true, now: true, detail: 'Show each item', noBasis: true },
   { kind: 'Estimates', name: 'Estimates', term: 'Estimate', about: 'What you\'ve offered, and what came of it.', noBasis: true },
-  { kind: 'TaxSummary', name: 'Tax Summary', about: 'Your year arranged by line of the S corporation tax return, Form 1120-S.', compare: true },
+  { kind: 'TaxSummary', name: 'Tax Summary', about: 'Your year arranged by line of your tax return.', compare: true },
   { kind: 'MissingReceipts', name: 'Charges Without a Receipt', about: 'Larger charges with no receipt attached.', noBasis: true },
   { kind: 'Payroll', name: 'Payroll Summary', about: 'Each payday by quarter, to check against your provider\'s totals.', noBasis: true },
   { kind: 'Form1099', name: '1099 Totals', about: 'What you paid each vendor who may need a 1099.', detail: 'Show each payment', noBasis: true },

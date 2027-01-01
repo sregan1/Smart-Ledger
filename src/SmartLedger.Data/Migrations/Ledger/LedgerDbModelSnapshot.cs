@@ -640,6 +640,12 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("SCorporation");
+
                     b.Property<byte[]>("Logo")
                         .HasColumnType("BLOB");
 

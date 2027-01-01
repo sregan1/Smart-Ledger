@@ -23,7 +23,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 
 ## What works today
 
-- Setup with a starting chart of accounts for a services business taxed as an S corporation
+- Setup with a starting chart of accounts for a services business: sole proprietor, partnership, S corporation, or C corporation
 - Invoices and credit memos with your logo, a PDF preview before you save, optional sales tax, and cash or accrual figures
 - Estimates that become a project, one invoice, or staged invoices
 - Projects billed hourly, by fixed fee, or by monthly retainer, with a timer and a weekly timesheet
@@ -45,6 +45,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - An optional bank connection that brings in new activity each day, through [SimpleFIN Bridge](https://beta-bridge.simplefin.org/)
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
+- Move from QuickBooks Online with the file it exports, checked against its own Balance Sheet (new)
 - One file to move from QuickBooks Desktop: lists, starting balances, and history from a portable company file, checked against QuickBooks to the cent
 - Reconciling against bank statements
 - Guided steps for common jobs: bill a customer, record a payment, sort bank activity, pay a credit card, close the month, send your accountant the year
@@ -57,7 +58,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Profit by project, with what you earn for each hour
 - Tags that split your profit by parts of your business, as classes do in QuickBooks
 - A yearly budget, with budget vs. actual and a warning when a category goes over
-- A tax summary by line of Form 1120-S
+- A tax summary by line of Schedule C, Form 1065, Form 1120-S, or Form 1120
 - Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Saved reports whose dates move along by themselves, and sets of them that download together
 - A list of likely mistakes in your old books, to fix or mark as fine one at a time

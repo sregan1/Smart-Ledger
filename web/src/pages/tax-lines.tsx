@@ -4,7 +4,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader } from '../components/help'
 import { Button, ErrorNote, Loading, SuccessNote } from '../components/ui'
 import { pageHelp } from '../help/pages'
-import { accountsQuery } from '../queries'
+import { accountsQuery, companyQuery } from '../queries'
 import { isProfit, LineOptions, linesFor, taxLinesQuery, type TaxLine } from '../tax'
 
 type Account = Schemas['AccountInfo']
@@ -13,6 +13,7 @@ export function TaxLines() {
   const client = useQueryClient()
   const accounts = useQuery(accountsQuery)
   const lines = useQuery(taxLinesQuery)
+  const form = useQuery(companyQuery).data?.taxForm
   const save = useMutation({
     mutationFn: ({ id, line }: { id: number; line: TaxLine | null }) => unwrap(api.PUT('/api/accounts/tax-line', { body: { accountIds: [id], taxLine: line } })),
     onSettled: () => client.invalidateQueries(),
@@ -24,11 +25,11 @@ export function TaxLines() {
   const groups: [string, string, Account[]][] = [
     ['Needs a line', 'Until you choose, these are listed on their own at the bottom of the Tax Summary.', missing],
     ['Income and spending', '', profit.filter((a) => a.taxLine)],
-    ['Owners', 'Money you put in and take out.  Choose a line only for distributions and for loans from owners.', all.filter((a) => lines.data && !isProfit(a.type) && a.role === 'None' && linesFor(a.type, lines.data).length > 0)],
+    ['Owners', 'Money you put in and take out.  Choose a line only for what owners take out and for loans from them.', all.filter((a) => lines.data && !isProfit(a.type) && a.role === 'None' && linesFor(a.type, lines.data).length > 0)],
   ]
   return (
     <>
-      <PageHeader title="Tax lines" plain="Where each category goes on the S corporation tax return, Form 1120-S." help={pageHelp.taxLines}
+      <PageHeader title="Tax lines" plain={`Where each category goes on your tax return${form ? `, ${form}` : ''}.`} help={pageHelp.taxLines}
         actions={<Link to="/reports/$kind" params={{ kind: 'TaxSummary' }}><Button>See the Tax Summary</Button></Link>} />
       <ErrorNote error={accounts.error ?? lines.error ?? save.error} />
       {(accounts.isPending || lines.isPending) && <Loading />}

@@ -33,8 +33,19 @@ You need to be an administrator on this computer.
 ## First run
 
 1. Enter your company name and the date your books begin.
-2. Choose a user name and a password of at least 12 characters.
-3. Follow the checklist on the Home page.
+2. Choose how the business is taxed.  It decides your starting accounts and your tax form.
+
+| Choose | If | You file |
+|---|---|---|
+| Sole proprietor | It's just you, or an LLC with only you, and you never asked the IRS for anything else | Schedule C |
+| Partnership | There are two or more owners, or an LLC with several | Form 1065 |
+| S corporation | You filed Form 2553, and pay yourself through payroll | Form 1120-S |
+| C corporation | The company pays its own income tax | Form 1120 |
+
+3. Choose a user name and a password of at least 12 characters.
+4. Follow the checklist on the Home page.
+
+**Changed how you're taxed?**  Change it under **Kind of business** in **Settings**.  It shows what will happen first.  Your categories move to the new form's lines, any missing accounts are added, and no amount or balance changes.
 
 ## Try the practice company first
 
@@ -57,7 +68,7 @@ Choose **Practice company** at the bottom of the menu.  It opens in its own tab 
 
 Open **Settings**, then **Move from QuickBooks**.  It lists six steps in the right order, and remembers where you are, so take as many days as you need.
 
-The quickest way is one **portable company file**, which covers the first three steps.  See [Bring in QuickBooks history](#bring-in-quickbooks-history).
+The quickest way is one **portable company file** from QuickBooks Desktop, or the **exported file** from QuickBooks Online.  Either one covers the first three steps.  See [Bring in QuickBooks history](#bring-in-quickbooks-history).
 
 1. **Lists:** import customers, vendors, and services.
 2. **Starting balances:** what you had and owed when the old books ended.
@@ -72,7 +83,7 @@ Some steps check themselves off when your books show they're done.  Comparing ne
 
 ## Starting balances
 
-Once your old year is final, open **Settings**, then **Starting balances**.  If you have a QuickBooks portable file, [it can fill these in for you](#bring-in-quickbooks-history), and you only check them.
+Once your old year is final, open **Settings**, then **Starting balances**.  If you have a QuickBooks portable file, or a file from QuickBooks Online, [it can fill these in for you](#bring-in-quickbooks-history), and you only check them.
 
 ![Starting balances, with each account's amount written out in words, such as "You owe $220.00"](images/starting-balances.png)
 
@@ -126,6 +137,33 @@ Smart Ledger refuses a file it can't fully read, or one that doesn't add up to Q
 
 Full backups (.qbb) and company files (.qbw) can't be read.  Tax IDs, bank numbers, and passwords in the file aren't read either.
 
+### From QuickBooks Online
+
+QuickBooks Online can export your data as one .zip file of Excel files.
+
+1. In QuickBooks Online, choose the gear, then **Export data**.
+2. Set the dates to **All dates**.  Under **Reports**, turn on **Journal**, **Balance Sheet**, and **Profit and Loss**.  Under **Lists**, turn on **Customers** and **Vendors**.
+3. Choose **Export to Excel**.
+4. Under **Reports**, open **Account List** and export it to Excel too.  It says what kind each account is.
+5. In Smart Ledger, choose both files at once.  Then follow steps 3 to 7 above.
+
+Smart Ledger adds up the Journal and compares it with the Balance Sheet and the Profit and Loss.  If any account is off by a cent, nothing is used, and it says which account to look at.
+
+| If it says | Do this |
+|---|---|
+| The Journal doesn't agree with the Balance Sheet | Export them again on the same day, with **All dates** |
+| They don't say what kind of account something is | Include the **Account List** |
+| A report has more than one column | Show it for one period, with no comparisons |
+| A report is on the cash basis | It still works, but less is compared.  For a full check, choose **Accrual** and export again |
+
+*Example:* you export only this year's Journal.  It shows $4,000 going through Checking, but the Balance Sheet says $9,000.  Smart Ledger stops and tells you, so $5,000 of older activity isn't missed.
+
+Good to know:
+
+- **This is new,** and it was built with made-up files, so look over everything before you import.  QuickBooks Online also changes its pages and reports often.
+- **Uncleared checks** aren't in these files.  Add them to your starting balances yourself.
+- **Products and services** aren't part of the export.  Import them from the **Services** page.
+
 ### With a report
 
 1. In QuickBooks Desktop, choose **Reports**, **Accountant & Taxes**, then **Journal**.  Set **Dates** to **All**, then choose **Excel**, **Create New Worksheet**, and save it as a CSV file.
@@ -142,7 +180,7 @@ Good to know:
 - **Do this instead of typing in unpaid invoices** under Starting balances.  One you've already typed in isn't doubled.
 - **Payments:** a report doesn't say which invoice each one paid, so Smart Ledger works it out, and marks any that could go more than one way.  Each customer's total is right either way.
 - **Bills** count on the day you paid them.  Ones you hadn't paid are left out, so record them when you pay.
-- **Import again** any time before you stop using QuickBooks.  Only what's new comes in.  Keep using the same kind of file, because a report and a portable file number their transactions differently.
+- **Import again** any time before you stop using QuickBooks.  Only what's new comes in.  Keep using the same kind of file, because each kind numbers its transactions differently.
 - **Take it out** at the bottom of the page removes a whole import.  A backup is made first.
 - Your books must begin on the first day of a fiscal year.  For taxes on the older years, use QuickBooks' own reports.
 
@@ -540,7 +578,7 @@ Keep your payroll service: it pays people, works out the taxes, and files the fo
 
 *Example:* gross pay is $4,000, and $900 is held back, so take-home pay is $3,100.  Your share of taxes is $306.  You owe $1,206 in taxes, and the payday costs the business $4,306.
 
-- **Officer wages** are yours, and any other shareholder's who works in the business.  Form 1120-S lists them on their own line, apart from **Other wages**.
+- **Officer wages** are yours, and any other shareholder's who works in the business.  The corporation's tax return lists them on their own line, apart from **Other wages**.  A sole proprietor or partner isn't on payroll, so you won't see this.
 - **Taxes not paid yet** show at the top of **Payroll**.  In **Bank activity**, the pay withdrawal matches its pay run, and a tax withdrawal is recognized by its exact amount.  If you pay different amounts, such as state taxes on their own, choose **Something I paid for**, then **Payroll Liabilities**.
 - A provider's fee is an ordinary expense.
 - **Payroll Summary**, under **Reports**, lists each payday by quarter to check against your provider's totals.
@@ -828,14 +866,17 @@ Open **Budget** under **Your books**.
 
 ## Taxes and your accountant
 
-**Tax Summary** arranges the year by line of Form 1120-S, the S corporation tax return.  It isn't a tax return or tax advice.
+**Tax Summary** arranges the year by line of your tax return: Schedule C, Form 1065, Form 1120-S, or Form 1120.  It isn't a tax return or tax advice, and it files nothing.  The top of the report says which year's form the line numbers come from.
 
 ![The Tax Summary, arranged by line of Form 1120-S](images/tax-summary.png)
 
 - The standard categories already have a line.  To change one, open **Chart of accounts**, then **Tax lines**.
-- Officer wages, distributions, equipment, and loans from owners have their own section, because accountants always ask.
+- What owners were paid and took out, equipment, and loans from owners have their own section, because accountants always ask.
 - Meals are split in half, because usually only half can be deducted.
 - Anything not on a line yet is listed at the bottom.
+- On Schedule C, a home office isn't included, because it's worked out on the return itself.
+
+*Example:* you're a sole proprietor who took out $30,000 and made $50,000.  The Tax Summary shows $50,000, because you're taxed on what you made, not on what you took out.
 
 ### 1099 totals
 

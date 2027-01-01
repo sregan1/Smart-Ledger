@@ -58,9 +58,39 @@ public static class AccountRules
 
 public record AccountTemplate(string Number, string Name, AccountType Type, string Description, SystemRole Role = SystemRole.None, TaxLine? Tax = null);
 
-/// <summary>Starting chart of accounts for a services-only S corporation.</summary>
+/// <summary>Starting charts of accounts for a services-only business.</summary>
 public static class ChartOfAccounts
 {
+    /// <summary>The owners' accounts, and the few costs, that depend on how the business is taxed.  Everything else is the same for all.</summary>
+    public static IReadOnlyList<AccountTemplate> For(BusinessKind kind) => kind switch
+    {
+        BusinessKind.SCorporation => SCorporationServices,
+        BusinessKind.SoleProprietor => Change(kind, ["2500", "3000", "3100", "3200", "6000"],
+            new("3000", "Owner's Investment", AccountType.Equity, "Your own money that you put into the business."),
+            new("3200", "Owner's Draws", AccountType.Equity, "Money you take out for yourself.  It isn't a cost of the business.", Tax: TaxLine.Distributions),
+            new("6220", "Car and Truck", AccountType.Expense, "Costs of a car you use for the business.", Tax: TaxLine.CarAndTruck)),
+        BusinessKind.Partnership => Change(kind, ["2500", "3000", "3100", "3200", "6000"],
+            new("2500", "Loan from Partner", AccountType.LongTermLiability, "Money a partner lent the business that it will pay back.", Tax: TaxLine.OwnerLoans),
+            new("3000", "Partner Contributions", AccountType.Equity, "Money partners put into the business.  You can add one of these for each partner."),
+            new("3200", "Partner Distributions", AccountType.Equity, "Money paid out to partners from their share.  You can add one of these for each partner.", Tax: TaxLine.Distributions),
+            new("6000", "Guaranteed Payments to Partners", AccountType.Expense, "What partners are paid for their work, whether or not there's a profit.", Tax: TaxLine.GuaranteedPayments)),
+        BusinessKind.Corporation => Change(kind, ["3200"],
+            new("3200", "Dividends Paid", AccountType.Equity, "Profit the company pays out to its shareholders, not as wages.", Tax: TaxLine.Distributions),
+            new("8200", "Federal Income Tax", AccountType.OtherExpense, "Income tax the company itself pays.", Tax: TaxLine.IncomeTax)),
+        _ => throw new LedgerException("Choose what kind of business it is."),
+    };
+
+    private static List<AccountTemplate> Change(BusinessKind kind, string[] without, params AccountTemplate[] with)
+    {
+        var form = TaxForm.For(kind);
+        // Schedule C has lines of its own for costs the other forms put together.
+        TaxLine? Line(AccountTemplate t) => kind != BusinessKind.SoleProprietor ? (t.Tax is { } tax && form.Of(tax) is null ? TaxLine.OtherDeductions : t.Tax) : t.Number switch
+        {
+            "5000" => TaxLine.ContractLabor, "5100" or "6200" => TaxLine.Travel, "6140" => TaxLine.Insurance, "6150" => TaxLine.LegalFees, "6170" => TaxLine.OfficeExpense, "6190" => TaxLine.Utilities, _ => t.Tax,
+        };
+        return [.. SCorporationServices.Where(t => !without.Contains(t.Number)).Select(t => t with { Tax = Line(t) }).Concat(with).OrderBy(t => t.Number, StringComparer.Ordinal)];
+    }
+
     public static readonly IReadOnlyList<AccountTemplate> SCorporationServices =
     [
         new("1000", "Checking", AccountType.Bank, "Your main business bank account."),

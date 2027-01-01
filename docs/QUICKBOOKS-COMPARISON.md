@@ -83,7 +83,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Unpaid invoices and bills by age, by customer, by vendor, trial balance, and general ledger | Yes | |
 | Budgets, and budget vs. actual | Yes | One budget a year |
 | Closing date and audit trail | Yes | |
-| Tax line mapping | Yes | Form 1120-S only |
+| Tax line mapping | Yes | Schedule C, and Forms 1065, 1120-S, and 1120 |
 | Saved (memorized) reports | Yes | Dates that move along, your choice of columns, and sets that download together |
 | PDF and Excel export | Yes | |
 | Accountant's copy | Yes | One file with the year's reports and a workbook for changes.  You approve each change they send back, and can keep working meanwhile |
@@ -95,6 +95,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Customer, vendor, and service list import | Yes | |
 | Opening balances and history import | Yes | From a QuickBooks Desktop portable file (.QBM) or a report.  Tried with real books, and every year's profit matched to the cent |
+| Moving from QuickBooks Online | Yes, new | From the Excel files it exports, checked against its own Balance Sheet.  Built with made-up files, so not yet tried with a real company |
 | Cleaning up old mistakes | Yes | Lists the likely ones, with what to do about each.  QuickBooks has this only for accountants |
 | Guided move from QuickBooks | Yes | A dated checklist that compares the two sets of totals |
 | Backup, restore, and verify | Yes | |
@@ -120,8 +121,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | More users and permissions | If asked | Needs access from another computer |
 | Mileage | If asked | A simple log and the yearly rate |
 | Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
-| Other tax forms (Schedule C, 1065, and 1120) | If asked | Opens the app to more kinds of business |
-| Import from QuickBooks Online | If asked | Its reports have a different layout |
 
 ## Missing, and we shouldn't build
 

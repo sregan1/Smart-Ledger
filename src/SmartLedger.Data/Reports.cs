@@ -167,7 +167,7 @@ public partial class ReportService(LedgerDb db)
             if (await db.Lines.AnyAsync(l => l.TagId != null))
             {
                 var accounts = await db.Accounts.AsNoTracking().ToListAsync();
-                var (_, sums) = await ByTagAsync(new("", 1, cash, accounts), from, last);
+                var (_, sums) = await ByTagAsync(new("", 1, cash, accounts, default), from, last);
                 var all = sums[^1];
                 foreach (var s in sums.SkipLast(1)) foreach (var (account, cents) in s) all[account] = all.GetValueOrDefault(account) - cents;
                 if (accounts.Any(a => AccountRules.IsProfitAndLoss(a.Type) && all.GetValueOrDefault(a.Id) != 0)) wrong.Add($"Profit & Loss by tag ({basis})");

@@ -13,7 +13,7 @@ import { Caution, Finished, Step } from './frame'
 import { refresh, useAnswers } from './saved'
 
 const guide = 'Send my accountant the year'
-const contents = ['Profit & Loss, with the year before beside it', 'Balance Sheet, with the year before beside it', 'Trial Balance', 'General Ledger, with every entry', 'Tax Summary, by line of Form 1120-S', 'Unpaid Invoices by Age', 'A workbook for their changes and questions']
+const contents = ['Profit & Loss, with the year before beside it', 'Balance Sheet, with the year before beside it', 'Trial Balance', 'General Ledger, with every entry', 'Tax Summary, by line of your tax return', 'Unpaid Invoices by Age', 'A workbook for their changes and questions']
 
 export function YearGuide() {
   const company = useQuery(companyQuery)

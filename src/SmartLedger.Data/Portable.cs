@@ -59,7 +59,8 @@ public record PortableList(ImportKind Kind, IReadOnlyList<string> New, int Same,
 public record PortableConcernLine(DateOnly? Date, string Type, string Number, string Name, decimal Amount);
 public record PortableConcern(string Title, string Why, string Fix, int Count, decimal Amount, IReadOnlyList<PortableConcernLine> Lines);
 /// <param name="Later">How many are dated after the last day of the old books.</param>
-public record PortableInfo(string Id, string FileName, int Transactions, DateOnly From, DateOnly To, int Accounts, DateOnly AsOf, int Later, IReadOnlyList<PortableList> Lists, IReadOnlyList<PortableConcern> Concerns);
+/// <param name="Checks">What was compared with QuickBooks Online's own reports.  Empty for a portable file, which has its own balances to match.</param>
+public record PortableInfo(string Id, string FileName, int Transactions, DateOnly From, DateOnly To, int Accounts, DateOnly AsOf, int Later, IReadOnlyList<PortableList> Lists, IReadOnlyList<PortableConcern> Concerns, IReadOnlyList<string> Checks);
 public record PortableListsInput(IReadOnlyList<ImportKind> Kinds);
 
 /// <param name="NewType">Set to add a new account with this name.</param>
@@ -77,7 +78,8 @@ public class PortableService(LedgerDb db, LedgerService ledger, OldCompanyStore 
 {
     private Task<DateOnly> BeginsAsync() => db.Company.Select(c => c.BooksBegin).SingleAsync();
 
-    public async Task<PortableInfo> OpenAsync(string name, byte[] data) => await InfoAsync(files.Add(name.Trim() is { Length: > 200 } n ? n[..200] : name.Trim(), OldCompany.Read(data)));
+    public Task<PortableInfo> OpenAsync(string name, byte[] data) => OpenAsync(name, OldCompany.Read(data));
+    public Task<PortableInfo> OpenAsync(string name, OldCompany company) => InfoAsync(files.Add(name.Trim() is { Length: > 200 } n ? n[..200] : name.Trim(), company));
 
     public async Task<PortableInfo> InfoAsync(string id)
     {
@@ -85,7 +87,7 @@ public class PortableService(LedgerDb db, LedgerService ledger, OldCompanyStore 
         var c = file.Company;
         return new(id, file.FileName, c.Entries.Count, c.Entries[0].Date, c.Entries[^1].Date, c.Accounts.Count, asOf, c.Entries.Count(e => e.Date > asOf),
             [await ListAsync(ImportKind.Customers, c), await ListAsync(ImportKind.Vendors, c), await ListAsync(ImportKind.Services, c)],
-            [.. OldConcerns.Find(c, asOf).Select(x => new PortableConcern(x.Title, x.Why, x.Fix, x.Count, Money.FromCents(x.Cents), [.. x.Lines.Select(l => new PortableConcernLine(l.Date, l.Type, l.Number, l.Name, Money.FromCents(l.Cents)))]))]);
+            [.. OldConcerns.Find(c, asOf).Select(x => new PortableConcern(x.Title, x.Why, x.Fix, x.Count, Money.FromCents(x.Cents), [.. x.Lines.Select(l => new PortableConcernLine(l.Date, l.Type, l.Number, l.Name, Money.FromCents(l.Cents)))]))], c.Checks ?? []);
     }
 
     private async Task<PortableList> ListAsync(ImportKind kind, OldCompany c)
@@ -137,7 +139,7 @@ public class PortableService(LedgerDb db, LedgerService ledger, OldCompanyStore 
         var asOf = company.BooksBegin.AddDays(-1);
         if (ReportService.FiscalYearStart(company.BooksBegin, company.FiscalYearStartMonth) != company.BooksBegin)
             throw new LedgerException("Your books begin partway through a year, so the balances also need this year's income and costs so far.  Type them from the QuickBooks reports, on the Starting balances page.");
-        if (c.Entries[^1].Date < asOf.AddMonths(-3)) throw new LedgerException($"This file stops on {c.Entries[^1].Date:MMMM d, yyyy}, but your old books run through {asOf:MMMM d, yyyy}.  Make a new portable file once the year is finished.");
+        if (c.Entries[^1].Date < asOf.AddMonths(-3)) throw new LedgerException($"This file stops on {c.Entries[^1].Date:MMMM d, yyyy}, but your old books run through {asOf:MMMM d, yyyy}.  {(c.Checks is null ? "Make a new portable file" : "Export from QuickBooks Online again")} once the year is finished.");
 
         var ends = c.Entries.Where(e => e.Date <= asOf).SelectMany(e => e.Lines).GroupBy(l => l.Account).ToDictionary(g => g.Key, g => g.Sum(l => l.Cents));
         long End(OldAccount a) => ends.GetValueOrDefault(a.Name);
@@ -176,6 +178,8 @@ public class PortableService(LedgerDb db, LedgerService ledger, OldCompanyStore 
         // Waiting too long is more likely a mistake than a check still to be cashed.
         var waiting = OldConcerns.Waiting(c, asOf).Where(w => w.Entry.Date >= asOf.AddDays(-OldConcerns.LateDays) && rows.Any(r => r.Old.Name == w.Line.Account && !r.Choice.Leave)).ToList();
         if (waiting.Count > 0) notes.Add($"{waiting.Count} recent {(waiting.Count == 1 ? "transaction hadn't" : "transactions hadn't")} been reconciled, so {(waiting.Count == 1 ? "it's" : "they're")} listed as not cleared yet.  Remove any that are on your last bank statement.");
+
+        if (c.Checks is not null) notes.Add("QuickBooks Online doesn't export which checks and deposits your bank hadn't seen yet.  Add any to the list of uncleared items, so your first reconciliation matches.");
 
         var left = -(rows.Where(r => !r.Choice.Leave).Sum(r => End(r.Old)) + recent.Sum(u => u.Cents));
         StartingInput? fill = null;

@@ -302,7 +302,7 @@ function Exclude({ line, onDone }: FormProps) {
   const save = useMutation({ mutationFn: () => unwrap(api.POST('/api/bank/lines/{id}/exclude', { params: { path: { id: line.id } } })), onSuccess: () => onDone() })
   return (
     <div className="space-y-3">
-      <p>Only do this for a duplicate, or if you've recorded it another way.  Your books won't match your statement if you leave out something real.  For something personal, choose "Between my own accounts" and Shareholder Distributions.</p>
+      <p>Only do this for a duplicate, or if you've recorded it another way.  Your books won't match your statement if you leave out something real.  For something personal, choose "Between my own accounts" and the account for money you take out, such as Shareholder Distributions or Owner's Draws.</p>
       <ErrorNote error={save.error} />
       <Button disabled={save.isPending} onClick={() => save.mutate()}>Leave it out</Button>
     </div>

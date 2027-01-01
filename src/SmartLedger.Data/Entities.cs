@@ -128,6 +128,8 @@ public class CompanySettings
     public DateOnly BooksBegin { get; set; }
     public int FiscalYearStartMonth { get; set; } = 1;
     public bool CashBasis { get; set; } = true;
+    /// <summary>How it's taxed.  It decides the tax form, and never changes an amount.</summary>
+    public BusinessKind Kind { get; set; }
     public DateOnly? ClosingDate { get; set; }
     /// <summary>Where the year's reports go.</summary>
     public string AccountantEmail { get; set; } = "";

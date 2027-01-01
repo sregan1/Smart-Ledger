@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { OwnFieldSettings } from '../components/own-fields'
+import { KindChoice } from '../components/kind'
 import { TagSettings } from '../components/tags'
 import { companyQuery, emailQuery, sessionQuery, termsQuery, updatesQuery } from '../queries'
 
@@ -23,6 +24,7 @@ export function Settings() {
       <ErrorNote error={company.error} />
       {company.data ? <>
         <CompanyForm company={company.data} />
+        <Kind company={company.data} />
         <Invoicing company={company.data} />
         <section className="card flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -102,6 +104,30 @@ function CompanyForm({ company }: { company: Schemas['CompanyInfo'] }) {
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save company</Button>
     </form>
+  )
+}
+
+function Kind({ company }: { company: Schemas['CompanyInfo'] }) {
+  const client = useQueryClient()
+  const [kind, setKind] = useState(company.kind)
+  const run = (apply: boolean) => unwrap(api.PUT('/api/company/kind', { body: { kind, apply } }))
+  const look = useQuery({ queryKey: ['company', 'kind', company.kind, kind], queryFn: () => run(false), enabled: kind !== company.kind })
+  const save = useMutation({ mutationFn: () => run(true), onSuccess: () => client.invalidateQueries() })
+  const d = look.data
+  return (
+    <section className="card space-y-3 text-sm">
+      <h2 className="text-base font-semibold">Kind of business</h2>
+      <p>It decides which tax form the <Link to="/reports/$kind" params={{ kind: 'TaxSummary' }} className="underline">Tax Summary</Link> follows, which is {company.taxForm} now.  Ask your accountant if you aren't sure.</p>
+      <KindChoice value={kind} onChange={(k) => { setKind(k); save.reset() }} />
+      <ErrorNote error={look.error ?? save.error} />
+      {kind !== company.kind && d && <div className="space-y-2 rounded-md bg-slate-50 px-4 py-3 dark:bg-slate-800/50">
+        <p>Your categories move to the lines of {d.form}.  No amount, balance, or report total changes, and nothing is renamed or deleted.</p>
+        {d.adds.length > 0 && <p>These accounts are added: {d.adds.join(', ')}.</p>}
+        {d.unsure.length > 0 && <p>{d.unsure.join(', ')} {d.unsure.length === 1 ? 'has' : 'have'} no clear line on that form, so the Tax Summary will list {d.unsure.length === 1 ? 'it' : 'them'} separately until you choose one.</p>}
+        <Button variant="primary" disabled={save.isPending} onClick={() => save.mutate()}>Change it</Button>
+      </div>}
+      {save.isSuccess && kind === company.kind && <SuccessNote>Changed.  <Link to="/tax-lines" className="underline">Look over the tax lines</Link>.</SuccessNote>}
+    </section>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, unwrap } from '../api/client'
+import { api, unwrap, type Schemas } from '../api/client'
+import { KindChoice } from '../components/kind'
 import { Button, ErrorNote, Field } from '../components/ui'
 import { today } from '../format'
 import { sessionQuery } from '../queries'
@@ -41,12 +42,12 @@ export function SignIn() {
 export function Setup() {
   const client = useQueryClient()
   const [step, setStep] = useState(1)
-  const [form, setForm] = useState({ companyName: '', booksBegin: `${today().slice(0, 4)}-01-01`, userName: '', password: '', confirm: '' })
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
+  const [form, setForm] = useState<{ companyName: string; booksBegin: string; userName: string; password: string; confirm: string; kind: Schemas['BusinessKind'] | null }>({ kind: null, companyName: '', booksBegin: `${today().slice(0, 4)}-01-01`, userName: '', password: '', confirm: '' })
+  const set = (key: Exclude<keyof typeof form, 'kind'>) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
   const mismatch = form.confirm !== '' && form.password !== form.confirm
 
   const create = useMutation({
-    mutationFn: () => unwrap(api.POST('/api/setup', { body: { companyName: form.companyName, booksBegin: form.booksBegin, userName: form.userName, password: form.password } })),
+    mutationFn: () => unwrap(api.POST('/api/setup', { body: { companyName: form.companyName, booksBegin: form.booksBegin, userName: form.userName, password: form.password, kind: form.kind! } })),
     onSuccess: () => client.resetQueries(sessionQuery),
   })
   const next = (e: FormEvent) => {
@@ -63,7 +64,8 @@ export function Setup() {
           <Field label="Books begin" hint="The first day you'll record in Smart Ledger.  The start of a year is simplest.">
             {(id) => <input id={id} className="input" type="date" required value={form.booksBegin} onChange={set('booksBegin')} />}
           </Field>
-          <p className="text-xs text-slate-500 dark:text-slate-400">We'll create a starting list of accounts for a services business taxed as an S corporation.  You can rename and add accounts later.</p>
+          <KindChoice value={form.kind} onChange={(kind) => setForm({ ...form, kind })} />
+          <p className="text-xs text-slate-500 dark:text-slate-400">We'll create a starting list of accounts for a services business of that kind.  You can rename and add accounts later.</p>
         </> : <>
           <Field label="User name">{(id) => <input id={id} className="input" autoComplete="username" required autoFocus value={form.userName} onChange={set('userName')} />}</Field>
           <Field label="Password" hint="At least 12 characters.  A few unrelated words works well.  Keep it somewhere safe.">

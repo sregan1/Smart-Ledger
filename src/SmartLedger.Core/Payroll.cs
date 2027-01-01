@@ -1,7 +1,7 @@
 namespace SmartLedger.Core;
 
 /// <summary>What a payroll provider did on one payday, in cents.  Smart Ledger never works any of this out.</summary>
-/// <param name="Officer">Gross wages of shareholders who work in the business.  Form 1120-S asks for these separately.</param>
+/// <param name="Officer">Gross wages of shareholders who work in the business.  A corporation's return asks for these separately.</param>
 /// <param name="Wages">Gross wages of everyone else.</param>
 /// <param name="Withheld">Taxes held back from pay.</param>
 /// <param name="OtherHeld">Anything else held back, such as retirement or insurance.</param>

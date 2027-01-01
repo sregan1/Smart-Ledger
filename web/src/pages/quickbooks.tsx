@@ -48,8 +48,15 @@ export function QuickBooks() {
     if (f && !midYear) run.mutate({ fileName: f.name, csv: f.csv, fileId: f.id, columns: c, sections: s, choices: a, apply: false, overrideReason: null })
   }
   const open = useMutation({
-    mutationFn: async (f: File) => {
+    mutationFn: async (all: File[]) => {
       setPortable(null); setResult(null); setFile(null); run.reset()
+      const f = all[0]
+      if (all.length > 1 || /\.(zip|xlsx?)$/i.test(f.name)) {
+        const form = new FormData()
+        for (const one of all) form.append('files', one)
+        const info = await sendFile<Schemas['PortableInfo']>('POST', '/api/quickbooks/online', form)
+        return { name: info.fileName, csv: '', info }
+      }
       if (!/\.(csv|txt)$/i.test(f.name)) return { name: f.name, csv: '', info: await sendFile<Schemas['PortableInfo']>('POST', `/api/quickbooks/file?name=${encodeURIComponent(f.name)}`, f) }
       return { name: f.name, csv: await readText(f), info: null }
     },
@@ -80,7 +87,15 @@ export function QuickBooks() {
         <section className="card space-y-3 text-sm">
           <h2 className="font-semibold">1. Choose your QuickBooks file</h2>
           <p><b>Easiest: a portable company file.</b>  In QuickBooks Desktop, choose <b>File</b>, <b>Create Copy</b>, <b>Portable company file</b>, and save it.  That one file (.qbm) has your lists, your balances, and your history, so there's the least to type and check.</p>
-          <details><summary className="cursor-pointer">Use a report instead</summary>
+          <div><p><b>QuickBooks Online:</b> export your data, which gives you one .zip file.  This is new, so look over everything before you import.</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Choose the gear, then <b>Export data</b>.</li>
+              <li>Set the dates to <b>All dates</b>.  Under <b>Reports</b>, turn on <b>Journal</b>, <b>Balance Sheet</b>, and <b>Profit and Loss</b>.  Under <b>Lists</b>, turn on <b>Customers</b> and <b>Vendors</b>.</li>
+              <li>Choose <b>Export to Excel</b>, and then choose that .zip file here.</li>
+            </ol>
+            <p className="mt-2 text-slate-600 dark:text-slate-400">Also worth having: under <b>Reports</b>, open <b>Account List</b> and export it to Excel, which says what kind each account is.  Then choose both files at once.  QuickBooks Online changes its pages often, so yours may look a little different.</p>
+          </div>
+          <details><summary className="cursor-pointer">Use a QuickBooks Desktop report instead</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>In QuickBooks Desktop, choose <b>Reports</b>, <b>Accountant & Taxes</b>, then <b>Journal</b>.</li>
               <li>Set <b>Dates</b> to <b>All</b>, so each payment can find its invoice.  If there's an <b>Expand</b> button, click it.</li>
@@ -88,14 +103,14 @@ export function QuickBooks() {
             </ol>
             <p className="mt-2 text-slate-600 dark:text-slate-400">A report brings in history only.  For addresses and emails too, import your <Link to="/customers" className="underline underline-offset-2">customer list</Link> and <Link to="/vendors" className="underline underline-offset-2">vendor list</Link> first.</p>
           </details>
-          <label className="block font-medium">QuickBooks file (.qbm or .csv)
-            <input type="file" accept=".qbm,.csv,text/csv" disabled={open.isPending || run.isPending} className="mt-1 block font-normal" onChange={(e) => {
-              const f = e.target.files?.[0]
+          <label className="block font-medium">QuickBooks file (.qbm, .zip, .xlsx, or .csv)
+            <input type="file" multiple accept=".qbm,.zip,.xlsx,.xls,.csv,text/csv" disabled={open.isPending || run.isPending} className="mt-1 block font-normal" onChange={(e) => {
+              const all = [...(e.target.files ?? [])]
               e.target.value = ''
-              if (f) open.mutate(f)
+              if (all.length > 0) open.mutate(all)
             }} />
           </label>
-          {(open.isPending || file) && <p role="status">{open.isPending ? `Reading ${open.variables.name}…` : run.isPending ? `Checking ${file!.name}…` : file!.name}</p>}
+          {(open.isPending || file) && <p role="status">{open.isPending ? `Reading ${open.variables.length === 1 ? open.variables[0].name : `${open.variables.length} files`}…` : run.isPending ? `Checking ${file!.name}…` : file!.name}</p>}
           <ErrorNote error={open.error ?? run.error} />
           <p className="text-slate-600 dark:text-slate-400">The file is read on this computer, and never changed or sent anywhere.  Everything through {formatDate(asOf)} can come in.  From {formatDate(booksBegin)} on, your books are here.</p>
         </section>

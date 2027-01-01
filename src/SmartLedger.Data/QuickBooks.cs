@@ -47,7 +47,7 @@ public record HistoryDifference(string Account, decimal QuickBooks, decimal Here
 /// <summary>One year's profit, counted when invoices and bills are dated, in both programs.</summary>
 /// <param name="Differences">Empty when every account is the same.</param>
 public record HistoryCompare(DateOnly From, DateOnly To, decimal QuickBooks, decimal Here, IReadOnlyList<HistoryDifference> Differences);
-/// <param name="Compare">Only after importing a portable file, because a report doesn't say what QuickBooks' own totals are.</param>
+/// <param name="Compare">Not after importing a Desktop report, because a report doesn't say what QuickBooks' own totals are.</param>
 public record HistoryResult(IReadOnlyList<string> Headers, IReadOnlyDictionary<string, int> Columns, IReadOnlyList<OldColumn> Fields, bool CanRead, DateOnly AsOf,
     IReadOnlyList<HistoryAccount> Accounts, IReadOnlyList<string> OwnAccounts, IReadOnlyList<HistoryRow> Rows, int Importing, int Skipping, IReadOnlyList<string> NewCustomers, IReadOnlyList<string> NewVendors,
     IReadOnlyList<HistoryOwed> Owed, IReadOnlyList<HistoryYear> Years, bool Applied, IReadOnlyList<HistoryCompare> Compare);
@@ -76,6 +76,8 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
     /// <summary>Words that suggest a balance and not income or a cost, so the user is asked.</summary>
     [GeneratedRegex(@"distribut|\bdraw|equity|earnings|\bloan|note payable|payable|receivable|\basset|equipment|furniture|vehicle|accumulated|prepaid|\bstock\b|capital|\bdeposits?\b|due (to|from)|line of credit|credit card payment|transfer|undeposited|clearing", RegexOptions.IgnoreCase)]
     private static partial Regex BalanceWords();
+    [GeneratedRegex(@"\btax(es)?\b|\bdep(ar)?t\b|\brevenue\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TaxWords();
     [GeneratedRegex(@"^\s*(?<number>[0-9][0-9.\-]*)\s*[·\-–:]\s*(?<name>.+)$")]
     private static partial Regex Numbered();
 
@@ -142,9 +144,12 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         var customers = (await db.Customers.AsNoTracking().Select(c => c.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vendors = (await db.Vendors.AsNoTracking().Select(v => v.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var have = await db.ImportedEntries.AsNoTracking().Select(e => new { e.Key, e.Id }).ToDictionaryAsync(e => e.Key, e => e.Id);
-        // The two kinds of file number their transactions differently, so the same ones could come in twice.
-        if (have.Keys.Any(k => k[0] == OldCompany.KeyStart != old is not null))
-            throw new LedgerException($"You've already imported history from a {(old is null ? "portable file" : "report")}, and this is a {(old is null ? "report" : "portable file")}.  The same transactions could come in twice, so take the earlier import out first, at the bottom of this page.");
+        // Each kind of file numbers its transactions differently, so the same ones could come in twice.
+        static char StartOf(string key) => key[0] is OldCompany.KeyStart or OldOnline.KeyStart ? key[0] : ' ';
+        static string Named(char start) => start switch { OldCompany.KeyStart => "a portable file", OldOnline.KeyStart => "QuickBooks Online", _ => "a report" };
+        var start = old is null ? ' ' : StartOf(old.Entries[0].Key);
+        if (have.Keys.Select(StartOf).FirstOrDefault(k => k != start) is not default(char) and var other)
+            throw new LedgerException($"You've already imported history from {Named(other)}, and this is from {Named(start)}.  The same transactions could come in twice, so take the earlier import out first, at the bottom of this page.");
         // Parts of bills that are already here: which bill, which payment, and how much.
         var haveBills = have.Keys.Select(k => BillPart().Match(k)).Where(m => m.Success).Select(m => (Bill: m.Groups["bill"].Value, Payment: m.Groups["payment"].Value, Cents: long.Parse(m.Groups["cents"].Value, CultureInfo.InvariantCulture))).ToList();
 
@@ -216,7 +221,8 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
 
         string Customer(string name) => customers.Contains(name) ? name : name.Split(':')[0].Trim();
         long On(OldEntry e, HashSet<string> which) => e.Lines.Where(l => which.Contains(l.Account)).Sum(l => l.Cents);
-        static bool IsTax(string account) => account.Contains("sales tax payable", StringComparison.OrdinalIgnoreCase);
+        // QuickBooks Online names each one after the place it's paid to, such as "Department of Revenue Payable".
+        bool IsTax(string account) => account.Contains("sales tax payable", StringComparison.OrdinalIgnoreCase) || (known?.GetValueOrDefault(account)?.Type == AccountType.CurrentLiability && TaxWords().IsMatch(account));
 
         var (rows, items) = (new Dictionary<OldEntry, Row>(), new List<Item>());
         var (invoices, bills) = (new Dictionary<string, Owed>(), new Dictionary<string, Owed>());
@@ -310,7 +316,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                         invoices[e.Key] = new(e.Key, party, e.Name, e.Date, e.Number, item.Cents);
                         break;
                     }
-                    item.Number = Unique(item.Kind, (type == "salesreceipt" ? "SR-" : "") + (e.Number != "" ? e.Number : "QB-" + e.Key.TrimStart('#', OldCompany.KeyStart)).Split('|')[0], row);
+                    item.Number = Unique(item.Kind, (type == "salesreceipt" ? "SR-" : "") + (e.Number != "" ? e.Number : "QB-" + e.Key.TrimStart('#', OldCompany.KeyStart, OldOnline.KeyStart)).Split('|')[0], row);
                     if (item.Number.Length > 40) { row.Skip("Its number is too long.", true); break; }
                     items.Add(item);
                     if (type == "invoice") { invoices[e.Key] = new(e.Key, party, e.Name, e.Date, e.Number, item.Cents); fromInvoice[e.Key] = e; }
@@ -333,7 +339,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                     if (discount > 0)
                     {
                         // A discount given with the payment is a credit of its own.
-                        items.Add(new(Kind.CreditMemo, e.Key + (total > discount ? " discount" : ""), e, e.Date) { Party = party, Cents = discount, Number = Unique(Kind.CreditMemo, $"DISC-{(e.Number != "" ? e.Number : e.Key.TrimStart('#', OldCompany.KeyStart).Split('|')[0])}", row), Lines = [.. extras.Select(l => new Line(l.Account, HistoryUse.Sales, l.Cents, l.Memo == "" ? "Discount" : l.Memo))] });
+                        items.Add(new(Kind.CreditMemo, e.Key + (total > discount ? " discount" : ""), e, e.Date) { Party = party, Cents = discount, Number = Unique(Kind.CreditMemo, $"DISC-{(e.Number != "" ? e.Number : e.Key.TrimStart('#', OldCompany.KeyStart, OldOnline.KeyStart).Split('|')[0])}", row), Lines = [.. extras.Select(l => new Line(l.Account, HistoryUse.Sales, l.Cents, l.Memo == "" ? "Discount" : l.Memo))] });
                         row.Notes.Add($"Includes a discount of {Money.Format(discount)}, which comes in as a credit memo.");
                     }
                     break;
@@ -367,7 +373,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         }
 
         // Which payment went to which invoice.
-        var links = old?.Links.ToLookup(l => l.PaidKey);
+        var links = old?.Links?.ToLookup(l => l.PaidKey);
         var parts = links is null ? OldBooks.Match(invoices.Values, received) : OldBooks.Match(invoices, received, links);
         // Where a deposit repeats the same money, the deposit would take the invoice and leave the real payment as extra credit.  So an unused payment goes first.
         if (links is not null)

@@ -33,12 +33,111 @@ public class YearEndTests
     [Fact]
     public void Every_tax_line_is_described_and_the_standard_accounts_are_all_on_one()
     {
-        Assert.Equal(Enum.GetValues<TaxLine>().Order(), TaxForm.Lines.Select(l => l.Line).Order());
-        foreach (var a in ChartOfAccounts.SCorporationServices.Where(a => AccountRules.IsProfitAndLoss(a.Type)))
-            Assert.True(a.Role != SystemRole.None ? a.Tax is null : a.Tax is { } line && TaxForm.Fits(line, a.Type), a.Name);
-        Assert.False(TaxForm.Fits(TaxLine.Distributions, AccountType.Expense));
-        Assert.False(TaxForm.Fits(TaxLine.Rents, AccountType.Equity));
+        Assert.Equal(Enum.GetValues<TaxLine>().Order(), Enum.GetValues<BusinessKind>().SelectMany(k => TaxForm.For(k).Lines).Select(l => l.Line).Distinct().Order());
+        foreach (var kind in Enum.GetValues<BusinessKind>())
+        {
+            var (form, chart) = (TaxForm.For(kind), ChartOfAccounts.For(kind));
+            Assert.Equal(form.Lines.Count, form.Lines.Select(l => l.Line).Distinct().Count());
+            Assert.Equal(chart.Count, chart.Select(a => a.Name).Distinct().Count());
+            Assert.Equal(chart.Count, chart.Select(a => a.Number).Distinct().Count());
+            Assert.Equal(Enum.GetValues<SystemRole>().Except([SystemRole.None, SystemRole.OldBooks]).Order(), chart.Select(a => a.Role).Where(r => r != SystemRole.None).Order());
+            foreach (var a in chart.Where(a => AccountRules.IsProfitAndLoss(a.Type)))
+                Assert.True(a.Role != SystemRole.None ? a.Tax is null : a.Tax is { } line && form.Fits(line, a.Type), $"{kind} {a.Name}");
+            Assert.Single(chart, a => a.Tax == TaxLine.Distributions);
+            Assert.False(form.Fits(TaxLine.Distributions, AccountType.Expense));
+            Assert.False(form.Fits(TaxLine.Rents, AccountType.Equity));
+        }
         foreach (var cents in new long[] { 0, 1, 10001, -101, 200 }) Assert.InRange(TaxForm.DeductibleMeals(cents) - (cents - TaxForm.DeductibleMeals(cents)), -1, 1);
+    }
+
+    /// <summary>The same year on each form, worked out by hand.  Profit is 4,681.99 whichever form it is.</summary>
+    [Theory]
+    [InlineData(BusinessKind.SoleProprietor, "7   Gross income", 6000, "28   Total expenses", 1018.01, "29   Tentative profit (loss)", 4981.99, "2026 Schedule C")]
+    [InlineData(BusinessKind.Partnership, "8   Total income (loss)", 6000, "22   Total deductions", 1018.01, "23   Ordinary business income (loss)", 4981.99, "2026 Form 1065")]
+    [InlineData(BusinessKind.SCorporation, "6   Total income", 6000, "21   Total deductions", 1018.01, "22   Ordinary business income (loss)", 4981.99, "2026 Form 1120-S")]
+    // Interest and donations are on the corporation's own return.
+    [InlineData(BusinessKind.Corporation, "11   Total income", 6005, "27   Total deductions", 1093.01, "28   Taxable income before special deductions", 4911.99, "2025 Form 1120")]
+    public async Task Each_kind_of_business_gets_its_own_form_and_the_same_profit(BusinessKind kind, string income, double incomeIs, string costs, double costsAre, string result, double resultIs, string basis)
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await OnLine(b, "Dues and Subscriptions", TaxLine.Contributions);
+        foreach (var (account, amount) in new[] { ("Consulting Income", -6000m), ("Interest Income", -5m), ("Rent", 600m), ("Insurance", 120m), ("Travel", 48m), ("Advertising and Marketing", 200m), ("Meals", 100.01m), ("Dues and Subscriptions", 75m), ("Officer Compensation", 180m) })
+            await Cost(b, "2027-04-01", account, amount);
+        await SwitchAsync(b, kind);
+
+        var r = await RunAsync(b, ReportKind.TaxSummary, "2027-01-01", "2027-12-31");
+
+        // Half of 100.01 in meals is 50.01.  A sole proprietor isn't paid wages, so the 180 has no line there.
+        var wages = kind == BusinessKind.SoleProprietor ? 0m : 180m;
+        Assert.Equal(((decimal)incomeIs, (decimal)costsAre + wages, (decimal)resultIs - wages), (Amount(r, income), Amount(r, costs), Amount(r, result)));
+        Assert.Equal(4681.99m, Amount(r, "Net income (profit)"));
+        Assert.Equal(Amount(await RunAsync(b, ReportKind.ProfitAndLoss, "2027-01-01", "2027-12-31"), "Net income (profit)"), Amount(r, "Net income (profit)"));
+        Assert.Equal(kind == BusinessKind.SoleProprietor, r.Rows.Any(x => x.Texts[0].Contains("Not on a tax line yet")));
+        Assert.Contains(basis, r.Basis);
+        if (kind == BusinessKind.SoleProprietor) Assert.Equal((120m, 48m, 200m, 50.01m, 600m), (Amount(r, "15   Insurance (other than health)"), Amount(r, "24a   Travel"), Amount(r, "8   Advertising"), Amount(r, "24b   Deductible meals"), Amount(r, "20b   Rent, other business property")));
+        if (kind == BusinessKind.Partnership) Assert.Equal((180m, 180m, 418.01m), (Amount(r, "10   Guaranteed payments to partners"), Amount(r, "Guaranteed payments, from line 10"), Amount(r, "21   Other deductions")));
+    }
+
+    /// <summary>What the Settings page does to the books themselves.</summary>
+    private static async Task SwitchAsync(TestBooks b, BusinessKind kind)
+    {
+        await using var db = b.Open();
+        (await db.Company.SingleAsync()).Kind = kind;
+        foreach (var a in await db.Accounts.ToListAsync()) a.TaxLine = TaxForm.Move(a.TaxLine, a.Name, a.Type, kind);
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Changing_to_another_form_and_back_puts_every_account_where_it_was()
+    {
+        foreach (var kind in Enum.GetValues<BusinessKind>())
+        {
+            await using var b = await TestBooks.CreateAsync();
+            await SwitchAsync(b, kind);
+            await SwitchAsync(b, BusinessKind.SCorporation);
+            await using var db = b.Open();
+            var now = await db.Accounts.ToDictionaryAsync(a => a.Name, a => a.TaxLine);
+            Assert.All(ChartOfAccounts.SCorporationServices, t => Assert.Equal((t.Name, t.Tax), (t.Name, now[t.Name])));
+        }
+        Assert.Equal(TaxLine.Insurance, TaxForm.Move(TaxLine.OtherDeductions, "Liability insurance", AccountType.Expense, BusinessKind.SoleProprietor));
+        Assert.Equal(TaxLine.OtherDeductions, TaxForm.Move(TaxLine.OtherDeductions, "Health insurance", AccountType.Expense, BusinessKind.SoleProprietor));
+        Assert.Null(TaxForm.Move(TaxLine.OfficerPay, "My wages", AccountType.Expense, BusinessKind.SoleProprietor));
+    }
+
+    [Fact]
+    public async Task Setup_and_settings_give_each_kind_its_own_accounts()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        Assert.Equal(("SCorporation", "Form 1120-S"), ((await owner.GetAsync("/api/company")).GetProperty("kind").GetString(), (await owner.GetAsync("/api/company")).GetProperty("taxForm").GetString()));
+        var before = (await owner.GetAsync("/api/accounts")).GetArrayLength();
+
+        // Looking first changes nothing.
+        var look = await owner.ExpectAsync(HttpStatusCode.OK, HttpMethod.Put, "/api/company/kind", new { kind = "SoleProprietor", apply = false });
+        Assert.Equal(["Owner's Investment", "Owner's Draws", "Car and Truck"], look.GetProperty("adds").EnumerateArray().Select(a => a.GetString()));
+        Assert.Equal(["Officer Compensation"], look.GetProperty("unsure").EnumerateArray().Select(a => a.GetString()));
+        Assert.Equal((before, "Form 1120-S"), ((await owner.GetAsync("/api/accounts")).GetArrayLength(), (await owner.GetAsync("/api/company")).GetProperty("taxForm").GetString()));
+
+        await owner.ExpectAsync(HttpStatusCode.OK, HttpMethod.Put, "/api/company/kind", new { kind = "SoleProprietor", apply = true });
+        Assert.Equal((before + 3, "Schedule C"), ((await owner.GetAsync("/api/accounts")).GetArrayLength(), (await owner.GetAsync("/api/company")).GetProperty("taxForm").GetString()));
+        Assert.Contains((await owner.GetAsync("/api/tax-lines")).EnumerateArray(), l => l.GetProperty("line").GetString() == "Utilities");
+        // Only lines on this form can be chosen.
+        await owner.ExpectAsync(HttpStatusCode.BadRequest, HttpMethod.Put, "/api/accounts/tax-line", new { accountIds = new[] { await owner.AccountAsync("Rent") }, taxLine = "GuaranteedPayments" });
+        await owner.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Put, "/api/accounts/tax-line", new { accountIds = new[] { await owner.AccountAsync("Rent") }, taxLine = "EquipmentRent" });
+    }
+
+    [Fact]
+    public async Task A_new_partnership_starts_with_partners_accounts()
+    {
+        await using var server = new TestServer();
+        var client = await server.NewClientAsync();
+        await client.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Post, "/api/setup", new { userName = "owner", password = TestServer.Password, companyName = "Two of Us", booksBegin = "2027-01-01", kind = "Partnership" });
+        await client.RefreshAsync();
+        var names = (await client.GetAsync("/api/accounts")).EnumerateArray().Select(a => a.GetProperty("name").GetString()).ToList();
+        Assert.Contains("Partner Contributions", names);
+        Assert.Contains("Guaranteed Payments to Partners", names);
+        Assert.DoesNotContain("Common Stock", names);
+        Assert.Equal("Form 1065", (await client.GetAsync("/api/company")).GetProperty("taxForm").GetString());
     }
 
     /// <summary>Worked out by hand.</summary>

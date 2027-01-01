@@ -60,11 +60,11 @@ public partial class ReportService
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
     private static string Text(DateOnly d) => d.ToString("MMM d, yyyy", English);
     private record Span(string Label, DateOnly From, DateOnly To, int? TagId = null);
-    private record Setup(string Company, int YearStartMonth, bool Cash, IReadOnlyList<Account> Accounts);
+    private record Setup(string Company, int YearStartMonth, bool Cash, IReadOnlyList<Account> Accounts, BusinessKind Kind);
 
     public async Task<Report> CreateAsync(ReportKind kind, ReportOptions options)
     {
-        var company = await db.Company.AsNoTracking().Select(c => new { c.Name, c.FiscalYearStartMonth, c.CashBasis }).SingleAsync();
+        var company = await db.Company.AsNoTracking().Select(c => new { c.Name, c.FiscalYearStartMonth, c.CashBasis, c.Kind }).SingleAsync();
         if (options.To.Year is < 1980 or > 2200 || options.From?.Year is < 1980 or > 2200) throw new LedgerException("Check the report's dates.");
         var from = options.From ?? FiscalYearStart(options.To, company.FiscalYearStartMonth);
         if (from > options.To) throw new LedgerException("The first date is after the last.  Switch them around.");
@@ -72,7 +72,7 @@ public partial class ReportService
         // What customers owe exists only once an invoice counts, so aging is always on the accrual basis.
         var work = kind is ReportKind.TimeByProject or ReportKind.UnbilledWork or ReportKind.Estimates or ReportKind.MissingReceipts or ReportKind.Payroll or ReportKind.Form1099;
         var cash = !work && kind is not (ReportKind.Aging or ReportKind.UnpaidBills) && (options.CashBasis ?? company.CashBasis);
-        var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
+        var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync(), company.Kind);
 
         // Only income and costs have tags, so splitting anything else by tag would leave most of it out.
         if (kind is not (ReportKind.ProfitAndLoss or ReportKind.GeneralLedger or ReportKind.YourOwn)) options = options with { TagId = null };
@@ -111,7 +111,7 @@ public partial class ReportService
         if (tag != "") title = $"{title}, {(options.TagId == 0 ? "no tag" : tag)}";
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnpaidBills or ReportKind.UnbilledWork;
         var choices = kind == ReportKind.YourOwn ? [] : texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
-        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : "") + (chosen == "" ? "" : $"  ·  {chosen}"), cash,
+        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.For(setup.Kind).Year} {TaxForm.For(setup.Kind).Name}" : "") + (chosen == "" ? "" : $"  ·  {chosen}"), cash,
             texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}", choices.Count > 1 ? choices : []).Without(options.Hide ?? []);
     }
 

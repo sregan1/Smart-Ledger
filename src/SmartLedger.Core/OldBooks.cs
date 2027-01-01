@@ -44,10 +44,10 @@ public static partial class OldBooks
 
     private static readonly (string Key, string Label, bool Required, string[] Names)[] Known =
     [
-        ("type", "Type", true, ["Type", "Transaction Type"]), ("date", "Date", true, ["Date", "Trans Date"]), ("account", "Account", true, ["Account", "Account Name"]),
+        ("type", "Type", true, ["Type", "Transaction Type"]), ("date", "Date", true, ["Date", "Trans Date", "Transaction Date"]), ("account", "Account", true, ["Account Full Name", "Distribution Account", "Account", "Account Name"]),
         ("debit", "Debit", false, ["Debit"]), ("credit", "Credit", false, ["Credit"]), ("amount", "Amount, if there's no debit and credit", false, ["Amount"]),
         ("trans", "Transaction number", false, ["Trans #", "Trans No", "Trans", "Transaction #", "Transaction ID"]), ("num", "Number", false, ["Num", "No.", "Number", "Ref #"]),
-        ("name", "Name", false, ["Name"]), ("memo", "Memo", false, ["Memo", "Description", "Memo/Description"]), ("due", "Due date", false, ["Due Date"]),
+        ("name", "Name", false, ["Name"]), ("memo", "Memo", false, ["Memo", "Description", "Memo/Description", "Line Description"]), ("due", "Due date", false, ["Due Date"]),
     ];
 
     public static IReadOnlyList<OldColumn> Fields { get; } = [.. Known.Select(k => new OldColumn(k.Key, k.Label, k.Required))];
@@ -62,9 +62,10 @@ public static partial class OldBooks
 
     private static string Header(string text) => NotHeader().Replace(text.ToLowerInvariant(), "");
 
-    public static OldBooksFile Read(string csv, IReadOnlyDictionary<string, int>? columns = null)
+    public static OldBooksFile Read(string csv, IReadOnlyDictionary<string, int>? columns = null) => Read(Csv.Parse(csv, MaxRows), columns);
+
+    public static OldBooksFile Read(List<string[]> table, IReadOnlyDictionary<string, int>? columns = null)
     {
-        var table = Csv.Parse(csv, MaxRows);
         // Reports can start with a title, so look for the row that names the columns.
         var top = table.FindIndex(r => { var found = Guess(r); return found.ContainsKey("date") && found.ContainsKey("account"); });
         if (top < 0) top = 0;

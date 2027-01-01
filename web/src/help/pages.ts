@@ -29,6 +29,7 @@ export const pageHelp = {
     'Your starting balances already include what those transactions did to the bank, cards, and loans.  One balancing entry keeps them from counting twice, so your balances stay the same.',
     'A portable company file says which invoice each payment paid.  A report doesn\'t, so payments are matched by the same amount first, then an invoice number in the memo, then the oldest invoice.  What each customer owes comes out right either way.',
     'A portable file is used only if it can be fully read, and every account adds up to the balance QuickBooks has.',
+    'Files from QuickBooks Online are used only if the Journal matches its own Balance Sheet, and its Profit and Loss if you include it, to the cent.  It doesn\'t say which invoice a payment paid, so payments are matched as they are for a report.',
     'Some people record a customer\'s money on the deposit as well as with Receive Payments, so it\'s in QuickBooks twice.  Smart Ledger counts it once, and says so next to that deposit.',
     'Importing a newer file of the same kind adds only what\'s new.',
     'Keep using QuickBooks\' own reports for the taxes of those older years.',
@@ -132,7 +133,7 @@ export const pageHelp = {
     'After each payday, copy the totals from your provider\'s summary.  It can\'t be saved until wages, what\'s taken out, and take-home pay agree.',
     'Taxes held back from pay aren\'t yours.  Together with the company\'s own share, they\'re money you owe until they\'re paid.',
     'In Bank activity, the pay withdrawal matches its pay run, and the tax withdrawal is recognized by its amount.',
-    'Officer wages are what the company pays shareholders who work in it.  Money you take out as an owner is a distribution, not wages.',
+    'In a corporation, officer wages are what the company pays shareholders who work in it.  Money you take out as an owner isn\'t wages, and a sole proprietor or partner isn\'t on payroll at all.',
     'If your provider charges a fee, record it as an expense.',
   ] },
   recurringExpenses: { title: 'How recurring expenses work', points: [
@@ -212,7 +213,7 @@ export const pageHelp = {
   transfers: { title: 'How transfers work', points: [
     'A transfer moves money between your own accounts.  It never changes your profit.',
     'To pay a credit card: from your bank account, to the card.',
-    'To take money out as an owner: from your bank account, to Shareholder Distributions.  Wages to yourself are different, and go through payroll.',
+    'To take money out as an owner: from your bank account, to the account for what owners take out, such as Shareholder Distributions or Owner\'s Draws.  Wages to yourself are different, and go through payroll.',
     'To put your own money in: from Additional Paid-In Capital, to your bank account.',
   ] },
   vendors: { title: 'How vendors work', points: [
@@ -256,7 +257,7 @@ export const pageHelp = {
     'This is what you earned, less what it cost to earn it, between two dates.  What\'s left is your profit.',
     'Card payments, transfers, loans, and owner distributions aren\'t here, because they don\'t change your profit.',
     'On the cash basis, unpaid invoices are left out, and so are payments not yet applied to an invoice.',
-    'Your own salary counts as an expense.  Money you take out as a distribution doesn\'t.',
+    'A salary through payroll counts as an expense.  Money you take out as an owner doesn\'t.',
   ] },
   BalanceSheet: { title: 'Why these numbers?', points: [
     'This is what the business has and what it owes at the end of one day.  What\'s left over belongs to the owners.',
@@ -323,11 +324,12 @@ export const pageHelp = {
     'A bank or card statement shows that you paid.  A receipt shows what you bought, which is what an auditor asks for.',
   ] },
   TaxSummary: { title: 'What this is, and isn\'t', points: [
-    'It puts each of your categories on the line of Form 1120-S where it usually goes.  It isn\'t a tax return or tax advice, so your accountant has the last word.',
-    'Line numbers come from the 2026 form.  The IRS sometimes moves them, so check when you file for a later year.',
+    'It puts each of your categories on the line of your tax return where it usually goes: Form 1120-S for an S corporation, Schedule C for a sole proprietor, Form 1065 for a partnership, or Form 1120 for a C corporation.  Change which one in Settings.  It isn\'t a tax return or tax advice, so your accountant has the last word.',
+    'Line numbers come from the form for the year shown at the top.  The IRS sometimes moves them, so check when you file for a later year.',
     'Usually only half of business meals can be deducted, so meals are split.  Depreciation on the return can also differ from your books.',
     'The last section adds back up to your profit.  Anything not on a line yet is listed, never left out.',
     'An S corporation is expected to pay owners who work in it a reasonable wage before distributions.  Both are shown here so you can compare them.',
+    'On Schedule C, a home office isn\'t included, because it\'s worked out on the return and not from your books.  So the last line here is before that.',
   ] },
   budgets: { title: 'How budgets work', points: [
     'A budget is a plan for one year.  It never changes your books.',
@@ -335,7 +337,7 @@ export const pageHelp = {
     'Home tells you when a category has gone over, counting from the start of the year through the end of this month.',
   ] },
   taxLines: { title: 'What tax lines are for', points: [
-    'Each category goes on one line of the S corporation tax return.  That\'s how the Tax Summary report is arranged.',
+    'Each category goes on one line of your tax return.  That\'s how the Tax Summary report is arranged.',
     'The standard categories are already filled in.  Ask your accountant about any you\'re unsure of.',
     'Changing a line only moves it on the Tax Summary.  Your books and other reports stay the same.',
   ] },

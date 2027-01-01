@@ -141,6 +141,35 @@
         }
       }
     },
+    "/api/company/kind": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KindUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KindChange"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/company/closing-date": {
       "put": {
         "tags": [
@@ -5974,6 +6003,25 @@
               "type": "string"
             }
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortableInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quickbooks/online": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
         ],
         "responses": {
           "200": {
@@ -12313,6 +12361,15 @@
           }
         }
       },
+      "BusinessKind": {
+        "enum": [
+          "SCorporation",
+          "SoleProprietor",
+          "Partnership",
+          "Corporation"
+        ],
+        "default": "SCorporation"
+      },
       "CashPlace": {
         "required": [
           "accountId",
@@ -12556,7 +12613,9 @@
           "salesTaxPercent",
           "invoiceMessage",
           "fiscalYearStartMonth",
-          "payLink"
+          "payLink",
+          "kind",
+          "taxForm"
         ],
         "type": "object",
         "properties": {
@@ -12607,6 +12666,12 @@
             "format": "int32"
           },
           "payLink": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BusinessKind"
+          },
+          "taxForm": {
             "type": "string"
           }
         }
@@ -15307,6 +15372,46 @@
           }
         }
       },
+      "KindChange": {
+        "required": [
+          "form",
+          "adds",
+          "unsure"
+        ],
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "string"
+          },
+          "adds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unsure": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "KindUpdate": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/BusinessKind"
+          },
+          "apply": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "LoanCandidate": {
         "required": [
           "loanId",
@@ -17135,7 +17240,8 @@
           "asOf",
           "later",
           "lists",
-          "concerns"
+          "concerns",
+          "checks"
         ],
         "type": "object",
         "properties": {
@@ -17179,6 +17285,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PortableConcern"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -20012,6 +20124,9 @@
           "booksBegin": {
             "type": "string",
             "format": "date"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BusinessKind"
           }
         }
       },
@@ -20598,7 +20713,19 @@
           "Contributions",
           "NotDeductible",
           "Distributions",
-          "OwnerLoans"
+          "OwnerLoans",
+          "GuaranteedPayments",
+          "IncomeTax",
+          "CarAndTruck",
+          "Commissions",
+          "ContractLabor",
+          "Insurance",
+          "LegalFees",
+          "OfficeExpense",
+          "EquipmentRent",
+          "Supplies",
+          "Travel",
+          "Utilities"
         ]
       },
       "TaxLineInfo": {

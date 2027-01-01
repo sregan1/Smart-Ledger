@@ -61,7 +61,7 @@ public class ApiClient(HttpClient http)
     {
         using var request = new HttpRequestMessage(method, url)
         {
-            Content = body switch { null => null, byte[] raw => new ByteArrayContent(raw), _ => JsonContent.Create(body) },
+            Content = body switch { null => null, HttpContent ready => ready, byte[] raw => new ByteArrayContent(raw), _ => JsonContent.Create(body) },
         };
         if (Token is not null) request.Headers.Add("X-SmartLedger-Token", Token);
         return await http.SendAsync(request);

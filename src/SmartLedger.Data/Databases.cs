@@ -545,6 +545,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         model.Entity<CompanySettings>(e =>
         {
             e.Property(c => c.Id).ValueGeneratedNever();
+            e.Property(c => c.Kind).HasConversion<string>().HasDefaultValue(BusinessKind.SCorporation).HasSentinel(BusinessKind.SCorporation);
             e.Property(c => c.LookLayout).HasConversion<string>().HasDefaultValue(DocumentLayout.Classic).HasSentinel(DocumentLayout.Classic);
             e.Property(c => c.ShowQuantity).HasDefaultValue(true).HasSentinel(true);
             e.Property(c => c.ShowRate).HasDefaultValue(true).HasSentinel(true);

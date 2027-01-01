@@ -42,7 +42,7 @@
 40. **Profit by Project** uses the same ledger lines as Profit & Loss, and only adds which project each one was for.  On the cash basis, a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis, so each project gets its own part.  An expense or bill belongs to its project; without one, it belongs to the customer it will be billed to.  Everything else is listed as not for a customer.
 41. **Cash Flow** is the opposite of everything that happened outside the cash accounts, so it always equals the change in bank accounts and undeposited checks.  Cards, unpaid bills, and tax you hold are part of running the business.  An account with "Accumulated" in its name is treated as a write-off, not a purchase.  Starting balances are shown on their own line, because they didn't happen in the period.
 42. **Budgets** are kept by month and category, apart from the ledger.  Budget vs. Actual always covers whole months, and lists spending that has no budget.  A category is over when its spending from the start of the fiscal year is more than its budget through the end of the current month.
-43. **The Tax Summary** puts each income and expense account on one line of Form 1120-S, checked against the 2026 form.  Meals are split in half between other deductions and nondeductible expenses, with an odd cent going to the deduction.  Accounts without a line are listed.  The last section must equal the profit on Profit & Loss.
+43. **The Tax Summary** puts each income and expense account on one line of the return the business files: Schedule C, Form 1065, or Form 1120-S, checked against the 2026 forms, or Form 1120, checked against the 2025 form.  Changing the kind of business moves accounts to the other form's lines, and never changes an amount.  Meals are split in half between other deductions and nondeductible expenses, with an odd cent going to the deduction.  Accounts without a line are listed.  The last section must equal the profit on Profit & Loss.
 44. **Adjusting entries** are ordinary journal entries with a mark.  They count everywhere, and the Trial Balance can show them apart from the rest.
 45. **Verify Books** also compares Profit by Project, Cash Flow, and Tax Summary with Profit & Loss and your cash for the latest year, on both bases.
 
@@ -56,12 +56,14 @@
     - **From a portable file,** QuickBooks' own record of what each payment paid is used instead.  A payment it never used stays as credit.
     - A payment that never went to the bank, and a deposit of the same amount straight from the same customer within 60 days, are the same money.
 51. **Bills become expenses on the day they were paid.**  Partial payments split each line in proportion, and add up to the whole bill to the cent.
-52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.  Reports and portable files number transactions differently, so history can come from one kind or the other, not both.
+52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.  Reports, portable files, and QuickBooks Online number transactions differently, so history comes from only one kind.
 53. **Removing an import deletes its entries**, the one exception to voiding.  It's refused if anything entered later depends on them.
 
 **Portable files** are used only when every transaction balances, every account adds up to the balance QuickBooks stores for it, and there's one currency.
 
-**Starting balances from a portable file** are each account's total on the last day of the old books.  Receivables, payables, and Opening Balance Equity are left out, and Retained Earnings is whatever makes both sides match.  Money received in the last 60 days and not yet deposited is added to the bank account.  Older undeposited money is left out and reported.  Nothing is saved until you save it.
+**QuickBooks Online files** are used only when the Journal matches every account on the Balance Sheet, and on the Profit and Loss if it's there, to the cent.  Retained Earnings and net income are compared as one amount, because each year's profit is never posted to an account.  A cash-basis report can prove only bank accounts, cards, loans, and fixed assets, and the page says so.  Which payment a deposit holds is worked out from the amount and the customer.
+
+**Starting balances from a portable file or QuickBooks Online** are each account's total on the last day of the old books.  Receivables, payables, and Opening Balance Equity are left out, and Retained Earnings is whatever makes both sides match.  Money received in the last 60 days and not yet deposited is added to the bank account.  Older undeposited money is left out and reported.  Nothing is saved until you save it.
 
 ## Bills, payroll, and equipment
 

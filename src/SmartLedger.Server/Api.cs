@@ -11,15 +11,19 @@ namespace SmartLedger.Server;
 
 public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt);
 public record Credentials(string UserName, string Password);
-public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
+public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin, BusinessKind Kind = BusinessKind.SCorporation);
 public record PasswordChange(string CurrentPassword, string NewPassword);
 public record CompanyInfo(string Name, string Address, string Email, string Phone, string Website, DateOnly BooksBegin, bool CashBasis, DateOnly? ClosingDate, bool HasLogo,
-    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth, string PayLink);
+    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth, string PayLink, BusinessKind Kind, string TaxForm);
 public record CompanyUpdate(string Name, string Address, string Email, string Phone, string Website, bool CashBasis);
 public record ClosingDateUpdate(DateOnly? ClosingDate);
 public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive, TaxLine? TaxLine);
 public record AccountInput(string Number, string Name, AccountType Type, string Description, bool IsActive = true, TaxLine? TaxLine = null);
 /// <param name="AccountIds">Several at once.</param>
+public record KindUpdate(BusinessKind Kind, bool Apply = false);
+/// <param name="Adds">Accounts this kind of business usually has, and these books don't.</param>
+/// <param name="Unsure">Categories with no clear line on the new form.</param>
+public record KindChange(string Form, IReadOnlyList<string> Adds, IReadOnlyList<string> Unsure);
 public record TaxLineUpdate(IReadOnlyList<int> AccountIds, TaxLine? TaxLine);
 public record JournalLineInput(int AccountId, decimal Debit, decimal Credit, string Memo, int? TagId = null);
 public record JournalInput(DateOnly Date, string Number, string Memo, IReadOnlyList<JournalLineInput> Lines, int Version = 0, string? OverrideReason = null, bool IsAdjusting = false);
@@ -104,6 +108,7 @@ public static class Api
             {
                 if (await app.Users.AnyAsync()) throw new LedgerException("Setup is already finished.  Sign in instead.");
                 var name = Required(input.CompanyName, "your company's name");
+                if (!Enum.IsDefined(input.Kind)) throw new LedgerException("Choose what kind of business it is.");
                 if (input.BooksBegin.Year is < 1980 or > 2100) throw new LedgerException("Check the date your books begin.");
 
                 // The books come first: the login is what marks setup as finished, so a failure can be retried.
@@ -116,9 +121,10 @@ public static class Api
                     if (company is null) db.Company.Add(company = new CompanySettings());
                     company.Name = name;
                     company.BooksBegin = input.BooksBegin;
+                    company.Kind = input.Kind;
                     var isNew = !await db.Accounts.AnyAsync();
                     if (isNew)
-                        db.Accounts.AddRange(ChartOfAccounts.SCorporationServices.Select(t => new Account
+                        db.Accounts.AddRange(ChartOfAccounts.For(input.Kind).Select(t => new Account
                         {
                             Number = t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax,
                         }));
@@ -157,9 +163,9 @@ public static class Api
         api.MapGet("/company", async (LedgerDb db) => (await db.Company.Select(c => new { Company = new CompanySettings
         {
             Name = c.Name, Address = c.Address, Email = c.Email, Phone = c.Phone, Website = c.Website, BooksBegin = c.BooksBegin, CashBasis = c.CashBasis,
-            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage, PayLink = c.PayLink, FiscalYearStartMonth = c.FiscalYearStartMonth,
+            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage, PayLink = c.PayLink, FiscalYearStartMonth = c.FiscalYearStartMonth, Kind = c.Kind,
         }, HasLogo = c.Logo != null }).ToListAsync()).Select(x => new CompanyInfo(x.Company.Name, x.Company.Address, x.Company.Email, x.Company.Phone, x.Company.Website,
-            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage, x.Company.FiscalYearStartMonth, x.Company.PayLink)).Single());
+            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage, x.Company.FiscalYearStartMonth, x.Company.PayLink, x.Company.Kind, TaxForm.For(x.Company.Kind).Name)).Single());
 
         api.MapPut("/company", async (CompanyUpdate input, LedgerDb db, ClaimsPrincipal user) =>
         {
@@ -169,6 +175,35 @@ public static class Api
             Log(db, user.UserName(), "Changed", "Company", null, "Company details changed");
             await db.SaveChangesAsync();
             return TypedResults.NoContent();
+        });
+
+        // Another tax form, and other names for the owners' accounts.  Nothing in the books changes.
+        api.MapPut("/company/kind", async (KindUpdate input, LedgerDb db, ClaimsPrincipal user) =>
+        {
+            if (!Enum.IsDefined(input.Kind)) throw new LedgerException("Choose what kind of business it is.");
+            var c = await db.Company.SingleAsync();
+            var accounts = await db.Accounts.ToListAsync();
+            var (before, missing) = (ChartOfAccounts.For(c.Kind).Select(t => t.Name).ToHashSet(), new List<string>());
+            foreach (var t in ChartOfAccounts.For(input.Kind).Where(t => c.Kind != input.Kind && !before.Contains(t.Name) && !accounts.Any(a => string.Equals(a.Name, t.Name, StringComparison.OrdinalIgnoreCase))))
+            {
+                missing.Add(t.Name);
+                if (!input.Apply) continue;
+                db.Accounts.Add(new Account { Number = accounts.Any(a => a.Number == t.Number) ? "" : t.Number, Name = t.Name, Type = t.Type, Role = t.Role, Description = t.Description, TaxLine = t.Tax });
+            }
+            var unsure = new List<string>();
+            foreach (var a in accounts.Where(a => c.Kind != input.Kind && a.Role == SystemRole.None))
+            {
+                var line = TaxForm.Move(a.TaxLine, a.Name, a.Type, input.Kind);
+                if (line is null && a.TaxLine is not null && AccountRules.IsProfitAndLoss(a.Type)) unsure.Add(a.Name);
+                if (input.Apply) a.TaxLine = line;
+            }
+            if (input.Apply && c.Kind != input.Kind)
+            {
+                c.Kind = input.Kind;
+                Log(db, user.UserName(), "Changed", "Company", null, $"Kind of business changed to {TaxForm.For(input.Kind).Owner}, which files {TaxForm.For(input.Kind).Name}");
+                await db.SaveChangesAsync();
+            }
+            return new KindChange(TaxForm.For(input.Kind).Name, missing, unsure);
         });
 
         api.MapPut("/company/closing-date", async (ClosingDateUpdate input, LedgerDb db, ClaimsPrincipal user) =>
@@ -225,15 +260,16 @@ public static class Api
     {
         api.MapGet("/accounts", async (LedgerDb db) => await db.Accounts.OrderBy(a => a.Number).ThenBy(a => a.Name)
             .Select(a => new AccountInfo(a.Id, a.Number, a.Name, a.Type, a.Role, a.Description, a.IsActive, a.TaxLine)).ToListAsync());
-        api.MapGet("/tax-lines", () => TaxForm.Lines);
+        api.MapGet("/tax-lines", async (LedgerDb db) => (await FormAsync(db)).Lines);
         api.MapPut("/accounts/tax-line", async (TaxLineUpdate input, LedgerDb db, ClaimsPrincipal user) =>
         {
             var accounts = await db.Accounts.Where(a => input.AccountIds.Contains(a.Id)).ToListAsync();
             if (accounts.Count != input.AccountIds.Distinct().Count()) throw new RecordNotFoundException("account");
+            var form = await FormAsync(db);
             foreach (var account in accounts)
             {
-                SetTaxLine(account, input.TaxLine);
-                Log(db, user.UserName(), "Changed", "Account", account.Id, $"Account {account.Name} {(input.TaxLine is { } line ? $"goes on tax line {TaxForm.Of(line).Number}, {TaxForm.Of(line).Name}" : "taken off its tax line")}");
+                SetTaxLine(account, input.TaxLine, form);
+                Log(db, user.UserName(), "Changed", "Account", account.Id, $"Account {account.Name} {(input.TaxLine is { } line ? $"goes on tax line {form.Of(line)!.Number}, {form.Of(line)!.Name}" : "taken off its tax line")}");
             }
             await db.SaveChangesAsync();
             return TypedResults.NoContent();
@@ -281,7 +317,7 @@ public static class Api
             }
         }
         (account.Name, account.Number, account.Type, account.Description, account.IsActive) = (name, number, input.Type, input.Description.Trim(), input.IsActive);
-        SetTaxLine(account, input.TaxLine);
+        SetTaxLine(account, input.TaxLine, await FormAsync(db));
         await db.SaveChangesAsync();
         Log(db, user.UserName(), id is null ? "Created" : "Changed", "Account", account.Id, $"Account {name} ({(account.IsActive ? "active" : "inactive")})");
         await db.SaveChangesAsync();
@@ -289,9 +325,10 @@ public static class Api
         return new AccountInfo(account.Id, account.Number, account.Name, account.Type, account.Role, account.Description, account.IsActive, account.TaxLine);
     }
 
-    private static void SetTaxLine(Account account, TaxLine? line)
+    private static async Task<TaxFormInfo> FormAsync(LedgerDb db) => TaxForm.For(await db.Company.Select(c => c.Kind).SingleAsync());
+    private static void SetTaxLine(Account account, TaxLine? line, TaxFormInfo form)
     {
-        if (line is { } chosen && (!Enum.IsDefined(chosen) || !TaxForm.Fits(chosen, account.Type))) throw new LedgerException($"{account.Name} can't go on that line of the tax return.  Income and expense accounts go on the return, and owner accounts go on the owners' lines.");
+        if (line is { } chosen && (!Enum.IsDefined(chosen) || !form.Fits(chosen, account.Type))) throw new LedgerException($"{account.Name} can't go on that line of the tax return.  Income and expense accounts go on the return, and owner accounts go on the owners' lines.");
         account.TaxLine = line;
     }
 
