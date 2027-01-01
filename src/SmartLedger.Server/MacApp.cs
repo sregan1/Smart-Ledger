@@ -138,6 +138,9 @@ public static class MacApp
         static (int Code, string Text, string Errors) Control(params string[] arguments) => MacTools.Run("/bin/launchctl", arguments, Quick);
     }
 
+    /// <summary>After the app is thrown away.  The books stay where they are.</summary>
+    public static void StopStarting() => File.Delete(AgentFile);
+
     public static void Show(int port) => MacTools.Run("/usr/bin/open", [$"http://localhost:{port}"], Quick);
 
     // Passed as an argument, so nothing in the words can be read as part of the script.

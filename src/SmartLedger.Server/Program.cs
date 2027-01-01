@@ -46,7 +46,7 @@ if (macPort is { } taken)
 var practiceSite = describingApi || practicePort == 0 ? null : await StartPracticeAsync();
 await app.WaitForShutdownAsync();
 if (practiceSite is not null) await practiceSite.StopAsync();
-return 0;
+return Environment.ExitCode;
 
 // The real books are already running by now.  A problem here must never get in their way.
 async Task<WebApplication?> StartPracticeAsync()
@@ -107,6 +107,7 @@ async Task<WebApplication> BuildAsync(bool practice)
         builder.Services.AddHostedService<RecurringJob>();
         builder.Services.AddHostedService<UpdateJob>();
         builder.Services.AddHostedService<BankConnectionJob>();
+        if (MacApp.IsBundled && args is [MacApp.Background]) builder.Services.AddHostedService<MacAppWatch>();
     }
     builder.Services.AddDbContext<AppDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.App)));
     builder.Services.AddDbContext<LedgerDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.Books)));

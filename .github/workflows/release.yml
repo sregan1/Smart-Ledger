@@ -5,7 +5,8 @@ on:
     tags: ['v*.*.*']
 permissions:
   contents: write
-  actions: read
+  # Starts the checks when this commit never had them.
+  actions: write
 jobs:
   release:
     runs-on: windows-latest
@@ -17,46 +18,31 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match version $version" }
           if (!(Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))\s*$")) { throw "CHANGELOG.md doesn't say what's new in $version" }
-      # The same commit was already tested and installed for real when it was pushed.  That exact installer is the one to release.
-      - name: Get the installer that passed
-        id: tested
+      # The same commit was already tested, and installed for real on Windows and both kinds of Mac, when it was pushed.
+      # Those exact files are the ones to release.  If only documents changed, nothing was tested, so it's done now.
+      - name: Get the installers that passed
         shell: bash
         run: |
-          look() { gh run list --workflow build.yml --event push --commit "$GITHUB_SHA" --limit 1 --json databaseId,status,conclusion --jq ".[0].$1 // empty"; }
-          run=$(look databaseId)
-          while [ -n "$run" ] && [ "$(look status)" != completed ]; do sleep 15; done
+          look() { gh run list --workflow build.yml --commit "$GITHUB_SHA" --limit 20 --json databaseId,status,conclusion,event --jq "[.[] | select(.event != \"pull_request\")][0].$1 // empty"; }
           result=$(look conclusion)
-          if [ "$result" = failure ]; then echo "::error::The checks failed for this commit."; exit 1; fi
-          if [ "$result" = success ] && gh run download "$run" --name installer --dir installer/Output; then echo "found=true" >> "$GITHUB_OUTPUT"
-          else echo "There's no tested installer for this commit, so everything is checked now."; fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - uses: actions/setup-dotnet@v4
-        if: steps.tested.outputs.found != 'true'
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test --solution SmartLedger.slnx -c Release
-        if: steps.tested.outputs.found != 'true'
-      - uses: actions/setup-node@v4
-        if: steps.tested.outputs.found != 'true'
-        with:
-          node-version-file: .nvmrc
-      - name: Build the installer
-        if: steps.tested.outputs.found != 'true'
-        shell: pwsh
-        run: installer/build.ps1 -Compiler (installer/get-inno.ps1 "$env:RUNNER_TEMP/inno")
-      - name: Install, update, and remove it
-        if: steps.tested.outputs.found != 'true'
-        shell: pwsh
-        run: |
-          gh release download --pattern SmartLedger-Setup.exe --dir "$env:RUNNER_TEMP/previous"
-          installer/check.ps1 (Get-Item installer/Output/*.exe).FullName -Previous "$env:RUNNER_TEMP/previous/SmartLedger-Setup.exe"
+          if [ -z "$(look databaseId)" ] || [ "$result" = cancelled ]; then
+            before=$(look databaseId)
+            gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+            until [ -n "$(look databaseId)" ] && [ "$(look databaseId)" != "$before" ]; do sleep 5; done
+          fi
+          run=$(look databaseId)
+          while [ "$(gh run view "$run" --json status --jq .status)" != completed ]; do sleep 15; done
+          result=$(gh run view "$run" --json conclusion --jq .conclusion)
+          if [ "$result" != success ]; then echo "::error::The checks didn't pass for this commit ($result)."; exit 1; fi
+          for name in installer installer-mac-Apple installer-mac-Intel; do gh run download "$run" --name "$name" --dir installer/Output; done
+          ls -l installer/Output
+          for file in SmartLedger-Setup.exe SmartLedger-Mac-Apple.dmg SmartLedger-Mac-Intel.dmg; do [ -s "installer/Output/$file" ] || { echo "::error::$file is missing."; exit 1; }; done
         env:
           GH_TOKEN: ${{ github.token }}
       # Smart Ledger shows these notes to people who have an older version.
       - run: |
           sed -n "/^## ${GITHUB_REF_NAME#v}\r\?$/,/^## /p" CHANGELOG.md | grep -v '^## ' > notes.md
-          gh release create "$GITHUB_REF_NAME" installer/Output/*.exe --title "Smart Ledger $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" installer/Output/*.exe installer/Output/*.dmg --title "Smart Ledger $GITHUB_REF_NAME" --notes-file notes.md
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

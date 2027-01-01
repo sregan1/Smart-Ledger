@@ -140,6 +140,18 @@ public sealed class MacTests : IDisposable
         Assert.Null(MacApp.ProcessIn("com.smartledger.server = {\n\tstate = not running\n}"));
     }
 
+    [Fact]
+    public void Replacing_or_removing_the_app_is_noticed_once_it_settles()
+    {
+        static MacAppWatch.Change[] See(params string?[] seen) { var judge = new MacAppWatch.Judge("old"); return [.. seen.Select(judge.Look)]; }
+        const MacAppWatch.Change none = MacAppWatch.Change.None;
+        Assert.Equal([none, none], See("old", "old"));
+        Assert.Equal([none, none, none, MacAppWatch.Change.Replaced], See(null, "part", "new", "new"));
+        Assert.Equal([none, MacAppWatch.Change.Gone], See(null, null));
+        // Moved away for a moment, and put back.
+        Assert.Equal([none, none, none], See(null, "old", "old"));
+    }
+
     [Theory]
     [InlineData("/Users/a/Dropbox", "/Users/a/Dropbox/Smart Ledger backups")]
     [InlineData("/Volumes/USB/", "/Volumes/USB/Smart Ledger backups")]

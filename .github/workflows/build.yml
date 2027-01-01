@@ -6,6 +6,8 @@ on:
     paths-ignore: ['docs/**', '*.md']
   pull_request:
     paths-ignore: ['docs/**', '*.md']
+  # For a release whose last change was only to documents.  See release.yml.
+  workflow_dispatch:
 # A newer push takes over from one that's still running.
 concurrency:
   group: build-${{ github.ref }}
@@ -47,21 +49,38 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build SmartLedger.slnx -c Release
       - run: dotnet test --solution SmartLedger.slnx -c Release --no-build
+
+  # Builds the Mac downloads, then really opens, updates, and removes the app.
+  mac-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            chip: Apple
+          - os: macos-15-intel
+            chip: Intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - uses: actions/setup-node@v4
-        if: ${{ !cancelled() }}
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
-      # Tried even when a test fails, so one run shows everything that's wrong.
+      - run: npm ci && npm run build
+        working-directory: web
       - name: Build the Mac app
-        if: ${{ !cancelled() }}
-        run: |
-          (cd web && npm ci && npm run build)
-          bash installer/mac/build.sh "$RUNNER_TEMP/app"
-      - name: Open it for real
-        if: ${{ !cancelled() }}
-        run: bash installer/mac/check.sh "$RUNNER_TEMP/app/Smart Ledger.app"
+        run: bash installer/mac/build.sh
+      - name: Open, update, and remove it
+        run: bash installer/mac/check.sh installer/Output/SmartLedger-Mac-${{ matrix.chip }}.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-mac-${{ matrix.chip }}
+          path: installer/Output/*.dmg
 
   web:
     runs-on: windows-latest

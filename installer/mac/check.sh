@@ -1,6 +1,6 @@
 #!/bin/bash
 # Opens the Mac app for real, as a person would.  Only for a throwaway machine, such as GitHub's.
-#   installer/mac/check.sh "path/to/Smart Ledger.app"
+#   installer/mac/check.sh path/to/SmartLedger-Mac-Apple.dmg
 set -uo pipefail
 [ -n "${CI:-}" ] || { echo 'This changes the computer it runs on, so it only runs in CI.' >&2; exit 1; }
 
@@ -28,8 +28,16 @@ wait_for() {
     return 1
 }
 
+# From the download, as a person would drag it.
+disk="$(mktemp -d)"
+hdiutil attach "$1" -nobrowse -readonly -mountpoint "$disk" > /dev/null || fail 'opens the download'
+[ "$(readlink "$disk/Applications")" = /Applications ] || fail 'has somewhere to drag it'
 rm -rf "$app"
-cp -R "$1" "$app" || fail 'copies into Applications'
+cp -R "$disk/Smart Ledger.app" "$app" || fail 'copies into Applications'
+codesign --verify --deep --strict "$app" || fail 'is whole after copying'
+[ -s "$app/Contents/Resources/SmartLedger.icns" ] || fail 'has its icon'
+grep -q 'Liberation Sans' "$app/Contents/MacOS/THIRD-PARTY-NOTICES.txt" && [ -s "$app/Contents/MacOS/LICENSE.txt" ] || fail 'has its licenses'
+ok 'installs from the download'
 # A folder someone left open to everyone.
 mkdir -p "$data" && chmod 755 "$data"
 # Someone else already has the usual port, as a second person on the same Mac would.
@@ -81,6 +89,43 @@ for _ in $(seq 60); do now="$(process)"; [ -n "$now" ] && [ "$now" != "$first" ]
 wait_for || fail 'comes back after a crash'
 ok 'comes back after a crash'
 
-launchctl bootout "$service"
-rm -f "$HOME/Library/LaunchAgents/com.smartledger.server.plist"
+# Set up a company, so there's something to lose.
+jar="$(mktemp)"
+send() {
+    token="$(curl -sf -b "$jar" -c "$jar" "http://localhost:$port/api/session" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
+    curl -sf -b "$jar" -c "$jar" -X "$1" -H "X-SmartLedger-Token: $token" -H 'Content-Type: application/json' -d "$3" "http://localhost:$port$2"
+}
+send POST /api/setup '{"companyName":"Check Co","booksBegin":"2027-01-01","userName":"owner","password":"correct horse battery"}' > /dev/null || fail 'sets up a company'
+send PUT /api/backup-copy "{\"folder\":\"$HOME/Copies/Smart Ledger backups\",\"isLocked\":true,\"password\":\"four quiet words here\"}" > /dev/null || fail 'copies a backup to another folder'
+[ "$(ls "$HOME/Copies/Smart Ledger backups" | grep -c locked.slbackup)" = 1 ] || fail 'leaves one copy there'
+ok 'copies backups to another folder'
+
+# Updated by dragging a newer one over it, without opening it.
+first="$(process)"
+sed -i '' 's:<key>CFBundleShortVersionString</key><string>:&9:' "$app/Contents/Info.plist"
+codesign --force --deep --sign - "$app" 2> /dev/null
+for _ in $(seq 60); do now="$(process)"; [ -n "$now" ] && [ "$now" != "$first" ] && break; sleep 1; done
+[ -n "$now" ] && [ "$now" != "$first" ] && wait_for || fail 'takes over after being replaced'
+ok 'takes over after being replaced'
+curl -sf -b "$jar" "http://localhost:$port/api/company" | grep -q 'Check Co' || fail 'keeps the books, and who is signed in'
+ok 'keeps the books, and who is signed in'
+curl -sf -b "$jar" "http://localhost:$port/api/backup-copy" | grep -q '"needsPassword":false' || fail 'can still read its saved passwords'
+ok 'can still read its saved passwords'
+
+# An old version that's still running gives way when the new one is opened.
+first="$(process)"
+printf '%s\n%s\n0.0.1\n' "$port" "$first" > "$data/port"
+open -a "$app" || fail 'opens the new version'
+for _ in $(seq 60); do now="$(process)"; [ -n "$now" ] && [ "$now" != "$first" ] && break; sleep 1; done
+[ -n "$now" ] && [ "$now" != "$first" ] && wait_for || fail 'replaces an old version that is still running'
+ok 'replaces an old version that is still running'
+
+# Thrown away.
+mv "$app" "$HOME/.Trash/" || fail 'moves to the Trash'
+for _ in $(seq 60); do [ -z "$(process)" ] && break; sleep 1; done
+[ -z "$(process)" ] && [ ! -f "$HOME/Library/LaunchAgents/com.smartledger.server.plist" ] || fail 'stops for good when thrown away'
+ok 'stops for good when thrown away'
+[ -s "$data/company.db" ] || fail 'leaves the books alone'
+ok 'leaves the books alone'
+hdiutil detach "$disk" > /dev/null
 echo 'The Mac app works.'
