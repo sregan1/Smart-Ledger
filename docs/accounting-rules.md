@@ -81,6 +81,7 @@
 67. **Clean up** only reads the books.  Marking something as fine is kept with its amount, so it's listed again if the amount changes.
 68. **Changes from an accountant** are ordinary adjusting entries, added one at a time and only by you.  Debits must equal credits to the cent, and nothing in the file is guessed.  An entry counts as already added when an adjusting entry has the same date and the same total for each account.
 69. **The look of a document** never changes an amount.  Hours and rates can be hidden, but the amount of each line, tax, and the total always show.
+70. **Your own fields** hold only words.  They never reach the ledger.  One that's filled in anywhere can be hidden but not deleted.
 
 ## Practice company
 

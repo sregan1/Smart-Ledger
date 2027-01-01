@@ -7,6 +7,7 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Your accountant can send changes back.  The year's file now has a workbook they fill in with Excel, and you approve each change before it's added.
 - They can ask questions in it too, and your answers go back with the next file.
 - Choose how your invoices look: three layouts, your own color, and whether hours and rates show.  You see it before you save, and estimates and statements match.
+- Add your own fields to customers, projects, and invoices, up to five each.  Search for what's in them, and choose which ones your customers see.
 
 ## 0.7.0
 

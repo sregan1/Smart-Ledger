@@ -52,7 +52,7 @@ public static class StatementApi
         }), () => PdfAsync(db, customer, statement));
     }
 
-    private static async Task<byte[]> PdfAsync(LedgerDb db, Customer customer, CustomerStatement statement) => SalesPdf.Statement(await db.Company.AsNoTracking().SingleAsync(), customer, statement);
+    private static async Task<byte[]> PdfAsync(LedgerDb db, Customer customer, CustomerStatement statement) => SalesPdf.Statement(await db.Company.AsNoTracking().SingleAsync(), customer, statement, await OwnFieldService.PrintedAsync(db, customer.Id, [], ""));
 
     private static string FileName(string customer, DateOnly to) => SalesApi.FileName($"Statement {customer} {to:yyyy-MM-dd}");
 

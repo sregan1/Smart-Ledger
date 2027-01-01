@@ -33,6 +33,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Emailing invoices | Yes | Microsoft 365 or any SMTP server |
 | Sales tax | Partly | One rate per invoice.  No rates by place, and no report for filing |
 | Sales receipts | Yes | The work and the payment on one form |
+| Custom fields | Yes | Up to five each for customers, projects, and invoices, searchable, and printed if you choose |
 | Invoice design | Yes | Three layouts, your own color and logo, and a choice of columns.  No drag-and-drop designer |
 
 ### Money out
@@ -117,7 +118,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | More users and permissions | If asked | Needs access from another computer |
 | Mileage | If asked | A simple log and the yearly rate |
 | Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
-| Custom fields | If asked | Purchase order numbers, the likeliest need, have their own box |
 | Other tax forms (Schedule C, 1065, and 1120) | If asked | Opens the app to more kinds of business |
 | Import from QuickBooks Online | If asked | Its reports have a different layout |
 | Loan payment splitter | If asked | Works out principal and interest |

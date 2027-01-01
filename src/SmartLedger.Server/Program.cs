@@ -113,6 +113,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<RefundService>();
     builder.Services.AddScoped<ProjectService>();
     builder.Services.AddScoped<TagService>();
+    builder.Services.AddScoped<OwnFieldService>();
     builder.Services.AddScoped<TimeService>();
     builder.Services.AddScoped<BillingService>();
     builder.Services.AddScoped<EstimateService>();

@@ -7,7 +7,7 @@ using SmartLedger.Data;
 namespace SmartLedger.Server;
 
 public record CustomerInfo(int Id, string Name, string CompanyName, string ContactName, string Email, string Phone,
-    string BillingAddress, string Notes, int? TermId, string? TermName, bool IsActive, bool SendReminders);
+    string BillingAddress, string Notes, int? TermId, string? TermName, bool IsActive, bool SendReminders, Dictionary<int, string> Own);
 public record ServiceInfo(int Id, string Name, string Description, decimal Rate, int IncomeAccountId, string IncomeAccountName, bool Taxable, bool IsActive);
 public record TermInfo(int Id, string Name, int DueDays);
 public record ImportRequest(string Csv, Dictionary<string, int>? Mapping, bool Apply);
@@ -35,6 +35,10 @@ public static class ListsApi
         api.MapPost("/tags", async (TagInput input, TagService tags, ClaimsPrincipal user) => { await tags.SaveAsync(null, input, Name(user)); return await tags.ListAsync(); });
         api.MapPut("/tags/{id:int}", async (int id, TagInput input, TagService tags, ClaimsPrincipal user) => { await tags.SaveAsync(id, input, Name(user)); return await tags.ListAsync(); });
         api.MapDelete("/tags/{id:int}", async (int id, TagService tags, ClaimsPrincipal user) => { await tags.DeleteAsync(id, Name(user)); return await tags.ListAsync(); });
+        api.MapGet("/own-fields", (OwnFieldService fields) => fields.ListAsync());
+        api.MapPost("/own-fields", async (OwnFieldInput input, OwnFieldService fields, ClaimsPrincipal user) => { await fields.SaveAsync(null, input, Name(user)); return await fields.ListAsync(); });
+        api.MapPut("/own-fields/{id:int}", async (int id, OwnFieldInput input, OwnFieldService fields, ClaimsPrincipal user) => { await fields.SaveAsync(id, input, Name(user)); return await fields.ListAsync(); });
+        api.MapDelete("/own-fields/{id:int}", async (int id, OwnFieldService fields, ClaimsPrincipal user) => { await fields.DeleteAsync(id, Name(user)); return await fields.ListAsync(); });
         api.MapGet("/terms", async (LedgerDb db) => await db.Terms.OrderBy(t => t.DueDays).ThenBy(t => t.Name)
             .Select(t => new TermInfo(t.Id, t.Name, t.DueDays)).ToListAsync());
         api.MapPost("/terms", async (TermInput input, ListService lists, ClaimsPrincipal user) => ToInfo(await lists.SaveTermAsync(null, input, Name(user))));
@@ -51,7 +55,7 @@ public static class ListsApi
     private static async Task<CustomerInfo> CustomerAsync(LedgerDb db, int id) => ToInfo(await db.Customers.AsNoTracking().Include(c => c.Term).SingleAsync(c => c.Id == id));
     private static async Task<ServiceInfo> ServiceAsync(LedgerDb db, int id) => ToInfo(await db.Services.AsNoTracking().Include(s => s.IncomeAccount).SingleAsync(s => s.Id == id));
 
-    private static CustomerInfo ToInfo(Customer c) => new(c.Id, c.Name, c.CompanyName, c.ContactName, c.Email, c.Phone, c.BillingAddress, c.Notes, c.TermId, c.Term?.Name, c.IsActive, c.SendReminders);
+    private static CustomerInfo ToInfo(Customer c) => new(c.Id, c.Name, c.CompanyName, c.ContactName, c.Email, c.Phone, c.BillingAddress, c.Notes, c.TermId, c.Term?.Name, c.IsActive, c.SendReminders, OwnValues.Read(c.Own));
     private static ServiceInfo ToInfo(Service s) => new(s.Id, s.Name, s.Description, Money.FromE4(s.RateE4), s.IncomeAccountId, s.IncomeAccount.Name, s.Taxable, s.IsActive);
     private static TermInfo ToInfo(PaymentTerm t) => new(t.Id, t.Name, t.DueDays);
 }

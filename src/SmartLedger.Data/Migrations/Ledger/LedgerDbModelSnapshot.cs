@@ -748,6 +748,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Own")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1125,6 +1129,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Own")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PoNumber")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1420,6 +1428,35 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("MoveNotes");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.OwnField", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("On")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Prints")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("On", "Name")
+                        .IsUnique();
+
+                    b.ToTable("OwnFields");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.PayRun", b =>
                 {
                     b.Property<int>("Id")
@@ -1566,6 +1603,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .UseCollation("NOCASE");
 
                     b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Own")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -1844,6 +1885,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("Own")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PayLink")
                         .HasColumnType("TEXT");
 
@@ -2067,6 +2112,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Own")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

@@ -13,6 +13,7 @@ import { accountsQuery, customersQuery, sessionQuery, updatesQuery } from '../qu
 import { estimatesQuery, salesQuery } from '../sales'
 import { vendorsQuery } from '../spending'
 import { TimerBox } from './timer'
+import { ownWords } from './own-fields'
 import { Button, Dialog, ErrorNote } from './ui'
 
 const groups = [
@@ -181,10 +182,10 @@ function Search() {
   const results = q === '' ? [] : [
     ...guides.filter((g) => `${g.name} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.name, kind: 'Guide', to: g.to })),
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
-    ...(invoices.data ?? []).filter((i) => `${i.number} ${i.poNumber}`.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: i.isReceipt ? 'Sales receipt' : 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
-    ...(estimates.data ?? []).filter((e) => e.number.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),
-    ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
-    ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),
+    ...(invoices.data ?? []).filter((i) => `${i.number} ${i.poNumber} ${i.ownWords}`.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: i.isReceipt ? 'Sales receipt' : 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
+    ...(estimates.data ?? []).filter((e) => `${e.number} ${e.ownWords}`.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),
+    ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName} ${ownWords(c.own)}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
+    ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName} ${ownWords(x.own)}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),
     ...(vendors.data ?? []).filter((v) => v.name.toLowerCase().includes(q)).map((v) => ({ label: v.name, kind: 'Vendor', to: '/vendors' as const })),
     ...(accounts.data ?? []).filter((a) => `${a.number} ${a.name}`.toLowerCase().includes(q)).map((a) => ({ label: a.name, kind: 'Account', to: '/accounts' as const })),
     ...glossary.filter((g) => `${g.term} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.term, kind: 'Glossary', to: '/glossary' as const })),

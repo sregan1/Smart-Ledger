@@ -1555,6 +1555,132 @@
         }
       }
     },
+    "/api/own-fields": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnFieldInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnFieldInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnFieldInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/own-fields/{id}": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnFieldInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnFieldInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnFieldInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/terms": {
       "get": {
         "tags": [
@@ -11806,7 +11932,8 @@
           "termId",
           "termName",
           "isActive",
-          "sendReminders"
+          "sendReminders",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -11853,6 +11980,12 @@
           },
           "sendReminders": {
             "type": "boolean"
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11904,6 +12037,15 @@
           "sendReminders": {
             "type": "boolean",
             "default": true
+          },
+          "own": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -12841,7 +12983,8 @@
           "lines",
           "taxPercent",
           "tax",
-          "poNumber"
+          "poNumber",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -12872,6 +13015,12 @@
           },
           "poNumber": {
             "type": "string"
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -12894,7 +13043,8 @@
           "rate",
           "lines",
           "invoices",
-          "poNumber"
+          "poNumber",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -12978,6 +13128,12 @@
           },
           "poNumber": {
             "type": "string"
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13119,7 +13275,8 @@
           "total",
           "invoiced",
           "left",
-          "status"
+          "status",
+          "ownWords"
         ],
         "type": "object",
         "properties": {
@@ -13159,6 +13316,9 @@
           },
           "status": {
             "$ref": "#/components/schemas/EstimateStatus"
+          },
+          "ownWords": {
+            "type": "string"
           }
         }
       },
@@ -14862,6 +15022,68 @@
           }
         }
       },
+      "OwnFieldInfo": {
+        "required": [
+          "id",
+          "on",
+          "name",
+          "prints",
+          "isActive",
+          "inUse"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "on": {
+            "$ref": "#/components/schemas/OwnFieldOn"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prints": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OwnFieldInput": {
+        "required": [
+          "on",
+          "name",
+          "prints"
+        ],
+        "type": "object",
+        "properties": {
+          "on": {
+            "$ref": "#/components/schemas/OwnFieldOn"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prints": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "OwnFieldOn": {
+        "enum": [
+          "Customer",
+          "Project",
+          "Invoice"
+        ]
+      },
       "PaidBack": {
         "required": [
           "id",
@@ -15930,7 +16152,8 @@
           "unbilled",
           "feeLeft",
           "inUse",
-          "tagId"
+          "tagId",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -16017,6 +16240,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -16084,6 +16313,15 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "own": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -16654,7 +16892,8 @@
           "lines",
           "made",
           "poNumber",
-          "payLink"
+          "payLink",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -16713,6 +16952,12 @@
               "null",
               "string"
             ]
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -17463,7 +17708,8 @@
           "poNumber",
           "payLink",
           "payUrl",
-          "writesOffId"
+          "writesOffId",
+          "own"
         ],
         "type": "object",
         "properties": {
@@ -17591,6 +17837,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "own": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -17796,6 +18048,15 @@
               "null",
               "string"
             ]
+          },
+          "own": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -17969,7 +18230,8 @@
           "balance",
           "status",
           "isReceipt",
-          "poNumber"
+          "poNumber",
+          "ownWords"
         ],
         "type": "object",
         "properties": {
@@ -18010,6 +18272,9 @@
             "type": "boolean"
           },
           "poNumber": {
+            "type": "string"
+          },
+          "ownWords": {
             "type": "string"
           }
         }

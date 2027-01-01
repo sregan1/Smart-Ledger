@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { ImportDialog } from '../components/import'
+import { OwnFieldInputs, ownWords } from '../components/own-fields'
 import { DataTable } from '../components/table'
 import { Button, Dialog, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { pageHelp } from '../help/pages'
@@ -32,7 +33,7 @@ export function Customers() {
   ], [])
 
   const q = filter.trim().toLowerCase()
-  const rows = useMemo(() => (customers.data ?? []).filter((c) => (showInactive || c.isActive) && `${c.name} ${c.companyName} ${c.contactName} ${c.email}`.toLowerCase().includes(q)), [customers.data, showInactive, q])
+  const rows = useMemo(() => (customers.data ?? []).filter((c) => (showInactive || c.isActive) && `${c.name} ${c.companyName} ${c.contactName} ${c.email} ${ownWords(c.own)}`.toLowerCase().includes(q)), [customers.data, showInactive, q])
 
   return (
     <>
@@ -61,8 +62,8 @@ export function CustomerForm({ customer, onClose, onSaved }: { customer: Custome
   const client = useQueryClient()
   const terms = useQuery(termsQuery)
   const [form, setForm] = useState<Schemas['CustomerInput']>(customer
-    ? { name: customer.name, companyName: customer.companyName, contactName: customer.contactName, email: customer.email, phone: customer.phone, billingAddress: customer.billingAddress, notes: customer.notes, termId: customer.termId, isActive: customer.isActive, sendReminders: customer.sendReminders }
-    : { name: '', companyName: '', contactName: '', email: '', phone: '', billingAddress: '', notes: '', termId: 3, isActive: true, sendReminders: true })
+    ? { name: customer.name, companyName: customer.companyName, contactName: customer.contactName, email: customer.email, phone: customer.phone, billingAddress: customer.billingAddress, notes: customer.notes, termId: customer.termId, isActive: customer.isActive, sendReminders: customer.sendReminders, own: customer.own }
+    : { name: '', companyName: '', contactName: '', email: '', phone: '', billingAddress: '', notes: '', termId: 3, isActive: true, sendReminders: true, own: {} })
   const save = useMutation({
     mutationFn: () => customer
       ? unwrap(api.PUT('/api/customers/{id}', { params: { path: { id: customer.id } }, body: form }))
@@ -89,6 +90,7 @@ export function CustomerForm({ customer, onClose, onSaved }: { customer: Custome
               </select>
             )}
           </Field>
+          <OwnFieldInputs on="Customer" value={form.own ?? {}} onChange={(own) => setForm({ ...form, own })} />
         </div>
         <Field label="Billing address">{(id) => <textarea id={id} className="input" rows={3} value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} />}</Field>
         <Field label="Notes (only you see these)">{(id) => <textarea id={id} className="input" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />}</Field>

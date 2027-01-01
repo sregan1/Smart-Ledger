@@ -21,17 +21,19 @@ public class Project
     public int? IncludedMinutes { get; set; }
     public int? BudgetMinutes { get; set; }
     public string Notes { get; set; } = "";
+    /// <summary>Your own fields.  See <see cref="OwnValues"/>.</summary>
+    public string Own { get; set; } = "";
     /// <summary>The tag its income and costs start with.</summary>
     public int? TagId { get; set; }
     public Tag? Tag { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
-public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive = true, int? TagId = null);
+public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive = true, int? TagId = null, Dictionary<int, string>? Own = null);
 
 /// <param name="Invoiced">Before sales tax, less credit memos.</param>
 public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive,
-    decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse, int? TagId);
+    decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse, int? TagId, Dictionary<int, string> Own);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
 /// <param name="EntryId">The expense or bill.</param>
 public record ProjectCost(int EntryId, bool IsBill, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
@@ -69,6 +71,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (feeBilled > 0 && (input.Billing != ProjectBilling.Fixed || Money.ToCents(input.Fee ?? 0) < feeBilled)) throw new LedgerException($"{Money.Format(feeBilled)} of the fee has been invoiced, so it has to stay a fixed fee of at least that much.");
         await TagService.CheckAsync(db, [input.TagId]);
         (project.CustomerId, project.Name, project.Billing, project.Notes, project.IsActive, project.TagId) = (input.CustomerId, name, input.Billing, input.Notes.Trim(), input.IsActive, input.TagId);
+        project.Own = await OwnValues.SaveAsync(db, OwnFieldOn.Project, project.Own, input.Own);
         project.RateE4 = input.Rate is { } rate && input.Billing is ProjectBilling.Hourly or ProjectBilling.Retainer ? Money.ToE4(rate) : null;
         project.FeeCents = input.Fee is { } fee && input.Billing == ProjectBilling.Fixed ? Money.ToCents(fee) : null;
         project.IncludedMinutes = input.IncludedHours is { } included && input.Billing == ProjectBilling.Retainer ? Hours.ToMinutes(included) : null;
@@ -115,6 +118,6 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         var fees = await BillingService.FeesBilledAsync(db);
         return [.. list.Select(p => new ProjectInfo(p.Id, p.CustomerId, p.Customer.Name, p.Name, p.Billing, p.RateE4 is { } r ? Money.FromE4(r) : null, p.FeeCents is { } f ? Money.FromCents(f) : null,
             p.IncludedMinutes is { } i ? Hours.FromMinutes(i) : null, p.BudgetMinutes is { } b ? Hours.FromMinutes(b) : null, p.Notes, p.IsActive,
-            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), Money.FromCents(unbilled.GetValueOrDefault(p.Id)), p.FeeCents is { } whole ? Money.FromCents(whole - fees.GetValueOrDefault(p.Id)) : null, used.Contains(p.Id), p.TagId))];
+            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), Money.FromCents(unbilled.GetValueOrDefault(p.Id)), p.FeeCents is { } whole ? Money.FromCents(whole - fees.GetValueOrDefault(p.Id)) : null, used.Contains(p.Id), p.TagId, OwnValues.Read(p.Own)))];
     }
 }

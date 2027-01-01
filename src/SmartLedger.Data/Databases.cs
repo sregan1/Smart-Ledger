@@ -75,6 +75,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<CustomerRefund> Refunds => Set<CustomerRefund>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<OwnField> OwnFields => Set<OwnField>();
     public DbSet<TimeEntry> Time => Set<TimeEntry>();
     public DbSet<RunningTimer> Timers => Set<RunningTimer>();
     public DbSet<BillableCost> BillableCosts => Set<BillableCost>();
@@ -136,6 +137,12 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasIndex(c => c.Name).IsUnique();
             e.Property(c => c.SendReminders).HasDefaultValue(true).HasSentinel(true);
             e.HasOne(c => c.Term).WithMany().HasForeignKey(c => c.TermId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<OwnField>(e =>
+        {
+            e.Property(f => f.On).HasConversion<string>();
+            e.Property(f => f.Name).UseCollation("NOCASE");
+            e.HasIndex(f => new { f.On, f.Name }).IsUnique();
         });
         model.Entity<Tag>(e =>
         {

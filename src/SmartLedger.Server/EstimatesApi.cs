@@ -7,13 +7,13 @@ namespace SmartLedger.Server;
 
 /// <param name="Invoiced">Before sales tax.</param>
 /// <param name="Left">Still to invoice, before sales tax.</param>
-public record EstimateSummary(int Id, string Number, DateOnly Date, DateOnly ExpiresOn, int CustomerId, string CustomerName, decimal Total, decimal Invoiced, decimal Left, EstimateStatus Status);
+public record EstimateSummary(int Id, string Number, DateOnly Date, DateOnly ExpiresOn, int CustomerId, string CustomerName, decimal Total, decimal Invoiced, decimal Left, EstimateStatus Status, string OwnWords);
 public record EstimateLineInfo(int? ServiceId, string Description, decimal Quantity, decimal Rate, decimal Amount, int AccountId, bool Taxable, decimal Invoiced);
 public record EstimateInvoice(int Id, string Number, DateOnly Date, decimal Total, bool IsVoid);
 /// <param name="Hours">A suggested hours budget: every quantity that isn't a single item.</param>
 /// <param name="Rate">Their rate, if they all share one.</param>
 public record EstimateInfo(EstimateSummary Summary, int Version, string BillTo, string Message, decimal TaxPercent, string TaxName, decimal Subtotal, decimal Tax, DateTime? SentAt, DateOnly? AnsweredOn,
-    int? ProjectId, string ProjectName, bool CanChange, decimal Hours, decimal? Rate, IReadOnlyList<EstimateLineInfo> Lines, IReadOnlyList<EstimateInvoice> Invoices, string PoNumber);
+    int? ProjectId, string ProjectName, bool CanChange, decimal Hours, decimal? Rate, IReadOnlyList<EstimateLineInfo> Lines, IReadOnlyList<EstimateInvoice> Invoices, string PoNumber, Dictionary<int, string> Own);
 public record EstimateAnswerInput(int Version, EstimateAnswer Answer, DateOnly Date);
 public record EstimateProject(int Version, ProjectInput Project);
 
@@ -47,7 +47,7 @@ public static class EstimatesApi
     internal static async Task<Estimate> DocumentAsync(LedgerDb db, int id) =>
         await db.Estimates.AsNoTracking().Include(e => e.Customer).Include(e => e.Project).Include(e => e.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).SingleOrDefaultAsync(e => e.Id == id) ?? throw new RecordNotFoundException("estimate");
 
-    internal static async Task<byte[]> PdfAsync(LedgerDb db, Estimate estimate) => SalesPdf.Estimate(await db.Company.AsNoTracking().SingleAsync(), estimate);
+    internal static async Task<byte[]> PdfAsync(LedgerDb db, Estimate estimate) => SalesPdf.Estimate(await db.Company.AsNoTracking().SingleAsync(), estimate, await OwnFieldService.PrintedAsync(db, estimate.CustomerId, [], estimate.Own));
 
     internal static async Task<List<EstimateSummary>> ListAsync(LedgerDb db, int? customerId)
     {
@@ -65,7 +65,7 @@ public static class EstimatesApi
         var left = subtotal - billed;
         if (e.Project is { } p) (billed, left) = p.Billing == ProjectBilling.Fixed ? (fees.GetValueOrDefault(p.Id), p.FeeCents!.Value - fees.GetValueOrDefault(p.Id)) : (0, 0);
         var done = left <= 0 && billed > 0;
-        return new(e.Id, e.Number, e.Date, e.ExpiresOn, e.CustomerId, e.Customer.Name, Money.FromCents(e.TotalCents), Money.FromCents(billed), Money.FromCents(left), EstimateService.StatusOf(e, done, Today));
+        return new(e.Id, e.Number, e.Date, e.ExpiresOn, e.CustomerId, e.Customer.Name, Money.FromCents(e.TotalCents), Money.FromCents(billed), Money.FromCents(left), EstimateService.StatusOf(e, done, Today), OwnValues.Words(e.Own));
     }
 
     private static async Task<EstimateInfo> LoadAsync(LedgerDb db, int id)
@@ -78,6 +78,6 @@ public static class EstimatesApi
         return new(Summary(e, billed.Values.Sum(), await BillingService.FeesBilledAsync(db)), e.Version, e.BillTo, e.Message, Money.FromE4(e.TaxPercentE4), e.TaxName, Money.FromCents(e.TotalCents - e.TaxCents), Money.FromCents(e.TaxCents), e.SentAt, e.AnsweredOn,
             e.ProjectId, e.Project?.Name ?? "", e.ProjectId is null && invoices.All(i => i.IsVoid), Money.FromE4(hourly.Sum(l => l.QuantityE4)), rates.Count == 1 ? Money.FromE4(rates[0]) : null,
             [.. e.Lines.Select(l => new EstimateLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), Money.FromCents(l.Cents), l.AccountId, l.Taxable, Money.FromCents(billed.GetValueOrDefault(l.LineNumber))))],
-            [.. invoices.Select(i => new EstimateInvoice(i.Id, i.Number, i.Date, Money.FromCents(i.TotalCents), i.IsVoid))], e.PoNumber);
+            [.. invoices.Select(i => new EstimateInvoice(i.Id, i.Number, i.Date, Money.FromCents(i.TotalCents), i.IsVoid))], e.PoNumber, OwnValues.Read(e.Own));
     }
 }

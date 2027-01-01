@@ -9,6 +9,7 @@ import { ReminderDialog } from '../components/reminder'
 import { useClosedPeriod } from '../components/override'
 import { RefundDialog } from '../components/refund'
 import { StatusBadge } from '../components/status'
+import { OwnFacts } from '../components/own-fields'
 import { TagName } from '../components/tags'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { VoidDialog } from '../components/void'
@@ -125,6 +126,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
               <dt className="text-slate-600 dark:text-slate-400">Due</dt><dd>{formatDate(s.dueDate)}</dd>
             </>}
             {s.poNumber && <><dt className="text-slate-600 dark:text-slate-400">Their PO</dt><dd>{s.poNumber}</dd></>}
+            <OwnFacts on="Invoice" value={s.own} />
           </dl>
         </div>
         <div className="overflow-x-auto">

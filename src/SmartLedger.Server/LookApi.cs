@@ -28,7 +28,7 @@ public static class LookApi
         {
             var company = await db.Company.AsNoTracking().SingleAsync();
             Apply(company, input);
-            return previews.Hold(SalesPdf.Invoice(company, Sample(company), 0, []));
+            return previews.Hold(SalesPdf.Invoice(company, Sample(company), 0, [], own: [.. (await db.OwnFields.Where(f => f.Prints && f.IsActive).OrderBy(f => f.Id).Select(f => f.Name).ToListAsync()).Select(f => new OwnFact(f, "Example"))]));
         });
     }
 

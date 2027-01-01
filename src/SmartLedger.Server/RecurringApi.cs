@@ -9,7 +9,7 @@ namespace SmartLedger.Server;
 public record RecurringSummary(int Id, string Name, int CustomerId, string CustomerName, Every Every, DateOnly? Next, decimal Total, bool IsActive, int Waiting, string Problem);
 public record RecurringMade(DateOnly Date, int? InvoiceId, string Number, decimal Total, bool IsVoid, bool IsSent);
 public record RecurringLineInfo(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId, int? TagId);
-public record RecurringInfo(RecurringSummary Summary, int Version, DateOnly FirstDate, DateOnly? LastDate, string TermName, int DueDays, string BillTo, string Message, decimal TaxPercent, IReadOnlyList<RecurringLineInfo> Lines, IReadOnlyList<RecurringMade> Made, string PoNumber, string? PayLink);
+public record RecurringInfo(RecurringSummary Summary, int Version, DateOnly FirstDate, DateOnly? LastDate, string TermName, int DueDays, string BillTo, string Message, decimal TaxPercent, IReadOnlyList<RecurringLineInfo> Lines, IReadOnlyList<RecurringMade> Made, string PoNumber, string? PayLink, Dictionary<int, string> Own);
 public record RecurringSkip(DateOnly Date);
 public record RecurringDone(int Made);
 
@@ -54,7 +54,7 @@ public static class RecurringApi
         var r = await Query(db).SingleOrDefaultAsync(r => r.Id == id) ?? throw new RecordNotFoundException("recurring invoice");
         return new(Summary(r), r.Version, r.FirstDate, r.LastDate, r.TermName, r.DueDays, r.BillTo, r.Message, Money.FromE4(r.TaxPercentE4),
             [.. r.Lines.Select(l => new RecurringLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), l.AccountId, l.Taxable, l.ProjectId, l.TagId))],
-            [.. r.Runs.OrderByDescending(x => x.Date).Select(x => new RecurringMade(x.Date, x.InvoiceId, x.Invoice?.Transaction.Number ?? "", Money.FromCents(x.Invoice?.TotalCents ?? 0), x.Invoice?.Transaction.IsVoid ?? false, x.Invoice?.SentAt is not null))], r.PoNumber, r.PayLink);
+            [.. r.Runs.OrderByDescending(x => x.Date).Select(x => new RecurringMade(x.Date, x.InvoiceId, x.Invoice?.Transaction.Number ?? "", Money.FromCents(x.Invoice?.TotalCents ?? 0), x.Invoice?.Transaction.IsVoid ?? false, x.Invoice?.SentAt is not null))], r.PoNumber, r.PayLink, OwnValues.Read(r.Own));
     }
 }
 

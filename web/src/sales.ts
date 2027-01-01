@@ -43,7 +43,7 @@ export type DocKind = SaleKind | 'Estimate' | 'Recurring' | 'SalesReceipt'
 export type MailKind = Exclude<DocKind, 'Recurring' | 'SalesReceipt'>
 /** When a recurring invoice repeats. */
 export type Repeat = Pick<Schemas['RecurringInput'], 'every' | 'lastDate' | 'isActive'>
-export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber' | 'poNumber' | 'payLink'> & { applied: unknown[]; repeat?: Repeat; receipt?: Sale['receipt'] }
+export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber' | 'poNumber' | 'payLink' | 'own'> & { applied: unknown[]; repeat?: Repeat; receipt?: Sale['receipt'] }
 
 export const docKinds = {
   ...saleKinds,
@@ -55,14 +55,14 @@ export const docKinds = {
 
 const editable = (e: EstimateInfo): Editable => ({
   id: e.summary.id, version: e.version, number: e.summary.number, date: e.summary.date, dueDate: e.summary.expiresOn, termName: '', customerId: e.summary.customerId, billTo: e.billTo, message: e.message,
-  taxPercent: e.taxPercent, tax: e.tax, poNumber: e.poNumber, payLink: null, showTime: false, estimateId: null, estimateNumber: '', applied: [],
+  taxPercent: e.taxPercent, tax: e.tax, poNumber: e.poNumber, own: e.own, payLink: null, showTime: false, estimateId: null, estimateNumber: '', applied: [],
   lines: e.lines.map((l) => ({ ...l, projectId: null, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagId: null, tagName: '' })),
 })
 
 export type RecurringInfo = Schemas['RecurringInfo']
 const editableRecurring = (r: RecurringInfo): Editable => ({
   id: r.summary.id, version: r.version, number: r.summary.name, date: r.firstDate, dueDate: addDays(r.firstDate, r.dueDays), termName: r.termName, customerId: r.summary.customerId, billTo: r.billTo, message: r.message,
-  taxPercent: r.taxPercent, tax: 0, poNumber: r.poNumber, payLink: r.payLink, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
+  taxPercent: r.taxPercent, tax: 0, poNumber: r.poNumber, own: r.own, payLink: r.payLink, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
   lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagName: '' })),
 })
 /** The form's version of a saved one, for changing just the schedule. */
@@ -108,7 +108,7 @@ export const previewPdf: Record<MailKind, (body: SalesInput, n?: number) => Prom
 }
 
 /** Lines worked out somewhere else, to be checked in the editor before saving. */
-export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string; date?: string; dueDate?: string; termName?: string; poNumber?: string }
+export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string; date?: string; dueDate?: string; termName?: string; poNumber?: string; own?: Record<string, string> }
 
 /** Name and address for the invoice, without repeating the name if the address already starts with it. */
 export function billToFor(c: Schemas['CustomerInfo']) {

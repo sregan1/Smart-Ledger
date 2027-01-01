@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { EmailDialog, EmailHistory } from '../components/email'
+import { OwnFacts } from '../components/own-fields'
 import { PageHeader } from '../components/help'
 import { MoreMenu } from '../components/more'
 import { PdfDialog } from '../components/pdf'
@@ -43,7 +44,7 @@ export function EstimateList() {
   const [filter, setFilter] = useState(0)
   const [text, setText] = useState('')
   const q = text.trim().toLowerCase()
-  const rows = useMemo(() => (estimates.data ?? []).filter((r) => filters[filter].test(r) && `${r.number} ${r.customerName}`.toLowerCase().includes(q)), [estimates.data, filter, q])
+  const rows = useMemo(() => (estimates.data ?? []).filter((r) => filters[filter].test(r) && `${r.number} ${r.customerName} ${r.ownWords}`.toLowerCase().includes(q)), [estimates.data, filter, q])
   const create = <Link to="/estimates/new"><Button variant="primary">New estimate</Button></Link>
   return (
     <>
@@ -136,6 +137,7 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
             <dt className={muted}>Date</dt><dd>{formatDate(s.date)}</dd>
             <dt className={muted}>Good through</dt><dd>{formatDate(s.expiresOn)}</dd>
             {e.poNumber && <><dt className={muted}>Their PO</dt><dd>{e.poNumber}</dd></>}
+            <OwnFacts on="Invoice" value={e.own} />
             {e.answeredOn && s.status !== 'Declined' && <><dt className={muted}>Accepted</dt><dd>{formatDate(e.answeredOn)}</dd></>}
           </dl>
         </div>
@@ -185,7 +187,7 @@ function StageDialog({ e, onClose, onDraft }: { e: EstimateInfo; onClose: () => 
   const started = e.summary.invoiced > 0
   const draft = useMutation({
     mutationFn: async () => unwrap(api.POST('/api/estimates/{id}/draft', { params: { path: { id: e.summary.id } }, body: shareInput(share) })),
-    onSuccess: (d) => onDraft({ customerId: d.customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax, poNumber: d.poNumber }),
+    onSuccess: (d) => onDraft({ customerId: d.customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax, poNumber: d.poNumber, own: d.own }),
   })
   return (
     <Dialog title="How much do you want to bill?" onClose={onClose}>

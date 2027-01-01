@@ -4,6 +4,7 @@ import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router
 import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { EmailDialog } from '../components/email'
+import { OwnFieldInputs } from '../components/own-fields'
 import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
 import { InDeposit, PaidFields, usualPlace, type Paid } from '../components/paid'
@@ -79,8 +80,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
-    ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent), poNumber: sale.poNumber, payLink: sale.payLink }
-    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: start?.date ?? today(), dueDate: start?.dueDate ?? addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: start?.termName ?? starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', poNumber: start?.poNumber ?? '', payLink: null as string | null, tax: String(start?.taxPercent ?? company.salesTaxPercent) })
+    ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent), poNumber: sale.poNumber, payLink: sale.payLink, own: sale.own }
+    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: start?.date ?? today(), dueDate: start?.dueDate ?? addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: start?.termName ?? starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', poNumber: start?.poNumber ?? '', own: start?.own ?? {}, payLink: null as string | null, tax: String(start?.taxPercent ?? company.salesTaxPercent) })
   const [lines, setLines] = useState<Line[]>(() => sale ?? start
     ? (sale ?? start)!.lines.map(toLine)
     : [blank()])
@@ -234,6 +235,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
           {kind !== 'CreditMemo' && (poOpen
             ? <Field label="Purchase order number" hint="Your customer's own number, printed so their office can match it up.">{(id) => <input id={id} className="input" maxLength={60} value={form.poNumber} onChange={(e) => change({ poNumber: e.target.value })} />}</Field>
             : <p className="self-center text-sm"><button type="button" className="font-medium underline underline-offset-2" onClick={() => setPoOpen(true)}>Add a purchase order number</button></p>)}
+          <OwnFieldInputs on="Invoice" value={form.own} onChange={(own) => change({ own })} />
           <div className="sm:col-span-2">
             {addressOpen
               ? <Field label={toLabel} hint="Filled in from the customer.  Changes here affect only this document.">

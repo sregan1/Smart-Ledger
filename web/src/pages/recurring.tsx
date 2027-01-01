@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
+import { OwnFacts } from '../components/own-fields'
 import { PageHeader } from '../components/help'
 import { Pill } from '../components/status'
 import { DataTable } from '../components/table'
@@ -93,6 +94,7 @@ export function RecurringView({ id }: { id: number }) {
           {s.next && <><dt className={muted}>Next</dt><dd>{formatDate(s.next)} <button type="button" className="ml-2 underline underline-offset-2" disabled={skip.isPending} onClick={() => { if (window.confirm(`Skip ${formatDate(s.next!)}?  No invoice is made for that date.`)) skip.mutate(s.next!) }}>Skip this date</button></dd></>}
           <dt className={muted}>Terms</dt><dd>{r.termName || `Due in ${r.dueDays} days`}</dd>
           <dt className={muted}>Each invoice</dt><dd className="font-semibold">{formatMoney(s.total)}</dd>
+          <OwnFacts on="Invoice" value={r.own} />
         </dl>
         <ul className="divide-y divide-slate-100 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">{r.lines.map((l, i) => <li key={i} className="flex justify-between gap-4 py-2"><span className="whitespace-pre-line">{l.description}</span><span className="tabular-nums">{l.quantity !== 1 && `${l.quantity} at `}{formatMoney(l.rate)}</span></li>)}</ul>
       </section>

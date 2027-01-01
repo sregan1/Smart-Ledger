@@ -51,7 +51,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
 
   const all = useMemo(() => sales.data ?? [], [sales.data])
   const q = text.trim().toLowerCase()
-  const rows = useMemo(() => all.filter((r) => filters[kind][filter].test(r) && `${r.number} ${r.customerName} ${r.poNumber}`.toLowerCase().includes(q)), [all, kind, filter, q])
+  const rows = useMemo(() => all.filter((r) => filters[kind][filter].test(r) && `${r.number} ${r.customerName} ${r.poNumber} ${r.ownWords}`.toLowerCase().includes(q)), [all, kind, filter, q])
   const create = <>{invoice && <Link to="/sales-receipts/new"><Button>New sales receipt</Button></Link>}<Link to={k.create}><Button variant="primary">New {k.name}</Button></Link></>
 
   return (

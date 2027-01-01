@@ -60,7 +60,7 @@ public static class SalesPdf
     /// <param name="applied">Payments and credits so far.</param>
     /// <param name="writtenOff">Closed without being paid, so it must not say so.</param>
     /// <param name="time">Listed on their own page.  Leave empty for none.</param>
-    public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time, bool writtenOff = false)
+    public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time, bool writtenOff = false, IReadOnlyList<OwnFact>? own = null)
     {
         var invoice = sale.Transaction.Type == TransactionType.Invoice;
         var receipt = sale.ReceiptPayment;
@@ -71,7 +71,7 @@ public static class SalesPdf
         else if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
         facts.Insert(2, ("Your PO", sale.PoNumber));
         var look = new Look(company);
-        var (document, section) = Start(company, look, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 && !writtenOff ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
+        var (document, section) = Start(company, look, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 && !writtenOff ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo, own);
         Items(section, look, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents)];
         // The total and what's owed are the same until something is paid, so only one of them is shown.
@@ -86,10 +86,10 @@ public static class SalesPdf
         return Finish(document, section, company, $"{title} {sale.Transaction.Number}");
     }
 
-    public static byte[] Estimate(CompanySettings company, Estimate estimate)
+    public static byte[] Estimate(CompanySettings company, Estimate estimate, IReadOnlyList<OwnFact>? own = null)
     {
         var look = new Look(company);
-        var (document, section) = Start(company, look, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Your PO", estimate.PoNumber), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
+        var (document, section) = Start(company, look, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Your PO", estimate.PoNumber), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo, own);
         Items(section, look, estimate.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         Totals(section, look, [.. Tax(estimate.TaxName, estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents), new("Total", estimate.TotalCents, true)]);
         Message(section, estimate.Message);
@@ -114,12 +114,12 @@ public static class SalesPdf
         return Finish(document, section, company, $"Estimate {estimate.Number}");
     }
 
-    public static byte[] Statement(CompanySettings company, Customer customer, CustomerStatement s)
+    public static byte[] Statement(CompanySettings company, Customer customer, CustomerStatement s, IReadOnlyList<OwnFact>? own = null)
     {
         var activity = s.Kind == StatementKind.Activity;
         var to = string.Join("\n", new[] { customer.CompanyName != "" ? customer.CompanyName : customer.Name, customer.ContactName, customer.BillingAddress }.Where(t => t != "").Distinct());
         var look = new Look(company);
-        var (document, section) = Start(company, look, "Statement", "", activity ? [("From", Date(s.From!.Value)), ("To", Date(s.To))] : [("As of", Date(s.To))], "", "To", to);
+        var (document, section) = Start(company, look, "Statement", "", activity ? [("From", Date(s.From!.Value)), ("To", Date(s.To))] : [("As of", Date(s.To))], "", "To", to, own);
         var list = List(section, look, [1.1, 2.4, 1.1, 1.2, 1.2], ["Date", activity ? "What happened" : "Unpaid", "Due", activity ? "Amount" : "Original amount", activity ? "Balance" : "Still owed"], rightFrom: 3);
         void Add(string date, string text, string due, string amount, decimal balance, bool late = false)
         {
@@ -149,7 +149,7 @@ public static class SalesPdf
         tax == 0 ? [] : [new("Subtotal", total - tax), new($"{name} ({Money.FromE4(percentE4):0.####}%)", tax)];
 
     /// <summary>Starts a page with the company, the title, and who it's for.</summary>
-    private static (Document, Section) Start(CompanySettings company, Look look, string title, string number, IReadOnlyList<(string Label, string Value)> facts, string stampText, string toLabel, string to)
+    private static (Document, Section) Start(CompanySettings company, Look look, string title, string number, IReadOnlyList<(string Label, string Value)> facts, string stampText, string toLabel, string to, IReadOnlyList<OwnFact>? own)
     {
         var document = new Document { Info = { Title = $"{title} {number}".Trim(), Author = company.Name } };
         var normal = document.Styles[StyleNames.Normal]!;
@@ -203,6 +203,18 @@ public static class SalesPdf
             billTo.Format.SpaceBefore = 16;
             billTo.Format.Font.Color = Muted;
             Lines(section, to, null);
+        }
+        if (own?.Count > 0)
+        {
+            section.AddParagraph().Format.Font.Size = 4;
+            var list = Columns(section, 1.8, 5.2);
+            foreach (var (label, value) in own)
+            {
+                var r = list.AddRow();
+                r.Cells[0].Format.Font.Color = Muted;
+                Cell(r.Cells[0], label, false);
+                Cell(r.Cells[1], value, false);
+            }
         }
         section.AddParagraph().Format.SpaceAfter = 4;
         return (document, section);

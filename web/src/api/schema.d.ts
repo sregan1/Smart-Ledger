@@ -1722,6 +1722,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/own-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnFieldInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnFieldInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnFieldInfo"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnFieldInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnFieldInfo"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnFieldInfo"][];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/terms": {
         parameters: {
             query?: never;
@@ -11545,6 +11665,9 @@ export interface components {
             termName: null | string;
             isActive: boolean;
             sendReminders: boolean;
+            own: {
+                [key: string]: string;
+            };
         };
         CustomerInput: {
             name: string;
@@ -11560,6 +11683,9 @@ export interface components {
             isActive: boolean;
             /** @default true */
             sendReminders: boolean;
+            own?: null | {
+                [key: string]: string;
+            };
         };
         CustomerStatement: {
             /** Format: int32 */
@@ -11851,6 +11977,9 @@ export interface components {
             /** Format: double */
             tax: null | number;
             poNumber: string;
+            own: {
+                [key: string]: string;
+            };
         };
         EstimateInfo: {
             summary: components["schemas"]["EstimateSummary"];
@@ -11880,6 +12009,9 @@ export interface components {
             lines: components["schemas"]["EstimateLineInfo"][];
             invoices: components["schemas"]["EstimateInvoice"][];
             poNumber: string;
+            own: {
+                [key: string]: string;
+            };
         };
         EstimateInvoice: {
             /** Format: int32 */
@@ -11938,6 +12070,7 @@ export interface components {
             /** Format: double */
             left: number;
             status: components["schemas"]["EstimateStatus"];
+            ownWords: string;
         };
         /** @enum {unknown} */
         Every: "Week" | "Month" | "Quarter" | "Year";
@@ -12431,6 +12564,24 @@ export interface components {
             months: components["schemas"]["MonthFigures"][];
             tasks: components["schemas"]["BookTask"][];
         };
+        OwnFieldInfo: {
+            /** Format: int32 */
+            id: number;
+            on: components["schemas"]["OwnFieldOn"];
+            name: string;
+            prints: boolean;
+            isActive: boolean;
+            inUse: boolean;
+        };
+        OwnFieldInput: {
+            on: components["schemas"]["OwnFieldOn"];
+            name: string;
+            prints: boolean;
+            /** @default true */
+            isActive: boolean;
+        };
+        /** @enum {unknown} */
+        OwnFieldOn: "Customer" | "Project" | "Invoice";
         PaidBack: {
             /** Format: int32 */
             id: number;
@@ -12775,6 +12926,9 @@ export interface components {
             inUse: boolean;
             /** Format: int32 */
             tagId: null | number;
+            own: {
+                [key: string]: string;
+            };
         };
         ProjectInput: {
             /** Format: int32 */
@@ -12794,6 +12948,9 @@ export interface components {
             isActive: boolean;
             /** Format: int32 */
             tagId?: null | number;
+            own?: null | {
+                [key: string]: string;
+            };
         };
         ProjectSale: {
             /** Format: int32 */
@@ -12981,6 +13138,9 @@ export interface components {
             made: components["schemas"]["RecurringMade"][];
             poNumber: string;
             payLink: null | string;
+            own: {
+                [key: string]: string;
+            };
         };
         RecurringInput: {
             every: components["schemas"]["Every"];
@@ -13215,6 +13375,9 @@ export interface components {
             payUrl: string;
             /** Format: int32 */
             writesOffId: null | number;
+            own: {
+                [key: string]: string;
+            };
         };
         SaleLineInfo: {
             /** Format: int32 */
@@ -13277,6 +13440,9 @@ export interface components {
             /** @default  */
             poNumber: string;
             payLink?: null | string;
+            own?: null | {
+                [key: string]: string;
+            };
         };
         SalesLineInput: {
             /** Format: int32 */
@@ -13338,6 +13504,7 @@ export interface components {
             status: components["schemas"]["SalesStatus"];
             isReceipt: boolean;
             poNumber: string;
+            ownWords: string;
         };
         SavedId: {
             /** Format: int32 */

@@ -34,6 +34,8 @@ public class SalesDocument
     public CustomerPayment? ReceiptPayment { get; set; }
     /// <summary>The customer's purchase order number, so their office can match the invoice to it.</summary>
     public string PoNumber { get; set; } = "";
+    /// <summary>Your own fields.  See <see cref="OwnValues"/>.</summary>
+    public string Own { get; set; } = "";
     /// <summary>Where the customer can pay online.  Null follows the company's usual link, and blank shows none.</summary>
     public string? PayLink { get; set; }
     /// <summary>Set on a credit memo that gives up on what this invoice still owed.  See <see cref="UncollectedService"/>.</summary>
@@ -93,7 +95,7 @@ public record SalesLineInput(int? ServiceId, string Description, decimal Quantit
 /// <param name="Tax">See <see cref="SalesRules.Calculate"/>.</param>
 /// <param name="PayLink">Leave out for the company's usual link, or blank for none.</param>
 public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
-    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false, int? EstimateId = null, decimal? Tax = null, string PoNumber = "", string? PayLink = null);
+    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false, int? EstimateId = null, decimal? Tax = null, string PoNumber = "", string? PayLink = null, Dictionary<int, string>? Own = null);
 
 /// <summary>Invoices and credit memos.  All money goes through <see cref="LedgerService"/>.</summary>
 public class SalesService(LedgerDb db, LedgerService ledger)
@@ -312,6 +314,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.TermName = input.TermName.Trim();
         document.Message = input.Message.Trim();
         document.PoNumber = CheckPo(input.PoNumber);
+        document.Own = await OwnValues.SaveAsync(db, OwnFieldOn.Invoice, document.Own, input.Own);
         document.PayLink = input.PayLink is null ? null : PayLinks.Check(input.PayLink);
         (document.ShowTime, document.EstimateId) = (input.ShowTime, input.EstimateId);
         document.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();

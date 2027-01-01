@@ -372,6 +372,7 @@ export const pageHelp = {
     'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',
     'Set the closing date after finishing a period, so it can\'t be changed by accident.',
     'Tags are optional.  They split your profit by parts of your business, such as Training and Consulting.',
+    'Your own fields are optional too.  They hold something you need that isn\'t here, such as a contract number.',
   ] },
   email: { title: 'How email works', points: [
     'Invoices go out from your own email address, so replies come to you.',

@@ -22,6 +22,8 @@ public class RecurringInvoice
     public string BillTo { get; set; } = "";
     public string Message { get; set; } = "";
     public string PoNumber { get; set; } = "";
+    /// <summary>Your own fields.  See <see cref="OwnValues"/>.</summary>
+    public string Own { get; set; } = "";
     /// <summary>See <see cref="SalesDocument.PayLink"/>.</summary>
     public string? PayLink { get; set; }
     public long TaxPercentE4 { get; set; }
@@ -93,6 +95,7 @@ public class RecurringService(LedgerDb db, LedgerService ledger, SalesService sa
         if (resumed && DateOnly.FromDateTime(DateTime.Today) is var today && r.From < today) r.From = today;
         (r.TermName, r.DueDays, r.BillTo, r.Message, r.TaxPercentE4, r.Problem) = (form.TermName.Trim(), form.DueDate.DayNumber - form.Date.DayNumber, form.BillTo.Trim(), form.Message.Trim(), Money.ToE4(form.TaxPercent), "");
         (r.PoNumber, r.PayLink) = (SalesService.CheckPo(form.PoNumber), form.PayLink is null ? null : PayLinks.Check(form.PayLink));
+        r.Own = await OwnValues.SaveAsync(db, OwnFieldOn.Invoice, r.Own, form.Own);
         db.RemoveRange(r.Lines);
         r.Lines = [.. form.Lines.Select((l, i) => new RecurringLine
         {
@@ -157,7 +160,7 @@ public class RecurringService(LedgerDb db, LedgerService ledger, SalesService sa
         var r = await LoadAsync(id);
         if (!r.IsActive || r.Runs.Any(x => x.Date == date)) return false;
         var invoice = await sales.CreateAsync(TransactionType.Invoice, new(r.CustomerId, "", date, date.AddDays(r.DueDays), r.TermName, r.BillTo, Schedules.Fill(r.Message, date), Money.FromE4(r.TaxPercentE4),
-            [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new SalesLineInput(l.ServiceId, Schedules.Fill(l.Description, date), Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), l.AccountId, l.Taxable, l.ProjectId, TagId: l.TagId))], PoNumber: r.PoNumber, PayLink: r.PayLink), user);
+            [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new SalesLineInput(l.ServiceId, Schedules.Fill(l.Description, date), Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), l.AccountId, l.Taxable, l.ProjectId, TagId: l.TagId))], PoNumber: r.PoNumber, PayLink: r.PayLink, Own: OwnValues.Read(r.Own)), user);
         db.RecurringRuns.Add(new() { RecurringInvoiceId = id, Date = date, InvoiceId = invoice });
         r.Problem = "";
         await db.SaveChangesAsync();

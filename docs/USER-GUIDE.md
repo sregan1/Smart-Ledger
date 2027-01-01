@@ -304,6 +304,17 @@ The same look is used for credit memos, sales receipts, estimates, and statement
 
 ![Choosing a layout and color, with an example invoice beside it](images/look.png)
 
+### Your own fields
+
+Need to keep something Smart Ledger doesn't ask for, such as a contract number?  Under **Settings**, then **Your own fields**, add up to five each for customers, projects, and invoices.  QuickBooks calls these custom fields.
+
+- A box for each one appears in the forms.  Ones for invoices are also on estimates, credit memos, sales receipts, and recurring invoices, and an estimate hands its values on to its invoice.
+- Tick **Customers see it** to print one.  A customer's field prints on everything you send them, and a project's on invoices that bill it.
+- The search box at the top finds what you filled in.
+- Hide one you no longer need.  What's in it is kept, and comes back if you show it again.
+
+![The settings for your own fields](images/own-fields.png)
+
 ### A link to pay online
 
 You can give customers a link to pay by card or bank transfer.
