@@ -30,7 +30,10 @@ wait_for() {
 
 # From the download, as a person would drag it.
 disk="$(mktemp -d)"
-hdiutil attach "$1" -nobrowse -readonly -mountpoint "$disk" > /dev/null || fail 'opens the download'
+hdiutil verify -quiet "$1" || fail 'has a whole download'
+# It can be busy for a moment after being made.
+for _ in 1 2 3 4 5 6; do hdiutil attach "$1" -nobrowse -readonly -mountpoint "$disk" && break; sleep 5; done
+[ -d "$disk/Smart Ledger.app" ] || fail 'opens the download'
 [ "$(readlink "$disk/Applications")" = /Applications ] || fail 'has somewhere to drag it'
 rm -rf "$app"
 cp -R "$disk/Smart Ledger.app" "$app" || fail 'copies into Applications'
@@ -99,6 +102,10 @@ send POST /api/setup '{"companyName":"Check Co","booksBegin":"2027-01-01","userN
 send PUT /api/backup-copy "{\"folder\":\"$HOME/Copies/Smart Ledger backups\",\"isLocked\":true,\"password\":\"four quiet words here\"}" > /dev/null || fail 'copies a backup to another folder'
 [ "$(ls "$HOME/Copies/Smart Ledger backups" | grep -c locked.slbackup)" = 1 ] || fail 'leaves one copy there'
 ok 'copies backups to another folder'
+
+# Every page, in the browser most Macs use.
+sudo safaridriver --enable
+node "$(dirname "$0")/safari.mjs" "http://localhost:$((port + 1))" "${PICTURES:-}" || fail 'works in Safari'
 
 # Updated by dragging a newer one over it, without opening it.
 first="$(process)"

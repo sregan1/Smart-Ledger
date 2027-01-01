@@ -29,6 +29,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: dotnet build SmartLedger.slnx -c Release
       - run: dotnet test --solution SmartLedger.slnx -c Release --no-build
+        env:
+          SMARTLEDGER_SWAP: ${{ runner.temp }}/swap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swap-windows
+          path: ${{ runner.temp }}/swap
       - run: npm ci
         working-directory: web
       - run: npm run api:types
@@ -49,6 +55,39 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build SmartLedger.slnx -c Release
       - run: dotnet test --solution SmartLedger.slnx -c Release --no-build
+        env:
+          SMARTLEDGER_SWAP: ${{ runner.temp }}/swap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swap-${{ matrix.os }}
+          path: ${{ runner.temp }}/swap
+
+  # Opens the backups that each kind of computer made, on the other kind.
+  swap:
+    needs: [build, mac]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: swap-*
+          path: swap
+      - name: Open them
+        shell: bash
+        run: |
+          dotnet build tests/SmartLedger.Tests -c Release
+          [ "$(find swap -name '*.slbackup' | wc -l)" -eq 6 ]
+          dotnet tests/SmartLedger.Tests/bin/Release/net10.0/SmartLedger.Tests.dll -class SmartLedger.Tests.SameEverywhereTests | tee result.txt
+          grep -q 'Skipped: 0' result.txt
+        env:
+          SMARTLEDGER_SWAP: ${{ github.workspace }}/swap
 
   # Builds the Mac downloads, then really opens, updates, and removes the app.
   mac-app:
@@ -77,6 +116,14 @@ jobs:
         run: bash installer/mac/build.sh
       - name: Open, update, and remove it
         run: bash installer/mac/check.sh installer/Output/SmartLedger-Mac-${{ matrix.chip }}.dmg
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: safari-${{ matrix.chip }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: installer-mac-${{ matrix.chip }}

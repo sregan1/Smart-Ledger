@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <None Include="OldVersions/*.oldbooks" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="SameEverywhere.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
