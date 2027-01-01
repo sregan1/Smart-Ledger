@@ -36,9 +36,20 @@ function read(handler) {
   return lines
 }
 
+// A picture can have a see-through background, which the reader takes for black, like the words.
+function onWhite(url) {
+  const picture = $.CIImage.imageWithContentsOfURL(url)
+  if (picture.isNil()) throw new Error('This picture could not be opened.')
+  const white = $.CIImage.imageWithColor($.CIColor.colorWithRedGreenBlue(1, 1, 1)).imageByCroppingToRect(picture.extent)
+  return $.VNImageRequestHandler.alloc.initWithCIImageOptions(picture.imageByCompositingOverImage(white), options())
+}
+
 function run(argv) {
   const url = $.NSURL.fileURLWithPath(argv[0])
-  if (argv[1] !== 'pdf') return read($.VNImageRequestHandler.alloc.initWithURLOptions(url, options())).join('\n')
+  if (argv[1] !== 'pdf') {
+    const words = read($.VNImageRequestHandler.alloc.initWithURLOptions(url, options()))
+    return (words.length ? words : read(onWhite(url))).join('\n')
+  }
   const document = $.PDFDocument.alloc.initWithURL(url)
   if (document.isNil()) throw new Error('This PDF could not be opened.')
   let lines = []

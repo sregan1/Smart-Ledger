@@ -184,12 +184,16 @@ public sealed class MacTests : IDisposable
         // A scan, which is read as pictures of its pages.
         Check(await reader.ReadPictureAsync(made.ToArray(), isPdf: true));
 
-        // A photo, made from the same page.
-        var (source, photo) = (Path.Combine(folder, "page.pdf"), Path.Combine(folder, "page.png"));
+        // The same page as a photo, and as a picture with a see-through background.
+        var source = Path.Combine(folder, "page.pdf");
         await File.WriteAllBytesAsync(source, made.ToArray());
-        using var convert = Process.Start("/usr/bin/sips", ["-s", "format", "png", "-Z", "2200", source, "--out", photo]);
-        await convert.WaitForExitAsync();
-        Check(await reader.ReadPictureAsync(await File.ReadAllBytesAsync(photo), isPdf: false));
+        foreach (var kind in new[] { "jpeg", "png" })
+        {
+            var photo = Path.Combine(folder, "page." + kind);
+            using var convert = Process.Start("/usr/bin/sips", ["-s", "format", kind, "-Z", "2200", source, "--out", photo]);
+            await convert.WaitForExitAsync();
+            Check(await reader.ReadPictureAsync(await File.ReadAllBytesAsync(photo), isPdf: false));
+        }
 
         static void Check(string? words)
         {

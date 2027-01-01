@@ -48,15 +48,19 @@ jobs:
       - run: dotnet build SmartLedger.slnx -c Release
       - run: dotnet test --solution SmartLedger.slnx -c Release --no-build
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
+      # Tried even when a test fails, so one run shows everything that's wrong.
       - name: Build the Mac app
+        if: ${{ !cancelled() }}
         run: |
           (cd web && npm ci && npm run build)
           bash installer/mac/build.sh "$RUNNER_TEMP/app"
       - name: Open it for real
+        if: ${{ !cancelled() }}
         run: bash installer/mac/check.sh "$RUNNER_TEMP/app/Smart Ledger.app"
 
   web:
