@@ -9,6 +9,7 @@ import { ReminderDialog } from '../components/reminder'
 import { useClosedPeriod } from '../components/override'
 import { RefundDialog } from '../components/refund'
 import { StatusBadge } from '../components/status'
+import { TagName } from '../components/tags'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { VoidDialog } from '../components/void'
 import { daysBetween, formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
@@ -122,7 +123,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
             <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Description</th><th className="px-3 text-right">Quantity</th><th className="px-3 text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
             <tbody>{s.lines.map((l, i) => (
               <tr key={i} className="border-b border-slate-100 align-top dark:border-slate-800">
-                <td className="py-2 whitespace-pre-line">{l.description}{l.projectId && <Link className="block w-fit text-xs underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}</td>
+                <td className="py-2 whitespace-pre-line">{l.description}{l.projectId && <Link className="block w-fit text-xs underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}{l.tagName && <div><TagName name={l.tagName} /></div>}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{quantity(l.quantity)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatRate(l.rate)}</td>
                 <td className="py-2 text-right tabular-nums">{formatMoney(l.amount)}</td>

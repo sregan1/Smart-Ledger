@@ -218,6 +218,7 @@ export const pageHelp = {
     'Choose any number to see what it\'s made of, then open an entry to fix it.',
     'Cash basis counts income when you\'re paid.  Accrual counts it when you bill.  Most small consulting businesses file on the cash basis, but check with your accountant.',
     'Every report can be downloaded as a PDF or an Excel file.',
+    'If you use tags, Profit & Loss can show a column for each one.  Choose "Each tag" under "Compare with".',
     'If you use the same choices often, choose "Save this report".  It keeps the choices, not the numbers, and dates such as "Last month" move along by themselves.',
     'Put several saved reports in a set to download them all at once.',
   ] },
@@ -341,6 +342,7 @@ export const pageHelp = {
     'Company details and your logo will appear on invoices.',
     'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',
     'Set the closing date after finishing a period, so it can\'t be changed by accident.',
+    'Tags are optional.  They split your profit by parts of your business, such as Training and Consulting.',
   ] },
   email: { title: 'How email works', points: [
     'Invoices go out from your own email address, so replies come to you.',

@@ -1087,6 +1087,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
@@ -1094,6 +1097,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("ExpenseId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("ExpenseLine");
                 });
@@ -1161,12 +1166,17 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("TransactionId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
+
+                    b.HasIndex("TagId");
 
                     b.HasIndex("TransactionId");
 
@@ -1386,7 +1396,12 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<long?>("RateE4")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TagId");
 
                     b.HasIndex("CustomerId", "Name")
                         .IsUnique();
@@ -1574,6 +1589,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int>("RecurringExpenseId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
@@ -1581,6 +1599,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("RecurringExpenseId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("RecurringExpenseLine");
                 });
@@ -1704,6 +1724,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ServiceId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Taxable")
                         .HasColumnType("INTEGER");
 
@@ -1716,6 +1739,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("RecurringInvoiceId");
 
                     b.HasIndex("ServiceId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("RecurringLine");
                 });
@@ -1943,6 +1968,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ServiceId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Taxable")
                         .HasColumnType("INTEGER");
 
@@ -1955,6 +1983,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ServiceId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("SalesLine");
                 });
@@ -1997,6 +2027,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateOnly?>("To")
                         .HasColumnType("TEXT");
@@ -2068,6 +2101,28 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("AccountId");
 
                     b.ToTable("StartingItems");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.TimeEntry", b =>
@@ -2245,6 +2300,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TagId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
@@ -2252,6 +2310,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("BillId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("BillLines", (string)null);
                 });
@@ -2743,9 +2803,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.ImportedEntry", b =>
@@ -2775,6 +2842,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId");
+
                     b.HasOne("SmartLedger.Data.LedgerTransaction", "Transaction")
                         .WithMany("Lines")
                         .HasForeignKey("TransactionId")
@@ -2782,6 +2853,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired();
 
                     b.Navigation("Account");
+
+                    b.Navigation("Tag");
 
                     b.Navigation("Transaction");
                 });
@@ -2838,7 +2911,13 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId");
+
                     b.Navigation("Customer");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.ReconciledItem", b =>
@@ -2916,9 +2995,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.RecurringExpenseRun", b =>
@@ -2974,11 +3060,18 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Project");
 
                     b.Navigation("Service");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.RecurringRun", b =>
@@ -3073,11 +3166,18 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Project");
 
                     b.Navigation("Service");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.SavedReport", b =>
@@ -3224,9 +3324,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Account");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.WriteOff", b =>

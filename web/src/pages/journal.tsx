@@ -6,6 +6,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { GlossaryTip, PageHeader } from '../components/help'
 import { useClosedPeriod } from '../components/override'
 import { EffectPreview } from '../components/preview'
+import { TagName, TagSelect } from '../components/tags'
 import { Button, Dialog, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { formatDate, formatMoney, parseAmount, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
@@ -52,7 +53,7 @@ export function Journal() {
             <thead className="sr-only"><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead>
             <tbody>{entry.lines.map((l, i) => (
               <tr key={i}>
-                <td>{l.accountName}{l.memo && <span className="text-slate-500 dark:text-slate-400"> · {l.memo}</span>}</td>
+                <td>{l.accountName}{l.memo && <span className="text-slate-500 dark:text-slate-400"> · {l.memo}</span>} <TagName name={l.tagName} /></td>
                 <td className="w-32 text-right tabular-nums">{l.debit ? formatMoney(l.debit) : ''}</td>
                 <td className="w-32 text-right tabular-nums">{l.credit ? formatMoney(l.credit) : ''}</td>
               </tr>
@@ -72,9 +73,9 @@ export function Journal() {
   )
 }
 
-interface Line { key: number; accountId: number; debit: string; credit: string; memo: string; /** The side a template expects an amount on. */ waiting?: 'debit' | 'credit' }
+interface Line { key: number; accountId: number; debit: string; credit: string; memo: string; tagId: number; /** The side a template expects an amount on. */ waiting?: 'debit' | 'credit' }
 let lineKey = 0
-const blank = (): Line => ({ key: ++lineKey, accountId: 0, debit: '', credit: '', memo: '' })
+const blank = (): Line => ({ key: ++lineKey, accountId: 0, debit: '', credit: '', memo: '', tagId: 0 })
 const amountText = (n: number) => (n ? n.toFixed(2) : '')
 
 const templatesQuery = queryOptions({ queryKey: ['templates'], queryFn: () => unwrap(api.GET('/api/journal-templates')) })
@@ -87,7 +88,7 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
   const [number, setNumber] = useState(entry?.number ?? '')
   const [memo, setMemo] = useState(entry?.memo ?? '')
   const [lines, setLines] = useState<Line[]>(() => entry
-    ? entry.lines.map((l) => ({ key: ++lineKey, accountId: l.accountId, debit: amountText(l.debit), credit: amountText(l.credit), memo: l.memo }))
+    ? entry.lines.map((l) => ({ key: ++lineKey, accountId: l.accountId, debit: amountText(l.debit), credit: amountText(l.credit), memo: l.memo, tagId: l.tagId ?? 0 }))
     : [blank(), blank()])
   const [isAdjusting, setAdjusting] = useState(entry?.isAdjusting ?? search.adjusting === true)
   const closed = useClosedPeriod()
@@ -95,9 +96,11 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
   const [templateId, setTemplateId] = useState(0)
   const [naming, setNaming] = useState(false)
 
+  // Only income and costs are split by tag.
+  const hasTag = (l: Line) => ['Income', 'OtherIncome', 'CostOfServices', 'Expense', 'OtherExpense'].includes(accounts.data?.find((a) => a.id === l.accountId)?.type ?? '')
   // Untouched rows are ignored.
   const used = lines.filter((l) => l.accountId || l.debit.trim() || l.credit.trim() || l.memo.trim())
-  const parsed = used.map((l) => ({ accountId: l.accountId, debit: parseAmount(l.debit), credit: parseAmount(l.credit), memo: l.memo }))
+  const parsed = used.map((l) => ({ accountId: l.accountId, debit: parseAmount(l.debit), credit: parseAmount(l.credit), memo: l.memo, tagId: hasTag(l) ? l.tagId || null : null }))
   const badAmount = parsed.some((l) => Number.isNaN(l.debit) || Number.isNaN(l.credit))
   const total = (side: 'debit' | 'credit') => parsed.reduce((sum, l) => sum + (toCents(l[side]) || 0), 0)
   const difference = total('debit') - total('credit')
@@ -163,6 +166,7 @@ function EntryForm({ entry, onClose }: { entry: Entry | null; onClose: () => voi
               <input className="input text-right" inputMode="decimal" aria-label={`Credit, line ${i + 1}`} placeholder={l.waiting === 'credit' ? 'Amount' : l.waiting ? '' : 'Credit'} value={l.credit} onChange={(e) => updateLine(l.key, { credit: e.target.value })} />
               <input className="input" aria-label={`Note, line ${i + 1}`} placeholder="Note" value={l.memo} onChange={(e) => updateLine(l.key, { memo: e.target.value })} />
               <Button variant="ghost" aria-label={`Remove line ${i + 1}`} disabled={lines.length <= 2} onClick={() => change(setLines)(lines.filter((x) => x.key !== l.key))}><Trash2 size={15} /></Button>
+              {hasTag(l) && <TagSelect className="block text-xs font-medium sm:col-start-1" label={`Tag, line ${i + 1} (optional)`} value={l.tagId} onChange={(tagId) => updateLine(l.key, { tagId })} />}
             </div>
           ))}
           <Button onClick={() => setLines([...lines, blank()])}>Add line</Button>

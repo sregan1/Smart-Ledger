@@ -43,6 +43,8 @@ public class RecurringLine
     public bool Taxable { get; set; }
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
 }
 
 /// <summary>One scheduled date that has been dealt with.  There can be only one per date, so no date is ever invoiced twice.</summary>
@@ -90,7 +92,7 @@ public class RecurringService(LedgerDb db, LedgerService ledger, SalesService sa
         db.RemoveRange(r.Lines);
         r.Lines = [.. form.Lines.Select((l, i) => new RecurringLine
         {
-            LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate), AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId,
+            LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate), AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, TagId = l.TagId,
         })];
         if (id is null) db.Recurring.Add(r); else r.Version++;
         await db.SaveChangesAsync();
@@ -151,7 +153,7 @@ public class RecurringService(LedgerDb db, LedgerService ledger, SalesService sa
         var r = await LoadAsync(id);
         if (!r.IsActive || r.Runs.Any(x => x.Date == date)) return false;
         var invoice = await sales.CreateAsync(TransactionType.Invoice, new(r.CustomerId, "", date, date.AddDays(r.DueDays), r.TermName, r.BillTo, Schedules.Fill(r.Message, date), Money.FromE4(r.TaxPercentE4),
-            [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new SalesLineInput(l.ServiceId, Schedules.Fill(l.Description, date), Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), l.AccountId, l.Taxable, l.ProjectId))]), user);
+            [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new SalesLineInput(l.ServiceId, Schedules.Fill(l.Description, date), Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), l.AccountId, l.Taxable, l.ProjectId, TagId: l.TagId))]), user);
         db.RecurringRuns.Add(new() { RecurringInvoiceId = id, Date = date, InvoiceId = invoice });
         r.Problem = "";
         await db.SaveChangesAsync();

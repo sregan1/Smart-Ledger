@@ -21,14 +21,17 @@ public class Project
     public int? IncludedMinutes { get; set; }
     public int? BudgetMinutes { get; set; }
     public string Notes { get; set; } = "";
+    /// <summary>The tag its income and costs start with.</summary>
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
-public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive = true);
+public record ProjectInput(int CustomerId, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive = true, int? TagId = null);
 
 /// <param name="Invoiced">Before sales tax, less credit memos.</param>
 public record ProjectInfo(int Id, int CustomerId, string CustomerName, string Name, ProjectBilling Billing, decimal? Rate, decimal? Fee, decimal? IncludedHours, decimal? BudgetHours, string Notes, bool IsActive,
-    decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse);
+    decimal Invoiced, decimal Costs, int Minutes, decimal Unbilled, decimal? FeeLeft, bool InUse, int? TagId);
 public record ProjectSale(int Id, TransactionType Type, string Number, DateOnly Date, string Description, decimal Amount);
 /// <param name="EntryId">The expense or bill.</param>
 public record ProjectCost(int EntryId, bool IsBill, DateOnly Date, string Vendor, string Category, string Description, decimal Amount);
@@ -64,7 +67,8 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         if (input.Billing == ProjectBilling.Fixed && input.Fee is null or 0) throw new LedgerException("Enter the fee you agreed on.");
         var feeBilled = (await BillingService.FeesBilledAsync(db, id ?? 0)).GetValueOrDefault(project.Id);
         if (feeBilled > 0 && (input.Billing != ProjectBilling.Fixed || Money.ToCents(input.Fee ?? 0) < feeBilled)) throw new LedgerException($"{Money.Format(feeBilled)} of the fee has been invoiced, so it has to stay a fixed fee of at least that much.");
-        (project.CustomerId, project.Name, project.Billing, project.Notes, project.IsActive) = (input.CustomerId, name, input.Billing, input.Notes.Trim(), input.IsActive);
+        await TagService.CheckAsync(db, [input.TagId]);
+        (project.CustomerId, project.Name, project.Billing, project.Notes, project.IsActive, project.TagId) = (input.CustomerId, name, input.Billing, input.Notes.Trim(), input.IsActive, input.TagId);
         project.RateE4 = input.Rate is { } rate && input.Billing is ProjectBilling.Hourly or ProjectBilling.Retainer ? Money.ToE4(rate) : null;
         project.FeeCents = input.Fee is { } fee && input.Billing == ProjectBilling.Fixed ? Money.ToCents(fee) : null;
         project.IncludedMinutes = input.IncludedHours is { } included && input.Billing == ProjectBilling.Retainer ? Hours.ToMinutes(included) : null;
@@ -111,6 +115,6 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
         var fees = await BillingService.FeesBilledAsync(db);
         return [.. list.Select(p => new ProjectInfo(p.Id, p.CustomerId, p.Customer.Name, p.Name, p.Billing, p.RateE4 is { } r ? Money.FromE4(r) : null, p.FeeCents is { } f ? Money.FromCents(f) : null,
             p.IncludedMinutes is { } i ? Hours.FromMinutes(i) : null, p.BudgetMinutes is { } b ? Hours.FromMinutes(b) : null, p.Notes, p.IsActive,
-            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), Money.FromCents(unbilled.GetValueOrDefault(p.Id)), p.FeeCents is { } whole ? Money.FromCents(whole - fees.GetValueOrDefault(p.Id)) : null, used.Contains(p.Id)))];
+            Money.FromCents(sold.GetValueOrDefault(p.Id)), Money.FromCents(spent.GetValueOrDefault(p.Id)), worked.GetValueOrDefault(p.Id), Money.FromCents(unbilled.GetValueOrDefault(p.Id)), p.FeeCents is { } whole ? Money.FromCents(whole - fees.GetValueOrDefault(p.Id)) : null, used.Contains(p.Id), p.TagId))];
     }
 }

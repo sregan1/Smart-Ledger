@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using ClosedXML.Excel;
 using SmartLedger.Core;
 using SmartLedger.Data;
@@ -104,6 +105,23 @@ public class ReportTests
         Assert.False(december.Locked);
         BookTask Task(TaskKind kind) => december.Tasks.Single(t => t.Kind == kind);
         Assert.Equal((0, 0, 1, 600m), (Task(TaskKind.BankLines).Count, Task(TaskKind.Deposits).Count, Task(TaskKind.NotSent).Count, Task(TaskKind.Overdue).Amount));
+    }
+
+    [Theory]
+    [InlineData("2027-01-01", null, 1)] // New Year's Day doesn't hide what last year still needs
+    [InlineData("2027-12-31", null, 1)]
+    [InlineData("2028-01-01", null, 0)] // two years back is history
+    [InlineData("2027-01-01", "2026-12-31", 0)] // locked years are finished
+    [InlineData("2027-01-01", "2026-12-28", 1)]
+    [InlineData("2027-01-01", "2026-12-29", 0)]
+    public async Task Home_keeps_asking_about_last_years_uncategorized_entries_until_they_are_locked(string today, string? locked, int expected)
+    {
+        await using var s = await ExampleAsync();
+        await SpendAsync(s.Books, "2026-12-29", 42m, "Uncategorized Expense");
+        await using var db = s.Books.Open();
+        if (locked is not null) { (await db.Company.SingleAsync()).ClosingDate = DateOnly.Parse(locked); await db.SaveChangesAsync(); }
+        var found = (await new ReportService(db).OverviewAsync(DateOnly.Parse(today))).Tasks.Where(t => t.Kind == TaskKind.Uncategorized).ToList();
+        Assert.Equal((expected, expected * 42m), (found.Sum(t => t.Count), found.Sum(t => t.Amount)));
     }
 
     [Fact]

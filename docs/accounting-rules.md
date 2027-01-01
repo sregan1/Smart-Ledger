@@ -75,6 +75,7 @@
 61. **Selling or removing equipment** takes its cost and its accumulated depreciation off the books.  The gain or loss is what you received, less what hadn't been written off.
 62. **1099 totals** count money sent from a bank account to marked vendors, by payment date, on either basis.  Refunds are taken off.  Card payments and costs from imported history are shown apart.  Journal entries aren't included.
 63. **Sales receipts** are an invoice and a payment for all of it, on the same date, saved in one database transaction.  Neither half can be changed or voided without the other, so they count as income on the same day on both bases.  Verify Books checks each pair.
+64. **Tags** are kept on ledger lines and only sort them.  Profit & Loss by tag uses the same ledger lines, on either basis, and a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis.  Every tag plus **No tag** must equal the plain Profit & Loss, and Verify Books checks that.
 
 ## Practice company
 

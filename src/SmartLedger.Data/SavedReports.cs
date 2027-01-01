@@ -18,6 +18,8 @@ public class SavedReport
     public ReportCompare Compare { get; set; }
     public bool Detail { get; set; }
     public int? AccountId { get; set; }
+    /// <summary>Only what has this tag, or zero for what has none.</summary>
+    public int? TagId { get; set; }
     /// <summary>Headings of the columns left out.</summary>
     public List<string> Hide { get; set; } = [];
 }
@@ -31,9 +33,9 @@ public class ReportSet
     public List<int> ReportIds { get; set; } = [];
 }
 
-public record SavedReportInput(string Name, ReportKind Kind, ReportDates Dates, DateOnly? From, DateOnly? To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int Version = 0);
+public record SavedReportInput(string Name, ReportKind Kind, ReportDates Dates, DateOnly? From, DateOnly? To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int Version = 0, int? TagId = null);
 /// <param name="From">The first day it covers today.</param>
-public record SavedReportInfo(int Id, int Version, string Name, ReportKind Kind, ReportDates Dates, DateOnly From, DateOnly To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide);
+public record SavedReportInfo(int Id, int Version, string Name, ReportKind Kind, ReportDates Dates, DateOnly From, DateOnly To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int? TagId);
 public record ReportSetInput(string Name, IReadOnlyList<int> ReportIds);
 public record ReportSetInfo(int Id, string Name, IReadOnlyList<int> ReportIds);
 
@@ -45,7 +47,7 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         return [.. (await db.SavedReports.AsNoTracking().OrderBy(r => r.Name).ToListAsync()).Select(r =>
         {
             var (from, to) = r.Dates == ReportDates.Fixed ? (r.From ?? r.To!.Value, r.To!.Value) : ReportPeriods.Resolve(r.Dates, today, company.FiscalYearStartMonth, company.BooksBegin);
-            return new SavedReportInfo(r.Id, r.Version, r.Name, r.Kind, r.Dates, from, to, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.Hide);
+            return new SavedReportInfo(r.Id, r.Version, r.Name, r.Kind, r.Dates, from, to, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.Hide, r.TagId);
         })];
     }
 
@@ -58,9 +60,10 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         if (!Enum.IsDefined(input.Kind) || !Enum.IsDefined(input.Dates) || !Enum.IsDefined(input.Compare)) throw new LedgerException("Choose a report and its dates.");
         if (input.Dates == ReportDates.Fixed && (input.To is null || input.From > input.To)) throw new LedgerException("Check the report's dates.");
         if (input.AccountId is not null && !await db.Accounts.AnyAsync(a => a.Id == input.AccountId)) throw new LedgerException("Choose an account from the list.");
+        if (input.TagId is not (null or 0)) await TagService.CheckAsync(db, [input.TagId]);
         if (input.Hide.Count > 20 || input.Hide.Any(h => h.Length is 0 or > 60)) throw new LedgerException("Choose the columns again.");
         var isFixed = input.Dates == ReportDates.Fixed;
-        (r.Name, r.Kind, r.Dates, r.From, r.To, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.Hide) = (name, input.Kind, input.Dates, isFixed ? input.From : null, isFixed ? input.To : null, input.CashBasis, input.Compare, input.Detail, input.AccountId, [.. input.Hide]);
+        (r.Name, r.Kind, r.Dates, r.From, r.To, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.TagId, r.Hide) = (name, input.Kind, input.Dates, isFixed ? input.From : null, isFixed ? input.To : null, input.CashBasis, input.Compare, input.Detail, input.AccountId, input.TagId, [.. input.Hide]);
         if (id is null) db.SavedReports.Add(r); else r.Version++;
         await db.SaveChangesAsync();
         db.Note(user, id is null ? "Added" : "Changed", "SavedReport", r.Id, name);
@@ -112,7 +115,7 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         var result = new List<Report>();
         foreach (var r in set.ReportIds.Select(x => saved[x]))
         {
-            var report = await reports.CreateAsync(r.Kind, new(r.To, r.From, r.CashBasis, r.Compare, r.AccountId, r.Detail, [.. r.Hide]));
+            var report = await reports.CreateAsync(r.Kind, new(r.To, r.From, r.CashBasis, r.Compare, r.AccountId, r.Detail, [.. r.Hide], r.TagId));
             result.Add(report with { FileName = $"{r.Name}, {report.FileName}" });
         }
         return (set.Name, result);

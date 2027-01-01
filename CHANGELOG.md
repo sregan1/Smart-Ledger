@@ -6,6 +6,8 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 
 - Bill a customer for a cost on a bill you'll pay later, with a markup if you like.  It works just like a cost on an expense.
 - Paid on the spot?  A sales receipt records the work and the payment in one step.
+- Split your profit by parts of your business with tags.  QuickBooks calls these classes.
+- On January 1, Home no longer stops listing last year's entries that still need a category.
 
 ## 0.5.0
 

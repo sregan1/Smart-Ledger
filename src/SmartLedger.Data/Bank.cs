@@ -354,7 +354,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     {
         var charge = await ExpectedAsync(lineId);
         if (!charge.CanRecord) throw new LedgerException($"{charge.Name} is split across categories, and its amount changed.  Choose how to split the new amount.");
-        await AddAsync(lineId, new(charge.VendorId, charge.Memo, [.. charge.Lines.Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId))], OverrideReason: overrideReason), user, false, (charge.RecurringId, charge.Date));
+        await AddAsync(lineId, new(charge.VendorId, charge.Memo, [.. charge.Lines.Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId, TagId: l.TagId))], OverrideReason: overrideReason), user, false, (charge.RecurringId, charge.Date));
     }
 
     public Task AddPaymentAsync(int lineId, AddPaymentRequest input, string user) => ledger.InTransactionAsync(async () =>

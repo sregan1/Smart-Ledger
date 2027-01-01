@@ -5,13 +5,13 @@ import { addDays } from './format'
 export type Kind = Schemas['ReportKind']
 export type Report = Schemas['Report']
 export type Compare = Schemas['ReportCompare']
-export interface Options { from: string; to: string; cashBasis?: boolean; compare: Compare; accountId?: number; detail: boolean; hide?: string[] }
+export interface Options { from: string; to: string; cashBasis?: boolean; compare: Compare; accountId?: number; detail: boolean; hide?: string[]; /** Only what has this tag, or zero for what has none. */ tagId?: number }
 export type Dates = Schemas['ReportDates']
 export type Saved = Schemas['SavedReportInfo']
 export const savedReportsQuery = queryOptions({ queryKey: ['saved-reports'], queryFn: () => unwrap(api.GET('/api/saved-reports')) })
 
-export const reportList: { kind: Kind; name: string; about: string; term?: string; oneDay?: boolean; compare?: boolean; months?: boolean; detail?: string; noBasis?: boolean; now?: boolean; ever?: boolean; account?: boolean }[] = [
-  { kind: 'ProfitAndLoss', name: 'Profit & Loss', term: 'Profit & Loss', about: 'What you earned, what you spent, and what was left.', compare: true, months: true },
+export const reportList: { kind: Kind; name: string; about: string; term?: string; oneDay?: boolean; compare?: boolean; months?: boolean; detail?: string; noBasis?: boolean; now?: boolean; ever?: boolean; account?: boolean; tags?: boolean }[] = [
+  { kind: 'ProfitAndLoss', name: 'Profit & Loss', term: 'Profit & Loss', about: 'What you earned, what you spent, and what was left.', compare: true, months: true, tags: true },
   { kind: 'BalanceSheet', name: 'Balance Sheet', term: 'Balance Sheet', about: 'What the business has, what it owes, and the owners\' share, on one day.', oneDay: true, compare: true },
   { kind: 'CashFlow', name: 'Cash Flow', term: 'Cash flow', about: 'Why the money in the bank changed by more or less than your profit.', compare: true, months: true },
   { kind: 'Budget', name: 'Budget vs. Actual', term: 'Budget', about: 'What you planned, what happened, and what\'s left.' },
@@ -31,7 +31,7 @@ export const reportList: { kind: Kind; name: string; about: string; term?: strin
   { kind: 'GeneralLedger', name: 'General Ledger', term: 'General ledger', about: 'Every entry in every account.', account: true },
 ]
 
-const query = (o: Options) => ({ To: o.to, From: o.from || undefined, CashBasis: o.cashBasis, Compare: o.compare, AccountId: o.accountId, Detail: o.detail, Hide: o.hide?.length ? o.hide : undefined })
+const query = (o: Options) => ({ To: o.to, From: o.from || undefined, CashBasis: o.cashBasis, Compare: o.compare, AccountId: o.accountId, Detail: o.detail, Hide: o.hide?.length ? o.hide : undefined, TagId: o.tagId })
 export const loadReport = (kind: Kind, o: Options) => unwrap(api.GET('/api/reports/{kind}', { params: { path: { kind }, query: query(o) } }))
 export const fileUrl = (kind: Kind, o: Options, format: 'pdf' | 'excel') => {
   const search = new URLSearchParams()

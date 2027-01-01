@@ -6,9 +6,10 @@ import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { bankAccountsQuery } from '../bank'
 import { PageHeader } from '../components/help'
-import { CategorySelect } from '../components/pickers'
+import { CategorySelect, tagFor } from '../components/pickers'
 import { Pill } from '../components/status'
 import { DataTable } from '../components/table'
+import { TagSelect } from '../components/tags'
 import { Button, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
 import { formatDate, formatMoney, parseNumber, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
@@ -64,7 +65,7 @@ export function RecurringExpenseEditor({ id }: { id?: number }) {
   return <Form key={one.data?.input.version} id={id} input={one.data?.input} start={start.data} accounts={accounts.data} imported={banks.data.filter((b) => b.lastImport).map((b) => b.id)} vendors={vendors.data} projects={projects.data} />
 }
 
-interface Line { key: number; accountId: number; description: string; amount: string; projectId: number }
+interface Line { key: number; accountId: number; description: string; amount: string; projectId: number; tagId: number }
 let nextKey = 0
 
 function Form({ id, input, start, accounts, imported, vendors, projects }: { id?: number; input?: Input; start?: Schemas['ExpenseInfo']; accounts: Schemas['AccountInfo'][]; imported: number[]; vendors: Schemas['VendorInfo'][]; projects: Project[] }) {
@@ -79,7 +80,7 @@ function Form({ id, input, start, accounts, imported, vendors, projects }: { id?
   // Follows the account until you choose for yourself.
   const [chosen, setChosen] = useState<boolean | null>(input ? input.waitForBank : null)
   const waitForBank = chosen ?? imported.includes(form.accountId)
-  const [lines, setLines] = useState<Line[]>(() => (input?.lines ?? start?.lines ?? []).map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0 })).concat(input || start ? [] : [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }]))
+  const [lines, setLines] = useState<Line[]>(() => (input?.lines ?? start?.lines ?? []).map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, tagId: l.tagId ?? 0 })).concat(input || start ? [] : [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0, tagId: 0 }]))
   const [adding, setAdding] = useState(false)
   const dirty = useRef(false)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm('Leave without saving this recurring expense?'), enableBeforeUnload: () => dirty.current })
@@ -90,7 +91,7 @@ function Form({ id, input, start, accounts, imported, vendors, projects }: { id?
       if (used.length === 0) throw new Error('Enter what the money is for, and how much.')
       if (used.some((l) => !l.accountId)) throw new Error('Choose a category for every line.')
       if (Number.isNaN(total)) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")
-      const body: Input = { ...form, vendorId: form.vendorId || null, lastDate: form.lastDate || null, waitForBank, isActive: input?.isActive ?? true, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount), projectId: l.projectId || null })), version: input?.version ?? 0 }
+      const body: Input = { ...form, vendorId: form.vendorId || null, lastDate: form.lastDate || null, waitForBank, isActive: input?.isActive ?? true, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount), projectId: l.projectId || null, tagId: l.tagId || null })), version: input?.version ?? 0 }
       return unwrap(id !== undefined ? api.PUT('/api/recurring-expenses/{id}', { params: { path: { id } }, body }) : api.POST('/api/recurring-expenses', { body }))
     },
     onSuccess: (r) => { dirty.current = false; void client.invalidateQueries(); void navigate({ to: '/recurring-expenses/$id', params: { id: String(r.summary.id) } }) },
@@ -132,11 +133,12 @@ function Form({ id, input, start, accounts, imported, vendors, projects }: { id?
               <label className="text-xs font-medium">Description (optional)<input className="input mt-1" value={l.description} onChange={(e) => line(l.key, { description: e.target.value })} /></label>
               <label className="text-xs font-medium">Usual amount<input className="input mt-1 text-right" inputMode="decimal" value={l.amount} onChange={(e) => line(l.key, { amount: e.target.value })} /></label>
               <Button variant="ghost" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => { touched(); setLines(lines.filter((x) => x.key !== l.key)) }}><Trash2 size={15} /></Button>
-              {projects.length > 0 && <label className="text-xs font-medium">Project (optional)<select className="input mt-1" value={l.projectId} onChange={(e) => line(l.key, { projectId: Number(e.target.value) })}><option value={0}>None</option>{projects.filter((p) => p.isActive || p.id === l.projectId).map((p) => <option key={p.id} value={p.id}>{p.customerName}: {p.name}</option>)}</select></label>}
+              {projects.length > 0 && <label className="text-xs font-medium">Project (optional)<select className="input mt-1" value={l.projectId} onChange={(e) => line(l.key, { projectId: Number(e.target.value), tagId: tagFor(projects, Number(e.target.value), l.tagId) })}><option value={0}>None</option>{projects.filter((p) => p.isActive || p.id === l.projectId).map((p) => <option key={p.id} value={p.id}>{p.customerName}: {p.name}</option>)}</select></label>}
+              <TagSelect value={l.tagId} onChange={(tagId) => line(l.key, { tagId })} />
             </fieldset>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }]) }}>Split into another category</Button>
+            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0, tagId: 0 }]) }}>Split into another category</Button>
             <p className="text-base font-semibold" aria-live="polite">Total <span className="ml-3 tabular-nums">{Number.isNaN(total) || used.length === 0 ? '—' : formatMoney(total / 100)}</span></p>
           </div>
           <Field label="Note (optional)" hint="{Month} and {Year} are filled in each time.">{(f) => <input id={f} className="input" value={form.memo} onChange={(e) => change({ memo: e.target.value })} />}</Field>

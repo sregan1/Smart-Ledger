@@ -58,7 +58,7 @@ const page = <P extends string>(path: P, component: () => React.ReactNode) => cr
 /** A page whose "new" form can be opened from the menu, or that can start on one customer or saved report. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean; saved?: number } => ({ ...(Number(s.saved) > 0 ? { saved: Number(s.saved) } : {}), ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean; saved?: number; tag?: number } => ({ ...(s.tag !== undefined && Number(s.tag) >= 0 ? { tag: Number(s.tag) } : {}), ...(Number(s.saved) > 0 ? { saved: Number(s.saved) } : {}), ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -151,7 +151,7 @@ const router = createRouter({
     byId('/projects/$id', (id) => <ProjectView id={id} />),
     page('/reports', Reports),
     formPage('/reports/$kind', ReportPage),
-    page('/reports/ledger/$account/$from/$to/$basis', LedgerView),
+    formPage('/reports/ledger/$account/$from/$to/$basis', LedgerView),
     page('/backups', Backups),
     page('/history', History),
     page('/glossary', Glossary),

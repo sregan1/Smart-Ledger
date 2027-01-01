@@ -15,6 +15,7 @@ export const companyQuery = queryOptions({ queryKey: ['company'], queryFn: () =>
 export const accountsQuery = queryOptions({ queryKey: ['accounts'], queryFn: () => unwrap(api.GET('/api/accounts')) })
 export const customersQuery = queryOptions({ queryKey: ['customers'], queryFn: () => unwrap(api.GET('/api/customers')) })
 export const servicesQuery = queryOptions({ queryKey: ['services'], queryFn: () => unwrap(api.GET('/api/services')) })
+export const tagsQuery = queryOptions({ queryKey: ['tags'], queryFn: () => unwrap(api.GET('/api/tags')) })
 export const termsQuery = queryOptions({ queryKey: ['terms'], queryFn: () => unwrap(api.GET('/api/terms')) })
 export const emailQuery = queryOptions({ queryKey: ['email'], queryFn: () => unwrap(api.GET('/api/email')) })
 export const backupsQuery = queryOptions({ queryKey: ['backups'], queryFn: () => unwrap(api.GET('/api/backups')) })

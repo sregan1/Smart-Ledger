@@ -50,7 +50,10 @@ public partial class ReportService
     /// <summary>Only what needs doing today.</summary>
     private async Task<IEnumerable<BookTask>> HomeTasksAsync(DateOnly yearStart, DateOnly today)
     {
-        var tasks = (await TasksAsync(yearStart, today, today.AddDays(-35), today, new DateOnly(today.Year, today.Month, 1).AddDays(-1), today.AddDays(-ExpectedCharges.LateAfter - 1), true)).Where(t => t.Count > 0).ToList();
+        // Last year still needs its categories until it's locked, most of all at tax time.
+        var closed = await db.Company.Select(c => c.ClosingDate).SingleAsync();
+        var open = closed is { } day && day >= yearStart.AddYears(-1) ? day.AddDays(1) : yearStart.AddYears(-1);
+        var tasks = (await TasksAsync(open, today, today.AddDays(-35), today, new DateOnly(today.Year, today.Month, 1).AddDays(-1), today.AddDays(-ExpectedCharges.LateAfter - 1), true)).Where(t => t.Count > 0).ToList();
         await AddEstimatesAsync(tasks, today);
         var over = await OverBudgetAsync(today);
         if (over.Count > 0) tasks.Add(new(TaskKind.OverBudget, over.Count, over.Sum(o => o.Spent - o.Budget), [.. over.Select(o => o.Name)]));

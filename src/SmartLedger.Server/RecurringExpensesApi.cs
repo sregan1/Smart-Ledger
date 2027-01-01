@@ -58,7 +58,7 @@ public static class RecurringExpensesApi
     {
         var r = await RecurringExpenseService.Query(db).AsNoTracking().SingleOrDefaultAsync(r => r.Id == id) ?? throw new RecordNotFoundException("recurring expense");
         var names = await db.Accounts.ToDictionaryAsync(a => a.Id, a => a.Name);
-        return new(Summary(r), new(r.Name, r.VendorId, r.AccountId, r.Memo, r.WaitForBank, r.Every, r.FirstDate, r.LastDate, r.IsActive, [.. r.Lines.Select(l => new RecurringExpenseLineInput(l.AccountId, l.Description, Money.FromCents(l.Cents), l.ProjectId))], r.Version),
+        return new(Summary(r), new(r.Name, r.VendorId, r.AccountId, r.Memo, r.WaitForBank, r.Every, r.FirstDate, r.LastDate, r.IsActive, [.. r.Lines.Select(l => new RecurringExpenseLineInput(l.AccountId, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.TagId))], r.Version),
             [.. r.Lines.Select(l => names[l.AccountId])],
             [.. r.Runs.OrderByDescending(x => x.Date).Select(x => new RecurringExpenseMade(x.Date, x.ExpenseId, x.Expense?.Transaction.Date, Money.FromCents(x.Expense?.Cents ?? 0), x.Expense?.Transaction.IsVoid ?? false))]);
     }

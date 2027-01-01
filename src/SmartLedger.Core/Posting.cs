@@ -23,7 +23,8 @@ public enum TransactionType
 }
 
 /// <summary>One side of a journal entry.  Positive cents is a debit; negative is a credit.</summary>
-public record PostingLine(int AccountId, long Cents, string? Memo = null);
+/// <param name="TagId">Splits income and costs on reports.  It never changes an amount.</param>
+public record PostingLine(int AccountId, long Cents, string? Memo = null, int? TagId = null);
 
 /// <summary>The entry falls on or before the closing date and no override was given.</summary>
 public class ClosedPeriodException(DateOnly closingDate) : LedgerException(

@@ -54,6 +54,8 @@ public class JournalLine
     /// <summary>Positive is a debit; negative is a credit.</summary>
     public long Cents { get; set; }
     public string Memo { get; set; } = "";
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
 }
 
 public class Customer

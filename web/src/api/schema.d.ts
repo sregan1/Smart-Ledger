@@ -867,6 +867,7 @@ export interface paths {
                     AccountId?: number;
                     Detail?: boolean;
                     Hide?: string[];
+                    TagId?: number;
                 };
                 header?: never;
                 path: {
@@ -912,6 +913,7 @@ export interface paths {
                     AccountId?: number;
                     Detail?: boolean;
                     Hide?: string[];
+                    TagId?: number;
                 };
                 header?: never;
                 path: {
@@ -955,6 +957,7 @@ export interface paths {
                     AccountId?: number;
                     Detail?: boolean;
                     Hide?: string[];
+                    TagId?: number;
                 };
                 header?: never;
                 path: {
@@ -1594,6 +1597,126 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TagInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagInfo"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TagInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagInfo"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagInfo"][];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -11204,6 +11327,9 @@ export interface components {
             projectId: null | number;
             projectName: string;
             bill: null | components["schemas"]["BillInfo"];
+            /** Format: int32 */
+            tagId: null | number;
+            tagName: string;
         };
         ExpenseLineInput: {
             /** Format: int32 */
@@ -11214,6 +11340,8 @@ export interface components {
             /** Format: int32 */
             projectId?: null | number;
             bill?: null | components["schemas"]["BillInput"];
+            /** Format: int32 */
+            tagId?: null | number;
         };
         ExpenseSummary: {
             /** Format: int32 */
@@ -11462,6 +11590,9 @@ export interface components {
             /** Format: double */
             credit: number;
             memo: string;
+            /** Format: int32 */
+            tagId: null | number;
+            tagName: string;
         };
         JournalLineInput: {
             /** Format: int32 */
@@ -11471,6 +11602,8 @@ export interface components {
             /** Format: double */
             credit: number;
             memo: string;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         MatchRequest: {
             /** Format: int32 */
@@ -11961,6 +12094,8 @@ export interface components {
             /** Format: double */
             feeLeft: null | number;
             inUse: boolean;
+            /** Format: int32 */
+            tagId: null | number;
         };
         ProjectInput: {
             /** Format: int32 */
@@ -11978,6 +12113,8 @@ export interface components {
             notes: string;
             /** @default true */
             isActive: boolean;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         ProjectSale: {
             /** Format: int32 */
@@ -12114,6 +12251,8 @@ export interface components {
             amount: number;
             /** Format: int32 */
             projectId?: null | number;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         RecurringExpenseMade: {
             /** Format: date */
@@ -12182,6 +12321,8 @@ export interface components {
             taxable: boolean;
             /** Format: int32 */
             projectId: null | number;
+            /** Format: int32 */
+            tagId: null | number;
         };
         RecurringMade: {
             /** Format: date */
@@ -12310,9 +12451,11 @@ export interface components {
             from?: null | string;
             /** Format: date */
             to?: null | string;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         /** @enum {unknown} */
-        ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth";
+        ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth" | "ByTag";
         /** @enum {unknown} */
         ReportDates: "Fixed" | "ThisMonth" | "LastMonth" | "ThisQuarter" | "LastQuarter" | "ThisYearToDate" | "ThisYear" | "LastYear" | "Everything";
         /** @enum {unknown} */
@@ -12408,6 +12551,9 @@ export interface components {
             costIds: number[];
             /** Format: int32 */
             estimateLine: null | number;
+            /** Format: int32 */
+            tagId: null | number;
+            tagName: string;
         };
         SalesAmount: {
             /** Format: double */
@@ -12462,6 +12608,8 @@ export interface components {
             costIds?: null | number[];
             /** Format: int32 */
             estimateLine?: null | number;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         SalesReceiptInfo: {
             /** Format: int32 */
@@ -12523,6 +12671,8 @@ export interface components {
             /** Format: int32 */
             accountId: null | number;
             hide: string[];
+            /** Format: int32 */
+            tagId: null | number;
         };
         SavedReportInput: {
             name: string;
@@ -12543,6 +12693,8 @@ export interface components {
              * @default 0
              */
             version: number;
+            /** Format: int32 */
+            tagId?: null | number;
         };
         SavedReports: {
             reports: components["schemas"]["SavedReportInfo"][];
@@ -12747,6 +12899,18 @@ export interface components {
         SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring" | "Bill";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
+        TagInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            isActive: boolean;
+            inUse: boolean;
+        };
+        TagInput: {
+            name: string;
+            /** @default true */
+            isActive: boolean;
+        };
         /** @enum {unknown} */
         TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
         /** @enum {unknown} */
@@ -13098,6 +13262,9 @@ export interface components {
             projectId: null | number;
             projectName: string;
             bill: null | components["schemas"]["BillInfo"];
+            /** Format: int32 */
+            tagId: null | number;
+            tagName: string;
         };
         VendorBillLineInput: {
             /** Format: int32 */
@@ -13108,6 +13275,8 @@ export interface components {
             /** Format: int32 */
             projectId?: null | number;
             bill?: null | components["schemas"]["BillInput"];
+            /** Format: int32 */
+            tagId?: null | number;
         };
         VendorBillSummary: {
             /** Format: int32 */

@@ -51,6 +51,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Journal entries with templates, a plain-language preview, editing, voiding, and a full change history
 - A closing date that locks finished periods
 - Profit by project, with what you earn for each hour
+- Tags that split your profit by parts of your business, as classes do in QuickBooks
 - A yearly budget, with budget vs. actual and a warning when a category goes over
 - A tax summary by line of Form 1120-S, and one file with the year's reports for your accountant
 - Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export

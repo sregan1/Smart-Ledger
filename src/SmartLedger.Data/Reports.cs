@@ -25,7 +25,7 @@ public partial class ReportService(LedgerDb db)
         var all = await SumAsync(lines);
         var earlier = await SumAsync(lines.Where(l => l.Transaction.Date < yearStart));
         if (cash)
-            foreach (var (date, accountId, cents, _, _, _, _) in await CashLinesAsync(asOf))
+            foreach (var (date, accountId, cents, _, _, _, _, _) in await CashLinesAsync(asOf))
             {
                 all[accountId] = all.GetValueOrDefault(accountId) + cents;
                 if (date < yearStart) earlier[accountId] = earlier.GetValueOrDefault(accountId) + cents;
@@ -58,7 +58,7 @@ public partial class ReportService(LedgerDb db)
     /// <param name="SourceId">The payment, credit memo, or refund that caused it.</param>
     /// <param name="InvoiceId">The invoice or bill it was for.</param>
     /// <param name="DocumentId">The invoice, bill, or credit being counted.  <paramref name="LineNumber"/> is its line in the ledger.</param>
-    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId, int DocumentId = 0, int LineNumber = 0);
+    private record CashLine(DateOnly Date, int AccountId, long Cents, int SourceId, int? InvoiceId, int DocumentId = 0, int LineNumber = 0, int? TagId = null);
 
     /// <summary>
     /// What the cash basis recognizes when payments and credits are applied to invoices.  It reads the
@@ -70,7 +70,7 @@ public partial class ReportService(LedgerDb db)
             .Select(a => new { a.SourceId, SourceType = a.Source.Type, a.InvoiceId, a.RefundId, a.Date, a.Cents }).ToListAsync();
         var posted = (await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid
                 && (l.Transaction.Type == TransactionType.Invoice || l.Transaction.Type == TransactionType.CreditMemo))
-            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents, l.LineNumber }).ToListAsync()).ToLookup(l => l.TransactionId);
+            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Account.Type, l.Cents, l.LineNumber, l.TagId }).ToListAsync()).ToLookup(l => l.TransactionId);
         var receivable = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable).Select(a => a.Id).SingleAsync();
         var used = new Dictionary<int, long>();
         var result = new List<CashLine>();
@@ -84,7 +84,7 @@ public partial class ReportService(LedgerDb db)
             used[documentId] = before + cents;
             if (date > asOf) return;
             var shares = CashBasis.Allocate([.. lines.Select(l => direction * l.Cents)], before, cents);
-            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add(new(date, lines[i].AccountId, direction * shares[i], sourceId, invoiceId, documentId, lines[i].LineNumber));
+            for (var i = 0; i < lines.Count; i++) if (shares[i] != 0) result.Add(new(date, lines[i].AccountId, direction * shares[i], sourceId, invoiceId, documentId, lines[i].LineNumber, lines[i].TagId));
         }
 
         foreach (var a in applications)
@@ -163,6 +163,14 @@ public partial class ReportService(LedgerDb db)
             var profit = Of(await Run(ReportKind.ProfitAndLoss, last), "Net income (profit)");
             if (Of(await Run(ReportKind.ProjectProfit, last), "Total, same as Profit & Loss", 2) != profit) wrong.Add($"Profit by Project ({basis})");
             if (Of(await Run(ReportKind.TaxSummary, last), "Net income (profit)") != profit) wrong.Add($"Tax Summary ({basis})");
+            if (await db.Lines.AnyAsync(l => l.TagId != null))
+            {
+                var accounts = await db.Accounts.AsNoTracking().ToListAsync();
+                var (_, sums) = await ByTagAsync(new("", 1, cash, accounts), from, last);
+                var all = sums[^1];
+                foreach (var s in sums.SkipLast(1)) foreach (var (account, cents) in s) all[account] = all.GetValueOrDefault(account) - cents;
+                if (accounts.Any(a => AccountRules.IsProfitAndLoss(a.Type) && all.GetValueOrDefault(a.Id) != 0)) wrong.Add($"Profit & Loss by tag ({basis})");
+            }
             var flow = await Run(ReportKind.CashFlow, last);
             var held = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date <= last && (l.Account.Type == AccountType.Bank || l.Account.Role == SystemRole.UndepositedFunds)).SumAsync(l => l.Cents);
             if (Of(flow, "Net income (profit)") != profit || Of(flow, "Cash at the end") != Money.FromCents(held)) wrong.Add($"Cash Flow ({basis})");
@@ -207,6 +215,7 @@ public partial class ReportService(LedgerDb db)
         add("Expenses and transfers match the ledger", badExpenses + badTransfers + straySpending == 0, "Every expense and transfer agrees with its entry.",
             $"{badExpenses} expenses and {badTransfers} transfers don't agree, and {straySpending} are missing details.");
         await VerifyBillsAsync(add);
+        await VerifyTagsAsync(add);
         var badPayRuns = await BadPayRunsAsync();
         add("Pay runs match the ledger", badPayRuns == 0, "Every pay run agrees with its entry.", $"{badPayRuns} pay runs don't agree with their entries.");
         var badEquipment = await BadEquipmentAsync();

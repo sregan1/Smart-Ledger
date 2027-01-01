@@ -7,7 +7,7 @@ import { GlossaryTip, HowThisWorks, PageHeader } from '../components/help'
 import { Button, Dialog, ErrorNote, Field, Loading } from '../components/ui'
 import { formatDate, formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
-import { accountsQuery, companyQuery } from '../queries'
+import { accountsQuery, companyQuery, tagsQuery } from '../queries'
 import { formatTime } from '../time'
 import { fileUrl, loadReport, oneDayDates, presets, reportList, savedReportsQuery, type Compare, type Dates, type Kind, type Options, type Report, type Saved } from '../reports'
 
@@ -102,14 +102,15 @@ function Viewer({ about, company, saved }: { about: (typeof reportList)[0]; comp
   const ranges = [...presets(today(), company.fiscalYearStartMonth), ...(about.ever ? [{ key: 'Everything' as Dates, label: 'Everything so far', from: earlier(company.booksBegin, today()), to: today() }] : [])]
   const key = saved ? `${about.kind} ${saved.id} ${saved.version}` : about.kind
   const [options, setOptions] = useState((): Options & { preset: string } => remembered.get(key) ?? (saved
-    ? { preset: ranges.find((r) => r.key === saved.dates)?.label ?? '', from: saved.from, to: saved.to, cashBasis: saved.cashBasis, compare: saved.compare, detail: saved.detail, accountId: saved.accountId ?? undefined, hide: saved.hide }
+    ? { preset: ranges.find((r) => r.key === saved.dates)?.label ?? '', from: saved.from, to: saved.to, cashBasis: saved.cashBasis, compare: saved.compare, detail: saved.detail, accountId: saved.accountId ?? undefined, tagId: saved.tagId ?? undefined, hide: saved.hide }
     : { preset: 'This year to date', from: ranges[4].from, to: ranges[4].to, cashBasis: company.cashBasis, compare: 'None', detail: false, hide: [] }))
   const accounts = useQuery({ ...accountsQuery, enabled: !!about.account })
+  const tags = useQuery({ ...tagsQuery, enabled: !!about.tags })
   const [saving, setSaving] = useState<'new' | 'same'>()
   const change = (patch: Partial<typeof options>) => { const next = { ...options, ...patch }; remembered.set(key, next); setOptions(next); }
   const ready = options.to !== '' && (about.oneDay || options.from !== '')
   const sent: Options = { ...options, from: about.oneDay ? '' : options.from, to: about.now ? today() : options.to }
-  const report = useQuery({ queryKey: ['report', about.kind, sent.from, sent.to, sent.cashBasis, sent.compare, sent.detail, sent.accountId, sent.hide], queryFn: () => loadReport(about.kind, sent), enabled: ready, placeholderData: keepPreviousData })
+  const report = useQuery({ queryKey: ['report', about.kind, sent.from, sent.to, sent.cashBasis, sent.compare, sent.detail, sent.accountId, sent.hide, sent.tagId], queryFn: () => loadReport(about.kind, sent), enabled: ready, placeholderData: keepPreviousData })
   return (
     <>
       <Link to="/reports" className="text-sm underline underline-offset-2 print:hidden">All reports</Link>
@@ -141,9 +142,12 @@ function Viewer({ about, company, saved }: { about: (typeof reportList)[0]; comp
           <select id={id} className="input" value={options.cashBasis ? 'cash' : 'accrual'} onChange={(e) => change({ cashBasis: e.target.value === 'cash' })}><option value="cash">When paid (cash)</option><option value="accrual">When billed (accrual)</option></select>
         )}</Field>}
         {about.compare && <Field label="Compare with">{(id) => (
-          <select id={id} className="input" value={options.compare} onChange={(e) => change({ compare: e.target.value as Compare })}>
-            <option value="None">Nothing</option><option value="PreviousPeriod">{about.oneDay ? 'A month earlier' : 'The period before'}</option><option value="PreviousYear">A year earlier</option>{about.months && <option value="ByMonth">Month by month</option>}
+          <select id={id} className="input" value={options.compare} onChange={(e) => change({ compare: e.target.value as Compare, ...(e.target.value === 'ByTag' ? { tagId: undefined } : {}) })}>
+            <option value="None">Nothing</option><option value="PreviousPeriod">{about.oneDay ? 'A month earlier' : 'The period before'}</option><option value="PreviousYear">A year earlier</option>{about.months && <option value="ByMonth">Month by month</option>}{!!tags.data?.length && <option value="ByTag">Each tag</option>}
           </select>
+        )}</Field>}
+        {about.tags && !!tags.data?.length && options.compare !== 'ByTag' && <Field label="Tag">{(id) => (
+          <select id={id} className="input" value={options.tagId ?? ''} onChange={(e) => change({ tagId: e.target.value === '' ? undefined : Number(e.target.value) })}><option value="">All of them</option>{tags.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}<option value={0}>No tag</option></select>
         )}</Field>}
         {about.account && <Field label="Account">{(id) => (
           <select id={id} className="input" value={options.accountId ?? ''} onChange={(e) => change({ accountId: Number(e.target.value) || undefined })}><option value="">All of them</option>{accounts.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
@@ -174,7 +178,7 @@ function SaveForm({ about, saved, options, preset, onClose }: { about: (typeof r
   const refresh = () => client.invalidateQueries({ queryKey: ['saved-reports'] })
   const save = useMutation({
     mutationFn: (copy: boolean) => {
-      const body: Schemas['SavedReportInput'] = { name, kind: about.kind, dates, from: dates === 'Fixed' && !about.oneDay ? options.from : null, to: dates === 'Fixed' ? options.to : null, cashBasis: options.cashBasis ?? true, compare: options.compare, detail: options.detail, accountId: options.accountId ?? null, hide: options.hide ?? [], version: saved?.version ?? 0 }
+      const body: Schemas['SavedReportInput'] = { name, kind: about.kind, dates, from: dates === 'Fixed' && !about.oneDay ? options.from : null, to: dates === 'Fixed' ? options.to : null, cashBasis: options.cashBasis ?? true, compare: options.compare, detail: options.detail, accountId: options.accountId ?? null, tagId: options.tagId ?? null, hide: options.hide ?? [], version: saved?.version ?? 0 }
       return unwrap(saved && !copy ? api.PUT('/api/saved-reports/{id}', { params: { path: { id: saved.id } }, body }) : api.POST('/api/saved-reports', { body }))
     },
     onSuccess: async (r) => { await refresh(); onClose(); void navigate({ to: '/reports/$kind', params: { kind: about.kind }, search: { saved: r.id } }) },
@@ -214,9 +218,10 @@ const Downloads = ({ kind, options }: { kind: Kind; options: Options }) => (
 /** The entries behind one number. */
 export function LedgerView() {
   const { account, from, to, basis } = useParams({ strict: false })
+  const { tag } = useSearch({ strict: false }) as { tag?: number }
   const router = useRouter()
-  const options: Options = { from: from ?? '', to: to ?? '', cashBasis: basis === 'cash', compare: 'None', accountId: Number(account), detail: false }
-  const report = useQuery({ queryKey: ['report', 'ledger', account, from, to, basis], queryFn: () => loadReport('GeneralLedger', options) })
+  const options: Options = { from: from ?? '', to: to ?? '', cashBasis: basis === 'cash', compare: 'None', accountId: Number(account), detail: false, tagId: tag }
+  const report = useQuery({ queryKey: ['report', 'ledger', account, from, to, basis, tag], queryFn: () => loadReport('GeneralLedger', options) })
   return (
     <>
       <button type="button" className="text-sm underline underline-offset-2 print:hidden" onClick={() => router.history.back()}>Back</button>
@@ -277,7 +282,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
                 const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : c.kind === 'Hours' ? formatTime(v) : formatMoney(v)
                 return <td key={i} className={`px-4 py-1.5 text-right whitespace-nowrap tabular-nums ${row.kind === 'Section' ? 'pt-4' : ''}`}>
                   {v !== null && row.accountId !== null && !isLedger && c.from && c.to
-                    ? <Link to="/reports/ledger/$account/$from/$to/$basis" params={{ account: String(row.accountId), from: c.from, to: c.to, basis: r.cashBasis ? 'cash' : 'accrual' }} className={link}>{shown}</Link> : shown}
+                    ? <Link to="/reports/ledger/$account/$from/$to/$basis" params={{ account: String(row.accountId), from: c.from, to: c.to, basis: r.cashBasis ? 'cash' : 'accrual' }} search={c.tagId === null ? {} : { tag: c.tagId }} className={link}>{shown}</Link> : shown}
                 </td>
               })}
             </tr>

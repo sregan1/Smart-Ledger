@@ -156,6 +156,7 @@ public class LedgerService(LedgerDb db)
         var ids = draft.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await db.Accounts.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);
         if (accounts.Count != ids.Count) throw new LedgerException("Choose an account for every line.");
+        await TagService.CheckAsync(db, draft.Lines.Select(l => l.TagId));
 
         var inactive = accounts.Values.FirstOrDefault(a => !a.IsActive && !alreadyUsed.Contains(a.Id));
         if (inactive is not null)
@@ -204,6 +205,7 @@ public class LedgerService(LedgerDb db)
             AccountId = l.AccountId,
             Cents = l.Cents,
             Memo = l.Memo?.Trim() ?? "",
+            TagId = l.TagId,
         }));
     }
 
@@ -233,7 +235,7 @@ public class LedgerService(LedgerDb db)
     private static string Snapshot(LedgerTransaction t, object? details) => JsonSerializer.Serialize(new
     {
         t.Version, t.Date, t.Number, t.Memo, t.IsVoid, t.IsAdjusting,
-        Lines = t.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.AccountId, l.Cents, l.Memo }),
+        Lines = t.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.AccountId, l.Cents, l.Memo, l.TagId }),
         Details = details,
     });
 }

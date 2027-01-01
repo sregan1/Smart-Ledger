@@ -31,6 +31,10 @@ public static class ListsApi
         api.MapPut("/services/{id:int}", async (int id, ServiceInput input, ListService lists, LedgerDb db, ClaimsPrincipal user) =>
             await ServiceAsync(db, (await lists.SaveServiceAsync(id, input, Name(user))).Id));
 
+        api.MapGet("/tags", (TagService tags) => tags.ListAsync());
+        api.MapPost("/tags", async (TagInput input, TagService tags, ClaimsPrincipal user) => { await tags.SaveAsync(null, input, Name(user)); return await tags.ListAsync(); });
+        api.MapPut("/tags/{id:int}", async (int id, TagInput input, TagService tags, ClaimsPrincipal user) => { await tags.SaveAsync(id, input, Name(user)); return await tags.ListAsync(); });
+        api.MapDelete("/tags/{id:int}", async (int id, TagService tags, ClaimsPrincipal user) => { await tags.DeleteAsync(id, Name(user)); return await tags.ListAsync(); });
         api.MapGet("/terms", async (LedgerDb db) => await db.Terms.OrderBy(t => t.DueDays).ThenBy(t => t.Name)
             .Select(t => new TermInfo(t.Id, t.Name, t.DueDays)).ToListAsync());
         api.MapPost("/terms", async (TermInput input, ListService lists, ClaimsPrincipal user) => ToInfo(await lists.SaveTermAsync(null, input, Name(user))));

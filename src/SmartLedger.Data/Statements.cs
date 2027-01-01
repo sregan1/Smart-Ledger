@@ -5,19 +5,21 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills, Form1099 }
-public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth }
+public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth, ByTag }
 
 /// <param name="From">Not needed for reports about a single day.</param>
 /// <param name="CashBasis">Leave out to use the company's usual basis.</param>
 /// <param name="AccountId">General ledger only: show just this account.</param>
+/// <param name="TagId">Profit &amp; Loss and the ledger of an income or cost account only: show just this tag, or zero for what has none.</param>
 /// <param name="Hide">Headings of columns to leave out.</param>
 /// <param name="Detail">Show each transaction under its customer or vendor.</param>
-public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false, string[]? Hide = null);
+public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false, string[]? Hide = null, int? TagId = null);
 
 /// <summary>Hours are held in minutes, and shown as 1:05.</summary>
 public enum ReportValueKind { Money, Percent, Hours }
 /// <param name="From">The dates behind the column, for looking into a number.</param>
-public record ReportColumn(string Label, ReportValueKind Kind = ReportValueKind.Money, DateOnly? From = null, DateOnly? To = null);
+/// <param name="TagId">The only tag it counts, or zero for what has none.</param>
+public record ReportColumn(string Label, ReportValueKind Kind = ReportValueKind.Money, DateOnly? From = null, DateOnly? To = null, int? TagId = null);
 
 public enum ReportRowKind { Section, Line, Detail, Subtotal, Total }
 /// <param name="Texts">One for each text column.</param>
@@ -52,7 +54,7 @@ public partial class ReportService
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
     private static string Text(DateOnly d) => d.ToString("MMM d, yyyy", English);
-    private record Span(string Label, DateOnly From, DateOnly To);
+    private record Span(string Label, DateOnly From, DateOnly To, int? TagId = null);
     private record Setup(string Company, int YearStartMonth, bool Cash, IReadOnlyList<Account> Accounts);
 
     public async Task<Report> CreateAsync(ReportKind kind, ReportOptions options)
@@ -67,12 +69,17 @@ public partial class ReportService
         var cash = !work && kind is not (ReportKind.Aging or ReportKind.UnpaidBills) && (options.CashBasis ?? company.CashBasis);
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
+        // Only income and costs have tags, so splitting anything else by tag would leave most of it out.
+        if (kind is not (ReportKind.ProfitAndLoss or ReportKind.GeneralLedger)) options = options with { TagId = null };
+        if (options.Compare == ReportCompare.ByTag && (kind != ReportKind.ProfitAndLoss || options.TagId is not null)) options = options with { Compare = ReportCompare.None };
+        var tag = options.TagId switch { null => "", 0 => NoTag, { } id => await db.Tags.Where(t => t.Id == id).Select(t => t.Name).SingleOrDefaultAsync() ?? throw new RecordNotFoundException("tag") };
+
         var (title, texts, columns, rows) = kind switch
         {
             ReportKind.ProfitAndLoss => await ProfitAndLossAsync(setup, from, options),
             ReportKind.BalanceSheet => await BalanceSheetAsync(setup, options),
             ReportKind.TrialBalance => await TrialBalanceReportAsync(setup, options.To, options.Detail),
-            ReportKind.GeneralLedger => await GeneralLedgerAsync(setup, from, options.To, options.AccountId),
+            ReportKind.GeneralLedger => await GeneralLedgerAsync(setup, from, options.To, options.AccountId, options.TagId),
             ReportKind.Aging => await AgingAsync(options.To, options.Detail),
             ReportKind.UnpaidBills => await BillsAgingAsync(options.To, options.Detail),
             ReportKind.IncomeByCustomer => await ByNameAsync(setup, from, options, AccountClass.Income),
@@ -89,6 +96,7 @@ public partial class ReportService
             ReportKind.Form1099 => await Form1099Async(from, options.To, options.Detail),
             _ => throw new LedgerException("Choose a report."),
         };
+        if (tag != "") title = $"{title}, {(options.TagId == 0 ? "no tag" : tag)}";
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnpaidBills or ReportKind.UnbilledWork;
         var choices = texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
         return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
@@ -99,9 +107,10 @@ public partial class ReportService
 
     private async Task<Built> ProfitAndLossAsync(Setup setup, DateOnly from, ReportOptions options)
     {
-        var spans = Spans(from, options.To, options.Compare);
-        var sums = new List<Dictionary<int, long>>();
-        foreach (var span in spans) sums.Add(await SumBetweenAsync(span.From, span.To, setup.Cash));
+        var byTag = options.Compare == ReportCompare.ByTag;
+        var (spans, sums) = byTag ? await ByTagAsync(setup, from, options.To) : (Spans(from, options.To, options.Compare, options.TagId), []);
+        if (byTag && spans.Count > 13) throw new LedgerException("That's more tags than fit side by side.  Choose shorter dates, or look at one tag at a time.");
+        if (!byTag) foreach (var span in spans) sums.Add(await SumBetweenAsync(span.From, span.To, setup.Cash, options.TagId));
         var table = new Table(spans, options.Compare);
 
         long[] Group(string title, params AccountType[] types)
@@ -210,10 +219,10 @@ public partial class ReportService
     }
 
     /// <summary>Every entry behind every balance.  Amounts are in the account's own direction, so a purchase raises an expense and a payment lowers the bank.</summary>
-    private async Task<Built> GeneralLedgerAsync(Setup setup, DateOnly from, DateOnly to, int? onlyAccount)
+    private async Task<Built> GeneralLedgerAsync(Setup setup, DateOnly from, DateOnly to, int? onlyAccount, int? tag = null)
     {
         if (onlyAccount is not null && setup.Accounts.All(a => a.Id != onlyAccount)) throw new RecordNotFoundException("account");
-        var movements = (await MovementsAsync(from, to, setup.Cash)).ToLookup(m => m.AccountId);
+        var movements = (await MovementsAsync(from, to, setup.Cash, tag)).ToLookup(m => m.AccountId);
         var opening = from > DateOnly.MinValue ? await SumBetweenAsync(DateOnly.MinValue, from.AddDays(-1), setup.Cash) : [];
         var profitAccounts = setup.Accounts.Where(a => AccountRules.IsProfitAndLoss(a.Type)).Select(a => a.Id).ToHashSet();
         var retained = setup.Accounts.Single(a => a.Role == SystemRole.RetainedEarnings).Id;
@@ -225,7 +234,7 @@ public partial class ReportService
             opening[retained] = opening.GetValueOrDefault(retained) + ended.Where(x => profitAccounts.Contains(x.Key)).Sum(x => x.Value);
         }
         var rows = new List<ReportRow>();
-        foreach (var a in setup.Accounts.Where(a => onlyAccount is null || a.Id == onlyAccount))
+        foreach (var a in setup.Accounts.Where(a => (onlyAccount is null || a.Id == onlyAccount) && (tag is null || profitAccounts.Contains(a.Id))))
         {
             var sign = AccountRules.IsDebitNormal(a.Type) ? 1 : -1;
             var isProfit = profitAccounts.Contains(a.Id);
@@ -318,7 +327,7 @@ public partial class ReportService
         public Table(List<Span> spans, ReportCompare compare)
         {
             showChange = compare is ReportCompare.PreviousPeriod or ReportCompare.PreviousYear;
-            Columns = [.. spans.Select(s => new ReportColumn(s.Label, From: s.From, To: s.To))];
+            Columns = [.. spans.Select(s => new ReportColumn(s.Label, From: s.From, To: s.To, TagId: s.TagId))];
             if (showChange) Columns.AddRange([new("Change"), new("Change %", ReportValueKind.Percent)]);
         }
 
@@ -337,6 +346,7 @@ public partial class ReportService
     /// <summary>The same day in an earlier month.  A month's end stays a month's end.</summary>
     private static DateOnly MonthsBack(DateOnly d, int months) => IsMonthEnd(d) ? new DateOnly(d.Year, d.Month, 1).AddMonths(1 - months).AddDays(-1) : d.AddMonths(-months);
 
+    private static List<Span> Spans(DateOnly from, DateOnly to, ReportCompare compare, int? tag) => [.. Spans(from, to, compare).Select(s => s with { TagId = tag })];
     private static List<Span> Spans(DateOnly from, DateOnly to, ReportCompare compare)
     {
         Span Named(DateOnly a, DateOnly b) => new(a.Day == 1 && IsMonthEnd(b) && a.Year == b.Year && a.Month == b.Month ? a.ToString("MMM yyyy", English) : $"{Text(a)} to {Text(b)}", a, b);
@@ -360,29 +370,32 @@ public partial class ReportService
         static DateOnly MonthsBackStart(DateOnly d, int months) => d.AddMonths(-months);
     }
 
-    internal async Task<Dictionary<int, long>> SumBetweenAsync(DateOnly from, DateOnly to, bool cash)
+    /// <param name="tag">Only what has this tag, or zero for what has none.</param>
+    internal async Task<Dictionary<int, long>> SumBetweenAsync(DateOnly from, DateOnly to, bool cash, int? tag = null)
     {
         var lines = db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to);
         if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit);
+        if (tag is not null) lines = lines.Where(l => (l.TagId ?? 0) == tag);
         var sums = await SumAsync(lines);
-        if (cash) foreach (var c in (await CashLinesAsync(to)).Where(c => c.Date >= from)) sums[c.AccountId] = sums.GetValueOrDefault(c.AccountId) + c.Cents;
+        if (cash) foreach (var c in (await CashLinesAsync(to)).Where(c => c.Date >= from && (tag is null || (c.TagId ?? 0) == tag))) sums[c.AccountId] = sums.GetValueOrDefault(c.AccountId) + c.Cents;
         return sums;
     }
 
     private record Movement(DateOnly Date, int AccountId, long Cents, int TransactionId, TransactionType? Type, string Number, string Memo, string? Customer, string? Vendor);
 
     /// <summary>The individual entries behind <see cref="SumBetweenAsync"/>, with names.</summary>
-    private async Task<List<Movement>> MovementsAsync(DateOnly from, DateOnly to, bool cash)
+    private async Task<List<Movement>> MovementsAsync(DateOnly from, DateOnly to, bool cash, int? tag = null)
     {
         var lines = await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to
-                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit)))
+                && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit))
+                && (tag == null || (l.TagId ?? 0) == tag))
             .Select(l => new { l.Transaction.Date, l.AccountId, l.Cents, l.TransactionId, l.Transaction.Type, l.Transaction.Number, l.Memo, EntryMemo = l.Transaction.Memo }).ToListAsync();
         var (customers, vendors) = await EntryNames.SplitAsync(db);
         var result = lines.Select(l => new Movement(l.Date, l.AccountId, l.Cents, l.TransactionId, l.Type, l.Number, l.Memo != "" ? l.Memo : l.EntryMemo, customers.GetValueOrDefault(l.TransactionId), vendors.GetValueOrDefault(l.TransactionId))).ToList();
         if (!cash) return result;
 
         var headers = await db.Transactions.AsNoTracking().Where(t => t.Type == TransactionType.Invoice || t.Type == TransactionType.CreditMemo || t.Type == TransactionType.Payment || t.Type == TransactionType.Refund || t.Type == TransactionType.Bill || t.Type == TransactionType.VendorCredit || t.Type == TransactionType.BillPayment).Select(t => new { t.Id, t.Type, t.Number }).ToDictionaryAsync(t => t.Id);
-        result.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from).Select(c => new Movement(c.Date, c.AccountId, c.Cents, c.SourceId, headers[c.SourceId].Type, headers[c.SourceId].Number,
+        result.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from && (tag is null || (c.TagId ?? 0) == tag)).Select(c => new Movement(c.Date, c.AccountId, c.Cents, c.SourceId, headers[c.SourceId].Type, headers[c.SourceId].Number,
             c.InvoiceId is { } invoice ? $"For {(headers[invoice].Type == TransactionType.Bill ? "bill" : "invoice")} {headers[invoice].Number}".Trim() : "Credit paid back", customers.GetValueOrDefault(c.SourceId), vendors.GetValueOrDefault(c.SourceId))));
         // A payment and the part of an invoice or bill it covers cancel out in what's owed, so don't list both.
         var owed = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable || a.Type == AccountType.AccountsPayable).Select(a => a.Id).ToListAsync();

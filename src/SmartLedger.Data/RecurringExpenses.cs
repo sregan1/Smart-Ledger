@@ -42,6 +42,8 @@ public class RecurringExpenseLine
     public long Cents { get; set; }
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
 }
 
 /// <summary>One due date that has been dealt with.  There can be only one per date, and one date per expense, so nothing is counted twice.</summary>
@@ -57,7 +59,7 @@ public class RecurringExpenseRun
     public bool AmountSeen { get; set; }
 }
 
-public record RecurringExpenseLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null);
+public record RecurringExpenseLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null, int? TagId = null);
 public record RecurringExpenseInput(string Name, int? VendorId, int AccountId, string Memo, bool WaitForBank, Every Every, DateOnly FirstDate, DateOnly? LastDate, bool IsActive, IReadOnlyList<RecurringExpenseLineInput> Lines, int Version = 0);
 
 /// <summary>A due date that a bank line may be for.</summary>
@@ -80,7 +82,7 @@ public class RecurringExpenseService(LedgerDb db, LedgerService ledger, Spending
         foreach (var text in input.Lines.Select(l => l.Description).Append(input.Memo)) Schedules.Check(text);
         if (input.Lines.Any(l => l.Amount == 0)) throw new LedgerException("Enter an amount for every line.");
         // The same checks a real expense gets, so a mistake shows now and not on the first of the month.
-        await spending.PreviewAsync(new ExpenseInput(input.FirstDate, input.VendorId, input.AccountId, false, "", input.Memo, [.. input.Lines.Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId))]));
+        await spending.PreviewAsync(new ExpenseInput(input.FirstDate, input.VendorId, input.AccountId, false, "", input.Memo, [.. input.Lines.Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId, TagId: l.TagId))]));
 
         var moved = id is null || r.FirstDate != input.FirstDate || r.Every != input.Every;
         var resumed = id is not null && !r.IsActive && input.IsActive;
@@ -89,7 +91,7 @@ public class RecurringExpenseService(LedgerDb db, LedgerService ledger, Spending
         if (moved) r.From = done is { } last && last >= input.FirstDate ? last.AddDays(1) : input.FirstDate;
         if (resumed && r.From < Today) r.From = Today;
         db.RemoveRange(r.Lines);
-        r.Lines = [.. input.Lines.Select((l, i) => new RecurringExpenseLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount), ProjectId = l.ProjectId })];
+        r.Lines = [.. input.Lines.Select((l, i) => new RecurringExpenseLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount), ProjectId = l.ProjectId, TagId = l.TagId })];
         // Choosing the amount settles any question about the last one.
         foreach (var run in r.Runs) run.AmountSeen = true;
         if (id is null) db.RecurringExpenses.Add(r); else r.Version++;
@@ -169,14 +171,14 @@ public class RecurringExpenseService(LedgerDb db, LedgerService ledger, Spending
     {
         var r = await LoadAsync(id);
         if (!r.IsActive || r.WaitForBank || r.Runs.Any(x => x.Date == date)) return false;
-        await spending.CreateAsync(new ExpenseInput(date, r.VendorId, r.AccountId, false, "", Schedules.Fill(r.Memo, date), [.. LinesOf(r, date).Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId))]), user, (id, date));
+        await spending.CreateAsync(new ExpenseInput(date, r.VendorId, r.AccountId, false, "", Schedules.Fill(r.Memo, date), [.. LinesOf(r, date).Select(l => new ExpenseLineInput(l.AccountId, l.Description, l.Amount, l.ProjectId, TagId: l.TagId))]), user, (id, date));
         r.Problem = "";
         await db.SaveChangesAsync();
         return true;
     });
 
     private static List<RecurringExpenseLineInput> LinesOf(RecurringExpense r, DateOnly date) =>
-        [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new RecurringExpenseLineInput(l.AccountId, Schedules.Fill(l.Description, date), Money.FromCents(l.Cents), l.ProjectId))];
+        [.. r.Lines.OrderBy(l => l.LineNumber).Select(l => new RecurringExpenseLineInput(l.AccountId, Schedules.Fill(l.Description, date), Money.FromCents(l.Cents), l.ProjectId, l.TagId))];
 
     /// <summary>
     /// Ties a new expense to the due date it's for, however it got into your books.  That's what keeps a schedule from

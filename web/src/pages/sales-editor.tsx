@@ -8,14 +8,15 @@ import { PageHeader, Tip } from '../components/help'
 import { useClosedPeriod } from '../components/override'
 import { InDeposit, PaidFields, usualPlace, type Paid } from '../components/paid'
 import { PdfDialog } from '../components/pdf'
-import { ProjectSelect } from '../components/pickers'
+import { ProjectSelect, tagFor } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
+import { TagSelect } from '../components/tags'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { addDays, formatDate, formatMoney, parseNumber, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
 import { formatTime } from '../time'
-import { accountsQuery, companyQuery, customersQuery, servicesQuery, termsQuery } from '../queries'
+import { accountsQuery, companyQuery, customersQuery, servicesQuery, tagsQuery, termsQuery } from '../queries'
 import { billToFor, docCalls, docKinds, receiptCalls, saleCalls, everyText, previewPdf, usualIncome, type SaleStart, type DocKind, type Editable, type MailKind, type Repeat, type SalesInput } from '../sales'
 import { CustomerForm } from './customers'
 
@@ -36,12 +37,12 @@ export function SaleEditor({ kind, id, start, onBack, onSaved }: { kind: DocKind
   return <Form key={id ?? 'new'} kind={sale.data?.receipt ? 'SalesReceipt' : kind} sale={sale.data} customers={customers.data} company={company.data} accounts={accounts.data} services={services.data} terms={terms.data} projects={projects.data} start={start} onBack={onBack} onSaved={onSaved} />
 }
 
-interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; isFee: boolean; timeIds: number[]; costIds: number[]; estimateLine: number | null }
+interface Line { key: number; serviceId: number; description: string; quantity: string; rate: string; accountId: number; taxable: boolean; projectId: number; tagId: number; isFee: boolean; timeIds: number[]; costIds: number[]; estimateLine: number | null }
 const noWork = { projectId: 0, isFee: false, timeIds: [] as number[], costIds: [] as number[], estimateLine: null as number | null }
 let lineKey = 0
 const toLine = (l: Schemas['SalesLineInput']): Line => ({
   key: ++lineKey, serviceId: l.serviceId ?? 0, description: l.description, quantity: String(l.quantity), rate: String(l.rate), accountId: l.accountId, taxable: l.taxable, projectId: l.projectId ?? 0,
-  isFee: l.isFee, timeIds: l.timeIds ?? [], costIds: l.costIds ?? [], estimateLine: l.estimateLine ?? null,
+  isFee: l.isFee, timeIds: l.timeIds ?? [], costIds: l.costIds ?? [], estimateLine: l.estimateLine ?? null, tagId: l.tagId ?? 0,
 })
 
 const monthName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -64,7 +65,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const income = accounts.filter((a) => a.type === 'Income' || a.type === 'OtherIncome')
   const usualAccount = usualIncome(accounts)
-  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, ...noWork })
+  const blank = (): Line => ({ key: ++lineKey, serviceId: 0, description: '', quantity: '1', rate: '', accountId: usualAccount, taxable: false, tagId: 0, ...noWork })
 
   const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
@@ -108,7 +109,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const body = (overrideReason: string | null): SalesInput => ({
     ...form, tax, taxPercent, version, overrideReason, estimateId, showTime: showTime && lines.some((l) => l.timeIds.length > 0), dueDate: (invoice && !receipt) || estimate ? form.dueDate : form.date, termName: invoice && !receipt ? form.termName : '',
-    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, isFee: l.isFee, timeIds: l.timeIds, costIds: l.costIds, estimateLine: l.estimateLine, ...amounts[i] })),
+    lines: used.map((l, i) => ({ serviceId: l.serviceId || null, description: l.description, accountId: l.accountId, projectId: l.projectId || null, tagId: l.tagId || null, isFee: l.isFee, timeIds: l.timeIds, costIds: l.costIds, estimateLine: l.estimateLine, ...amounts[i] })),
   })
   const check = () => {
     if (!form.customerId) throw new Error('Choose a customer.')
@@ -164,6 +165,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const waiting = !sale && mine
   // Hours past a retainer's limit, once the month is over, belong on its next invoice.
   const extras = sale && mine ? mine.extras.filter((x) => x.isOver && !lines.some((l) => l.key === added[`${x.projectId} ${x.month}`])) : []
+  const tags = useQuery(tagsQuery)
   const hasProjects = projects.some((p) => p.customerId === form.customerId)
   const toLabel = estimate ? 'Prepared for' : receipt ? 'Received from' : invoice ? 'Bill to' : 'Credit to'
   const quiet = 'text-slate-600 dark:text-slate-400'
@@ -171,6 +173,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const optionsOf = (l: Line) => [
     `Counts as ${accounts.find((a) => a.id === l.accountId)?.name ?? 'nothing yet'}`,
     hasProjects && !estimate && (l.projectId ? `for ${projects.find((p) => p.id === l.projectId)?.name}` : 'for no project'),
+    l.tagId > 0 && `tagged ${tags.data?.find((t) => t.id === l.tagId)?.name ?? ''}`,
     showTax && (l.taxable ? 'with sales tax' : 'without sales tax'),
   ].filter(Boolean).join(', ') + '.'
   const locked = !receipt && (sale?.applied.length ?? 0) > 0
@@ -256,7 +259,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
                       {income.filter((a) => a.isActive || a.id === l.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   </label>
-                  {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId, isFee: isFixed(projectId) })} /></label>}
+                  {hasProjects && !estimate && <label className="block text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" disabled={hasWork(l)} projects={projects} customerId={form.customerId} value={l.projectId} onChange={(projectId) => changeLine(l.key, { projectId, tagId: tagFor(projects, projectId, l.tagId), isFee: isFixed(projectId) })} /></label>}
+                  {!estimate && <TagSelect className="block text-xs font-medium" value={l.tagId} onChange={(tagId) => changeLine(l.key, { tagId })} />}
                   {showTax && <label className="flex items-center gap-2 py-2 text-sm"><input type="checkbox" checked={l.taxable} onChange={(e) => changeLine(l.key, { taxable: e.target.checked })} /> Charge sales tax</label>}
                 </div>}
               {l.estimateLine !== null && <p className="text-xs text-slate-600 dark:text-slate-400">Part of the estimate.  To charge for something extra, add a separate line.</p>}

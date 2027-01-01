@@ -13,6 +13,7 @@ import { useClosedPeriod } from './override'
 import { billsQuery } from '../pages/bills'
 import { VendorForm } from '../pages/vendors'
 import { billInput, CategorySelect, CostFields, type BillChoice } from './pickers'
+import { TagSelect } from './tags'
 import { Button, ErrorNote, Field, Loading } from './ui'
 
 type Choice = 'match' | 'payment' | 'bill' | 'category' | 'transfer' | 'exclude'
@@ -158,7 +159,7 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
   const expected = line.expected
   const [isExpected, setIsExpected] = useState(expected !== null)
   const [memo, setMemo] = useState(expected?.memo ?? '')
-  const [lines, setLines] = useState(expected ? expected.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: null as BillChoice | null })) : [{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2), projectId: 0, bill: null as BillChoice | null }])
+  const [lines, setLines] = useState(expected ? expected.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, tagId: l.tagId ?? 0, bill: null as BillChoice | null })) : [{ key: ++nextKey, accountId: line.categoryId ?? 0, amount: Math.abs(line.amount).toFixed(2), projectId: 0, tagId: 0, bill: null as BillChoice | null }])
   const [others, setOthers] = useState<Others>('none')
   const [adding, setAdding] = useState(false)
   const added = useRef(0)
@@ -172,7 +173,7 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
     if (Number.isNaN(left) || lines.some((l) => !l.amount.trim())) throw new Error("An amount is blank or isn't a number.  Use digits, such as 42.50.")
     if (left !== 0) throw new Error(`The lines must add up to ${formatMoney(total / 100)}.`)
     const result = await unwrap(api.POST('/api/bank/lines/{id}/add', { params: { path: { id: line.id } }, body: {
-      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount), projectId: l.projectId || null, bill: billInput(l.bill) })), rememberText: others !== 'none' && lines.length === 1 ? text : null, automatic: others === 'automatic', isExpected, overrideReason,
+      vendorId: vendorId || null, memo, lines: lines.map((l) => ({ accountId: l.accountId, description: '', amount: parseNumber(l.amount), projectId: l.projectId || null, tagId: l.tagId || null, bill: billInput(l.bill) })), rememberText: others !== 'none' && lines.length === 1 ? text : null, automatic: others === 'automatic', isExpected, overrideReason,
     } }))
     added.current = result.others
   }, () => onDone(added.current))
@@ -208,10 +209,11 @@ function Category({ line, account, accounts, waiting, onDone }: FormProps) {
             <Button variant="ghost" aria-label={`Remove line ${i + 1}`} onClick={() => { const rest = lines.filter((x) => x.key !== l.key); setLines(rest.length === 1 ? [{ ...rest[0], amount: (total / 100).toFixed(2) }] : rest) }}>Remove</Button>
           </>}
         </div>
-        {!moneyIn && projects.data && customers.data && <CostFields value={l} onChange={({ projectId, bill }) => change(l.key, { projectId, bill })} projects={projects.data} customers={customers.data} cents={toCents(parseNumber(l.amount))} />}
+        {moneyIn && <TagSelect className="block max-w-64 text-xs font-medium" value={l.tagId} onChange={(tagId) => change(l.key, { tagId })} />}
+        {!moneyIn && projects.data && customers.data && <CostFields value={l} onChange={({ projectId, tagId, bill }) => change(l.key, { projectId, tagId, bill })} projects={projects.data} customers={customers.data} cents={toCents(parseNumber(l.amount))} />}
         </div>
       ))}
-      <button type="button" className="underline underline-offset-2" onClick={() => setLines([...lines, { key: ++nextKey, accountId: 0, amount: left > 0 ? (left / 100).toFixed(2) : '', projectId: 0, bill: null }])}>Split into another category</button>
+      <button type="button" className="underline underline-offset-2" onClick={() => setLines([...lines, { key: ++nextKey, accountId: 0, amount: left > 0 ? (left / 100).toFixed(2) : '', projectId: 0, tagId: 0, bill: null }])}>Split into another category</button>
       {lines.length > 1 && left !== 0 && !Number.isNaN(left) && <p className="text-red-700 dark:text-red-400">{left > 0 ? `${formatMoney(left / 100)} still to sort.` : `${formatMoney(-left / 100)} too much.`}</p>}
       {lines.length === 1 && <fieldset className="space-y-2">
         <legend className="mb-1 font-medium">And others like it?</legend>

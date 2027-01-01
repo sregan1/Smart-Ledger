@@ -8,6 +8,7 @@ import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui
 import { formatDate, formatDateTime, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
+import { TagSettings } from '../components/tags'
 import { companyQuery, emailQuery, sessionQuery, termsQuery, updatesQuery } from '../queries'
 
 export function Settings() {
@@ -27,6 +28,7 @@ export function Settings() {
         <ClosingDate closingDate={company.data.closingDate} />
       </> : <Loading />}
       <Terms />
+      <TagSettings />
       {!isPractice && <Password />}
       {!isPractice && <Updates version={session?.version ?? ''} />}
       <section className="card">

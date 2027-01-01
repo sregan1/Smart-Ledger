@@ -616,6 +616,7 @@ In **Settings**, lock everything through a date once a period is finished.  Chan
 | **Income by Customer** | Where does my income come from? |
 | **Expenses by Vendor** | Who do I spend the most with? |
 | **Profit by Project** | Which customers and projects are worth it? |
+| **Profit & Loss**, compared by **Each tag** | Which part of my business earns the most? |
 | **Time by Project** | Where did my hours go? |
 | **Unbilled Work** | What have I done and not billed? |
 | **Estimates** | What have I offered, and what came of it? |
@@ -652,6 +653,22 @@ Saved reports are at the top of **Reports**.  They keep your choices, not the nu
 - Costs count for a project when you choose that project on the expense.  Costs you marked to be billed to a customer count for that customer.
 - Your own pay and general costs, such as rent and software, are listed under **Not for a customer**.  The total is always the same as Profit & Loss.
 - Each project's own page also shows what it has earned so far, and what you'll make an hour once the rest is billed.
+
+### Tags: split your profit by parts of your business
+
+Use tags when you'd like to see, say, Training apart from Consulting.  QuickBooks calls these classes.  If you don't need them, skip this, and you'll never see them.
+
+1. In **Settings**, under **Tags**, add one for each part of your business.
+2. Choose a tag on each line of an invoice, expense, bill, bank line, or journal entry.  A project can have its own tag, which fills in when you bill its time and costs.
+3. Open **Profit & Loss**, and under **Compare with**, choose **Each tag**.
+
+You'll see a column for each tag, one for **No tag**, and a total that's always the same as the plain Profit & Loss.  To see one tag by itself, choose it under **Tag**.
+
+- A tag only sorts your income and costs.  It never changes an amount, and your bank and card balances aren't split.
+- Paychecks, depreciation, and lines a bank rule adds by itself have no tag.
+- A tag you've used can be hidden but not deleted, so old reports stay the same.
+
+*Example:* you billed $4,000 for training and $10,000 for consulting, and spent $500 on a training room and $300 on software for both.  Training shows $3,500, Consulting shows $10,000, and **No tag** shows -$300.  The total is $13,200.
 
 ### Why isn't my profit in the bank?
 

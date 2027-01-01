@@ -87,6 +87,8 @@ public class BillingService(LedgerDb db)
         var costs = (await CostsAsync(input.CustomerId)).Where(c => input.CostIds.Contains(c.Id)).ToList();
         if (costs.Count != input.CostIds.Distinct().Count()) throw Changed();
         lines.AddRange(costs.Select(c => new SalesLineInput(null, Describe(c), 1, Money.FromCents(c.BillCents), reimbursed, false, c.ProjectId, CostIds: [c.Id])));
+        var tags = await db.Projects.Where(p => p.CustomerId == input.CustomerId && p.TagId != null).ToDictionaryAsync(p => p.Id, p => p.TagId);
+        lines = [.. lines.Select(l => l with { TagId = tags.GetValueOrDefault(l.ProjectId ?? 0) })];
         return lines.Count > 0 ? lines : throw new LedgerException("Tick at least one thing to bill.");
     }
 

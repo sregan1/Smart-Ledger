@@ -21,10 +21,10 @@ public record AccountInfo(int Id, string Number, string Name, AccountType Type, 
 public record AccountInput(string Number, string Name, AccountType Type, string Description, bool IsActive = true, TaxLine? TaxLine = null);
 /// <param name="AccountIds">Several at once.</param>
 public record TaxLineUpdate(IReadOnlyList<int> AccountIds, TaxLine? TaxLine);
-public record JournalLineInput(int AccountId, decimal Debit, decimal Credit, string Memo);
+public record JournalLineInput(int AccountId, decimal Debit, decimal Credit, string Memo, int? TagId = null);
 public record JournalInput(DateOnly Date, string Number, string Memo, IReadOnlyList<JournalLineInput> Lines, int Version = 0, string? OverrideReason = null, bool IsAdjusting = false);
 public record VoidRequest(int Version, string? OverrideReason = null);
-public record JournalLineInfo(int AccountId, string AccountName, decimal Debit, decimal Credit, string Memo);
+public record JournalLineInfo(int AccountId, string AccountName, decimal Debit, decimal Credit, string Memo, int? TagId, string TagName);
 public record JournalInfo(int Id, int Version, DateOnly Date, string Number, string Memo, bool IsVoid, bool IsAdjusting, decimal Total, IReadOnlyList<JournalLineInfo> Lines);
 public record AuditInfo(DateTime At, string User, string Action, string EntityType, int? EntityId, string Summary, string? OverrideReason);
 
@@ -318,7 +318,7 @@ public static class Api
     }
 
     private static IQueryable<LedgerTransaction> Journals(LedgerDb db) => db.Transactions.AsNoTracking()
-        .Where(t => t.Type == TransactionType.Journal).Include(t => t.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Account);
+        .Where(t => t.Type == TransactionType.Journal).Include(t => t.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Account).Include(t => t.Lines).ThenInclude(l => l.Tag);
 
     private static async Task<JournalInfo> ReloadAsync(LedgerDb db, int id) => ToInfo(await Journals(db).SingleAsync(t => t.Id == id));
 
@@ -326,12 +326,12 @@ public static class Api
     {
         if (l.Debit < 0 || l.Credit < 0) throw new LedgerException("Enter amounts as positive numbers.  Use the other column to reverse direction.");
         if (l.Debit != 0 && l.Credit != 0) throw new LedgerException("A line can have a debit or a credit, but not both.");
-        return new PostingLine(l.AccountId, Money.ToCents(l.Debit) - Money.ToCents(l.Credit), l.Memo);
+        return new PostingLine(l.AccountId, Money.ToCents(l.Debit) - Money.ToCents(l.Credit), l.Memo, l.TagId);
     })], input.IsAdjusting);
 
     private static JournalInfo ToInfo(LedgerTransaction t) => new(t.Id, t.Version, t.Date, t.Number, t.Memo, t.IsVoid, t.IsAdjusting,
         Money.FromCents(t.Lines.Where(l => l.Cents > 0).Sum(l => l.Cents)),
-        [.. t.Lines.Select(l => new JournalLineInfo(l.AccountId, l.Account.Name, Money.FromCents(Math.Max(l.Cents, 0)), Money.FromCents(Math.Max(-l.Cents, 0)), l.Memo))]);
+        [.. t.Lines.Select(l => new JournalLineInfo(l.AccountId, l.Account.Name, Money.FromCents(Math.Max(l.Cents, 0)), Money.FromCents(Math.Max(-l.Cents, 0)), l.Memo, l.TagId, l.Tag?.Name ?? ""))]);
 
     private static void MapReports(RouteGroupBuilder api)
     {

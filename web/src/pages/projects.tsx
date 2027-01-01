@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { DataTable } from '../components/table'
+import { TagSelect } from '../components/tags'
 import { Button, Dialog, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatMoney, formatRate, parseAmount, parseRate } from '../format'
 import { pageHelp } from '../help/pages'
@@ -60,14 +61,14 @@ export function ProjectForm({ project, start, onClose, onSaved }: {
   const show = (n: number | null | undefined) => (n == null ? '' : String(n))
   const [form, setForm] = useState({
     customerId: project?.customerId ?? start?.customerId ?? 0, name: project?.name ?? '', billing: project?.billing ?? (start ? 'Fixed' : 'Hourly') as Billing, rate: show(project?.rate ?? start?.rate), fee: (project?.fee ?? start?.fee)?.toFixed(2) ?? '',
-    included: show(project?.includedHours), budget: show(project?.budgetHours ?? (start?.budget || null)), notes: project?.notes ?? '', isActive: project?.isActive ?? true,
+    included: show(project?.includedHours), budget: show(project?.budgetHours ?? (start?.budget || null)), notes: project?.notes ?? '', tagId: project?.tagId ?? 0, isActive: project?.isActive ?? true,
   })
   const save = useMutation({
     mutationFn: async () => {
       const read = (text: string, what: string, parse = parseRate) => { if (text.trim() === '') return null; const n = parse(text); if (Number.isNaN(n)) throw new Error(`The ${what} isn't a number.  Use digits, such as 150.`); return n }
       const body: Schemas['ProjectInput'] = {
         customerId: form.customerId, name: form.name, billing: form.billing, rate: read(form.rate, 'rate'), fee: read(form.fee, 'fee', parseAmount), includedHours: read(form.included, 'number of included hours'),
-        budgetHours: read(form.budget, 'hours budget'), notes: form.notes, isActive: form.isActive,
+        budgetHours: read(form.budget, 'hours budget'), notes: form.notes, tagId: form.tagId || null, isActive: form.isActive,
       }
       if (start) return start.create(body)
       return unwrap(project ? api.PUT('/api/projects/{id}', { params: { path: { id: project.id } }, body }) : api.POST('/api/projects', { body }))
@@ -98,6 +99,7 @@ export function ProjectForm({ project, start, onClose, onSaved }: {
             {number('rate', 'Rate for extra hours (optional)', "Leave blank to use each service's own rate.")}
           </>}
           {number('budget', 'Hours budget (optional)', "For the whole project.  You'll see a warning at 80% and 100%.")}
+          <TagSelect className="block text-sm font-medium" label="Tag for its income and costs (optional)" value={form.tagId} onChange={(tagId) => change({ tagId })} />
         </div>
         <Field label="Notes (only you see these)">{(id) => <textarea id={id} className="input" rows={2} value={form.notes} onChange={(e) => change({ notes: e.target.value })} />}</Field>
         {project && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!form.isActive} onChange={(e) => change({ isActive: !e.target.checked })} /> This project is finished<Tip>Finished projects are hidden from lists, but everything on them is kept.</Tip></label>}

@@ -55,7 +55,7 @@ export function RecurringNew() {
   const income = accounts.data.filter((a) => a.isActive && a.type === 'Income')
   const account = income.find((a) => a.name === 'Consulting Income') ?? income[0]
   if (!p || !account) return <SaleEditor kind="Recurring" />
-  return <SaleEditor kind="Recurring" start={{ customerId: p.customerId, name: `${p.customerName}: ${p.name}`, lines: [{ serviceId: null, description: `${p.name}, {Month}`, quantity: 1, rate: 0, accountId: account.id, taxable: false, projectId: p.id, isFee: false, timeIds: [], costIds: [], estimateLine: null }] }} />
+  return <SaleEditor kind="Recurring" start={{ customerId: p.customerId, name: `${p.customerName}: ${p.name}`, lines: [{ serviceId: null, description: `${p.name}, {Month}`, quantity: 1, rate: 0, accountId: account.id, taxable: false, projectId: p.id, tagId: p.tagId, isFee: false, timeIds: [], costIds: [], estimateLine: null }] }} />
 }
 
 export function RecurringView({ id }: { id: number }) {

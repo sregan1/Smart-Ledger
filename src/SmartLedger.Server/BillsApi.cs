@@ -7,7 +7,7 @@ namespace SmartLedger.Server;
 
 /// <param name="Left">Still to pay, or for a credit, still to use.</param>
 public record VendorBillSummary(int Id, bool IsCredit, string Number, int VendorId, string VendorName, DateOnly Date, DateOnly DueDate, string Memo, decimal Total, decimal Left, bool IsVoid);
-public record VendorBillLineInfo(int AccountId, string AccountName, string Description, decimal Amount, int? ProjectId, string ProjectName, BillInfo? Bill);
+public record VendorBillLineInfo(int AccountId, string AccountName, string Description, decimal Amount, int? ProjectId, string ProjectName, BillInfo? Bill, int? TagId, string TagName);
 /// <param name="OtherId">The payment or credit used on this bill.  For a credit, the bill it was used on.</param>
 public record BillUse(int Id, int OtherId, TransactionType Type, string Number, DateOnly Date, decimal Amount);
 public record VendorBillInfo(VendorBillSummary Summary, int Version, IReadOnlyList<VendorBillLineInfo> Lines, IReadOnlyList<BillUse> Uses);
@@ -44,11 +44,11 @@ public static class BillsApi
     {
         var summary = (await SummariesAsync(db, db.Bills.Where(b => b.Id == id))).SingleOrDefault() ?? throw new RecordNotFoundException("bill");
         var version = await db.Transactions.Where(t => t.Id == id).Select(t => t.Version).SingleAsync();
-        var lines = await db.Set<VendorBillLine>().AsNoTracking().Where(l => l.BillId == id).OrderBy(l => l.LineNumber).Select(l => new { l.LineNumber, l.AccountId, l.Account.Name, l.Description, l.Cents, l.ProjectId, Project = l.Project == null ? "" : l.Project.Name }).ToListAsync();
+        var lines = await db.Set<VendorBillLine>().AsNoTracking().Where(l => l.BillId == id).OrderBy(l => l.LineNumber).Select(l => new { l.LineNumber, l.AccountId, l.Account.Name, l.Description, l.Cents, l.ProjectId, Project = l.Project == null ? "" : l.Project.Name, l.TagId, Tag = l.Tag == null ? "" : l.Tag.Name }).ToListAsync();
         var billed = await SpendingApi.BilledAsync(db, id);
         var uses = await db.BillShares.AsNoTracking().Where(s => s.BillId == id || s.SourceId == id).OrderBy(s => s.Date).ThenBy(s => s.Id)
             .Select(s => new { s.Id, IsMine = s.BillId == id, s.SourceId, SourceType = s.Source.Type, SourceNumber = s.Source.Number, s.BillId, BillNumber = s.Bill.Transaction.Number, s.Date, s.Cents }).ToListAsync();
-        return new(summary, version, [.. lines.Select(l => new VendorBillLineInfo(l.AccountId, l.Name, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.Project, billed.GetValueOrDefault(l.LineNumber)))],
+        return new(summary, version, [.. lines.Select(l => new VendorBillLineInfo(l.AccountId, l.Name, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.Project, billed.GetValueOrDefault(l.LineNumber), l.TagId, l.Tag))],
             [.. uses.Select(u => new BillUse(u.Id, u.IsMine ? u.SourceId : u.BillId, u.IsMine ? u.SourceType : TransactionType.Bill, u.IsMine ? u.SourceNumber : u.BillNumber, u.Date, Money.FromCents(u.Cents)))]);
     }
 

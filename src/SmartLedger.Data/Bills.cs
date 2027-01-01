@@ -31,6 +31,8 @@ public class VendorBillLine
     public long Cents { get; set; }
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
 }
 
 /// <summary>Money sent to a vendor for one or more bills.</summary>
@@ -60,7 +62,7 @@ public class BillShare
     public long Cents { get; set; }
 }
 
-public record VendorBillLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null, BillInput? Bill = null);
+public record VendorBillLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null, BillInput? Bill = null, int? TagId = null);
 /// <param name="Number">The vendor's own invoice number, if there is one.</param>
 public record VendorBillInput(int VendorId, bool IsCredit, string Number, DateOnly Date, DateOnly DueDate, string Memo, IReadOnlyList<VendorBillLineInput> Lines, int Version = 0, string? OverrideReason = null);
 public record BillShareInput(int BillId, decimal Amount);
@@ -152,7 +154,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
         var total = input.Lines.Sum(l => Money.ToCents(l.Amount));
         if (total <= 0) throw new LedgerException(input.IsCredit ? "Enter the credit as a positive amount." : "A bill must total more than zero.  If the vendor owes you, enter a vendor credit.");
         var sign = input.IsCredit ? -1 : 1;
-        return (new(TypeOf(input.IsCredit), input.Date, number, input.Memo, [new(payable, -sign * total), .. input.Lines.Select(l => new PostingLine(l.AccountId, sign * Money.ToCents(l.Amount), l.Description))]), total);
+        return (new(TypeOf(input.IsCredit), input.Date, number, input.Memo, [new(payable, -sign * total), .. input.Lines.Select(l => new PostingLine(l.AccountId, sign * Money.ToCents(l.Amount), l.Description, l.TagId))]), total);
     }
 
     /// <summary>Accounts Payable, which is added if the chart doesn't have one.</summary>
@@ -172,7 +174,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
     private static void Fill(VendorBill bill, VendorBillInput input)
     {
         (bill.VendorId, bill.IsCredit, bill.DueDate, bill.Cents) = (input.VendorId, input.IsCredit, input.IsCredit ? input.Date : input.DueDate, input.Lines.Sum(l => Money.ToCents(l.Amount)));
-        bill.Lines.AddRange(input.Lines.Select((l, i) => new VendorBillLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount), ProjectId = l.ProjectId }));
+        bill.Lines.AddRange(input.Lines.Select((l, i) => new VendorBillLine { LineNumber = i + 1, AccountId = l.AccountId, Description = l.Description.Trim(), Cents = Money.ToCents(l.Amount), ProjectId = l.ProjectId, TagId = l.TagId }));
     }
 
     private static object Describe(VendorBill b) => new { b.VendorId, b.DueDate, Projects = b.Lines.OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() };
@@ -278,7 +280,7 @@ public partial class ReportService
         if (shares.Count == 0) return;
         // Its first line is what's owed.  The rest are what it was for.
         var posted = (await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.LineNumber > 1 && (l.Transaction.Type == TransactionType.Bill || l.Transaction.Type == TransactionType.VendorCredit))
-            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Cents, l.LineNumber }).ToListAsync()).ToLookup(l => l.TransactionId);
+            .OrderBy(l => l.LineNumber).Select(l => new { l.TransactionId, l.AccountId, l.Cents, l.LineNumber, l.TagId }).ToListAsync()).ToLookup(l => l.TransactionId);
         var used = new Dictionary<int, long>();
         foreach (var s in shares)
         {
@@ -289,7 +291,7 @@ public partial class ReportService
                 used[documentId] = before + s.Cents;
                 if (s.Date > asOf) return;
                 var parts = CashBasis.Allocate([.. lines.Select(l => direction * l.Cents)], before, s.Cents);
-                for (var i = 0; i < lines.Count; i++) if (parts[i] != 0) result.Add(new(s.Date, lines[i].AccountId, direction * parts[i], s.SourceId, s.BillId, documentId, lines[i].LineNumber));
+                for (var i = 0; i < lines.Count; i++) if (parts[i] != 0) result.Add(new(s.Date, lines[i].AccountId, direction * parts[i], s.SourceId, s.BillId, documentId, lines[i].LineNumber, lines[i].TagId));
             }
             Recognize(s.BillId, 1);
             if (s.SourceType == TransactionType.VendorCredit) Recognize(s.SourceId, -1);

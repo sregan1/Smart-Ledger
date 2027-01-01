@@ -732,6 +732,14 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "name": "TagId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -819,6 +827,14 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "name": "TagId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -898,6 +914,14 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          {
+            "name": "TagId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -1398,6 +1422,132 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServiceInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags/{id}": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagInfo"
+                  }
                 }
               }
             }
@@ -12244,7 +12394,9 @@
           "amount",
           "projectId",
           "projectName",
-          "bill"
+          "bill",
+          "tagId",
+          "tagName"
         ],
         "type": "object",
         "properties": {
@@ -12281,6 +12433,16 @@
                 "$ref": "#/components/schemas/BillInfo"
               }
             ]
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tagName": {
+            "type": "string"
           }
         }
       },
@@ -12319,6 +12481,13 @@
                 "$ref": "#/components/schemas/BillInput"
               }
             ]
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13157,7 +13326,9 @@
           "accountName",
           "debit",
           "credit",
-          "memo"
+          "memo",
+          "tagId",
+          "tagName"
         ],
         "type": "object",
         "properties": {
@@ -13177,6 +13348,16 @@
             "format": "double"
           },
           "memo": {
+            "type": "string"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tagName": {
             "type": "string"
           }
         }
@@ -13204,6 +13385,13 @@
           },
           "memo": {
             "type": "string"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -14778,7 +14966,8 @@
           "minutes",
           "unbilled",
           "feeLeft",
-          "inUse"
+          "inUse",
+          "tagId"
         ],
         "type": "object",
         "properties": {
@@ -14858,6 +15047,13 @@
           },
           "inUse": {
             "type": "boolean"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -14918,6 +15114,13 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15362,6 +15565,13 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15567,7 +15777,8 @@
           "rate",
           "accountId",
           "taxable",
-          "projectId"
+          "projectId",
+          "tagId"
         ],
         "type": "object",
         "properties": {
@@ -15597,6 +15808,13 @@
             "type": "boolean"
           },
           "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tagId": {
             "type": [
               "null",
               "integer"
@@ -16062,6 +16280,13 @@
               "string"
             ],
             "format": "date"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16070,7 +16295,8 @@
           "None",
           "PreviousPeriod",
           "PreviousYear",
-          "ByMonth"
+          "ByMonth",
+          "ByTag"
         ]
       },
       "ReportDates": {
@@ -16385,7 +16611,9 @@
           "isFee",
           "timeIds",
           "costIds",
-          "estimateLine"
+          "estimateLine",
+          "tagId",
+          "tagName"
         ],
         "type": "object",
         "properties": {
@@ -16451,6 +16679,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tagName": {
+            "type": "string"
           }
         }
       },
@@ -16627,6 +16865,13 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16782,7 +17027,8 @@
           "compare",
           "detail",
           "accountId",
-          "hide"
+          "hide",
+          "tagId"
         ],
         "type": "object",
         "properties": {
@@ -16832,6 +17078,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16899,6 +17152,13 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -17599,6 +17859,45 @@
           "UncategorizedExpense",
           "OldBooks"
         ]
+      },
+      "TagInfo": {
+        "required": [
+          "id",
+          "name",
+          "isActive",
+          "inUse"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TagInput": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
       },
       "TaskKind": {
         "enum": [
@@ -18790,7 +19089,9 @@
           "amount",
           "projectId",
           "projectName",
-          "bill"
+          "bill",
+          "tagId",
+          "tagName"
         ],
         "type": "object",
         "properties": {
@@ -18827,6 +19128,16 @@
                 "$ref": "#/components/schemas/BillInfo"
               }
             ]
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "tagName": {
+            "type": "string"
           }
         }
       },
@@ -18865,6 +19176,13 @@
                 "$ref": "#/components/schemas/BillInput"
               }
             ]
+          },
+          "tagId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

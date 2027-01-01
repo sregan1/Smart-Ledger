@@ -3,6 +3,7 @@ import type { Schemas } from '../api/client'
 import { formatMoney } from '../format'
 import { billingText, type Project } from '../projects'
 import { categoryGroups, isCategory } from '../spending'
+import { TagSelect } from './tags'
 
 /** Every account money can be spent on, grouped so the usual ones come first. */
 export function CategorySelect({ accounts, value, onChange, id, className = 'input', empty = 'Choose a category', required, 'aria-label': label }: {
@@ -36,8 +37,8 @@ export function ProjectSelect({ projects, value, onChange, customerId, id, class
 }
 
 export interface BillChoice { id: number | null; customerId: number; markup: string }
-/** The project and customer a cost belongs to. */
-export interface CostExtras { projectId: number; bill: BillChoice | null }
+/** The project, tag, and customer a cost belongs to. */
+export interface CostExtras { projectId: number; tagId: number; bill: BillChoice | null }
 
 const billed = (cents: number, markup: string) => { const percent = markup.trim() === '' ? 0 : Number(markup); return Number.isNaN(cents) || Number.isNaN(percent) || percent < 0 ? null : Math.round(cents * (100 + percent) / 100) / 100 }
 /** For the server.  A markup that can't be read is reported instead of being dropped. */
@@ -54,20 +55,23 @@ export function BilledTo({ bill }: { bill: Schemas['BillInfo'] | null }) {
   return bill && <span className="text-slate-600 dark:text-slate-400">{bill.invoiceId !== null ? <>Billed to {bill.customerName} on <Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(bill.invoiceId) }}>invoice {bill.invoiceNumber}</Link></> : `${formatMoney(bill.amount)} to bill to ${bill.customerName}`}</span>
 }
 
-/** Puts a cost on a project, or marks it to be billed to a customer. */
+/** Choosing a project fills in its tag, unless it has none. */
+export const tagFor = (projects: Project[], projectId: number, now: number) => projects.find((p) => p.id === projectId)?.tagId ?? now
+
+/** Puts a cost on a project, gives it a tag, or marks it to be billed to a customer. */
 export function CostFields({ value, onChange, projects, customers, cents, invoice, canBill = true }: {
   value: CostExtras; onChange: (v: CostExtras) => void; projects: Project[]; customers: Schemas['CustomerInfo'][]; cents: number; invoice?: string; canBill?: boolean
 }) {
   const owner = projects.find((p) => p.id === value.projectId)?.customerId
   const amount = value.bill && billed(cents, value.bill.markup)
-  if (customers.length === 0) return null
   return (
     <div className="grid gap-2 text-xs font-medium sm:grid-cols-4 sm:items-end">
       {projects.length > 0 && <label>Project (optional)<ProjectSelect className="input mt-1" projects={projects} value={value.projectId} onChange={(projectId) => {
         const customerId = projects.find((p) => p.id === projectId)?.customerId
-        onChange({ projectId, bill: value.bill && { ...value.bill, customerId: customerId ?? value.bill.customerId } })
+        onChange({ projectId, tagId: tagFor(projects, projectId, value.tagId), bill: value.bill && { ...value.bill, customerId: customerId ?? value.bill.customerId } })
       }} /></label>}
-      {canBill && <label className="flex items-center gap-2 py-2 text-sm font-normal"><input type="checkbox" checked={!!value.bill} disabled={!!invoice} onChange={(e) => onChange({ ...value, bill: e.target.checked ? { id: null, customerId: owner ?? 0, markup: '' } : null })} /> Bill to a customer</label>}
+      <TagSelect value={value.tagId} onChange={(tagId) => onChange({ ...value, tagId })} />
+      {canBill && customers.length > 0 && <label className="flex items-center gap-2 py-2 text-sm font-normal"><input type="checkbox" checked={!!value.bill} disabled={!!invoice} onChange={(e) => onChange({ ...value, bill: e.target.checked ? { id: null, customerId: owner ?? 0, markup: '' } : null })} /> Bill to a customer</label>}
       {canBill && value.bill && <>
         <label>Customer to bill<select className="input mt-1" disabled={owner !== undefined || !!invoice} value={value.bill.customerId || ''} onChange={(e) => onChange({ ...value, bill: { ...value.bill!, customerId: Number(e.target.value) } })}>
           <option value="">Choose a customer</option>

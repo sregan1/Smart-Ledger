@@ -56,14 +56,14 @@ export const docKinds = {
 const editable = (e: EstimateInfo): Editable => ({
   id: e.summary.id, version: e.version, number: e.summary.number, date: e.summary.date, dueDate: e.summary.expiresOn, termName: '', customerId: e.summary.customerId, billTo: e.billTo, message: e.message,
   taxPercent: e.taxPercent, tax: e.tax, showTime: false, estimateId: null, estimateNumber: '', applied: [],
-  lines: e.lines.map((l) => ({ ...l, projectId: null, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null })),
+  lines: e.lines.map((l) => ({ ...l, projectId: null, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagId: null, tagName: '' })),
 })
 
 export type RecurringInfo = Schemas['RecurringInfo']
 const editableRecurring = (r: RecurringInfo): Editable => ({
   id: r.summary.id, version: r.version, number: r.summary.name, date: r.firstDate, dueDate: addDays(r.firstDate, r.dueDays), termName: r.termName, customerId: r.summary.customerId, billTo: r.billTo, message: r.message,
   taxPercent: r.taxPercent, tax: 0, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
-  lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null })),
+  lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagId: null, tagName: '' })),
 })
 /** The form's version of a saved one, for changing just the schedule. */
 export const recurringBody = (r: RecurringInfo, change: Partial<Repeat>): Schemas['RecurringInput'] => {

@@ -6,7 +6,7 @@ using SmartLedger.Data;
 namespace SmartLedger.Server;
 
 public record SaleSummary(int Id, string Number, DateOnly Date, DateOnly DueDate, int CustomerId, string CustomerName, decimal Total, decimal Balance, SalesStatus Status, bool IsReceipt);
-public record SaleLineInfo(int? ServiceId, string Description, decimal Quantity, decimal Rate, decimal Amount, int AccountId, bool Taxable, int? ProjectId, string ProjectName, bool IsFee, IReadOnlyList<int> TimeIds, IReadOnlyList<int> CostIds, int? EstimateLine);
+public record SaleLineInfo(int? ServiceId, string Description, decimal Quantity, decimal Rate, decimal Amount, int AccountId, bool Taxable, int? ProjectId, string ProjectName, bool IsFee, IReadOnlyList<int> TimeIds, IReadOnlyList<int> CostIds, int? EstimateLine, int? TagId, string TagName);
 /// <param name="OtherId">The invoice or credit memo on the other side.</param>
 public record AppliedInfo(int Id, TransactionType OtherType, int OtherId, string OtherNumber, DateOnly Date, decimal Amount);
 public record SaleInfo(int Id, int Version, TransactionType Type, string Number, DateOnly Date, DateOnly DueDate, string TermName, int CustomerId, string CustomerName,
@@ -129,7 +129,7 @@ public static class SalesApi
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static IQueryable<SalesDocument> Documents(LedgerDb db, TransactionType type) => db.Sales.AsNoTracking().AsSplitQuery().Where(s => s.Transaction.Type == type)
-        .Include(s => s.Transaction).Include(s => s.Customer).Include(s => s.Estimate).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Transaction).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Account).Include(s => s.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).Include(s => s.Lines).ThenInclude(l => l.Project);
+        .Include(s => s.Transaction).Include(s => s.Customer).Include(s => s.Estimate).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Transaction).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Account).Include(s => s.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).Include(s => s.Lines).ThenInclude(l => l.Project).Include(s => s.Lines).ThenInclude(l => l.Tag);
 
     private static async Task<List<SaleSummary>> ListAsync(LedgerDb db, TransactionType type, int? customerId)
     {
@@ -158,7 +158,7 @@ public static class SalesApi
         return new(s.Id, s.Transaction.Version, type, s.Transaction.Number, s.Transaction.Date, s.DueDate, s.TermName, s.CustomerId, s.Customer.Name, s.BillTo, s.Message,
             Money.FromE4(s.TaxPercentE4), s.TaxName, Money.FromCents(s.TotalCents - s.TaxCents), Money.FromCents(s.TaxCents), Money.FromCents(s.TotalCents),
             Money.FromCents(s.Transaction.IsVoid ? 0 : s.TotalCents - used), Status(type, s.Transaction.IsVoid, s.SentAt, s.DueDate, s.TotalCents, used), s.SentAt,
-            [.. s.Lines.Select(l => new SaleLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), Money.FromCents(l.Cents), l.AccountId, l.Taxable, l.ProjectId, l.Project?.Name ?? "", l.IsFee, [.. time[l.LineNumber]], [.. costs[l.LineNumber]], l.EstimateLine))],
+            [.. s.Lines.Select(l => new SaleLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), Money.FromCents(l.Cents), l.AccountId, l.Taxable, l.ProjectId, l.Project?.Name ?? "", l.IsFee, [.. time[l.LineNumber]], [.. costs[l.LineNumber]], l.EstimateLine, l.TagId, l.Tag?.Name ?? ""))],
             [.. applied.Select(a => new AppliedInfo(a.Id, a.Type, a.OtherId, a.Number, a.Date, Money.FromCents(a.Cents)))], s.ShowTime, s.EstimateId, s.Estimate?.Number ?? "",
             s.ReceiptPayment is { } p ? new(p.Id, p.Method, p.Transaction.Number, p.AccountId, p.Account.Name, p.DepositId) : null);
     }

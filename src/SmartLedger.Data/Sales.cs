@@ -51,6 +51,8 @@ public class SalesLine
     public bool Taxable { get; set; }
     public int? ProjectId { get; set; }
     public Project? Project { get; set; }
+    public int? TagId { get; set; }
+    public Tag? Tag { get; set; }
     /// <summary>Part of a project's fixed fee.</summary>
     public bool IsFee { get; set; }
     /// <summary>The line of the estimate this bills.  A line without one is extra work.</summary>
@@ -78,7 +80,7 @@ public class Application
 /// <param name="TimeIds">The time entries this line bills for.  Leaving one out puts it back to unbilled.</param>
 /// <param name="CostIds">The billable costs this line passes on.</param>
 public record SalesLineInput(int? ServiceId, string Description, decimal Quantity, decimal Rate, int AccountId, bool Taxable, int? ProjectId = null,
-    bool IsFee = false, IReadOnlyList<int>? TimeIds = null, IReadOnlyList<int>? CostIds = null, int? EstimateLine = null);
+    bool IsFee = false, IReadOnlyList<int>? TimeIds = null, IReadOnlyList<int>? CostIds = null, int? EstimateLine = null, int? TagId = null);
 
 /// <param name="Number">Blank to use the next number.</param>
 /// <param name="Tax">See <see cref="SalesRules.Calculate"/>.</param>
@@ -269,7 +271,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         var roles = await db.Accounts.Where(a => a.Role == SystemRole.AccountsReceivable || a.Role == SystemRole.SalesTaxPayable).ToDictionaryAsync(a => a.Role, a => a.Id);
         var posting = new List<PostingLine> { new(roles[SystemRole.AccountsReceivable], sign * totals.TotalCents) };
         for (var i = 0; i < input.Lines.Count; i++)
-            if (totals.LineCents[i] != 0) posting.Add(new(input.Lines[i].AccountId, -sign * totals.LineCents[i], input.Lines[i].Description));
+            if (totals.LineCents[i] != 0) posting.Add(new(input.Lines[i].AccountId, -sign * totals.LineCents[i], input.Lines[i].Description, input.Lines[i].TagId));
         if (totals.TaxCents != 0) posting.Add(new(roles[SystemRole.SalesTaxPayable], -sign * totals.TaxCents, "Sales tax"));
         return (new(type, input.Date, input.Number, "", posting), totals);
     }
@@ -301,14 +303,14 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.Lines.AddRange(input.Lines.Select((l, i) => new SalesLine
         {
             LineNumber = i + 1, ServiceId = l.ServiceId, Description = l.Description.Trim(), QuantityE4 = Money.ToE4(l.Quantity), RateE4 = Money.ToE4(l.Rate),
-            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, IsFee = l.IsFee, EstimateLine = l.EstimateLine,
+            Cents = totals.LineCents[i], AccountId = l.AccountId, Taxable = l.Taxable, ProjectId = l.ProjectId, IsFee = l.IsFee, EstimateLine = l.EstimateLine, TagId = l.TagId,
         }));
     }
 
     private static object Describe(SalesDocument d) => new
     {
         d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.TaxPercentE4, d.TaxCents, d.TotalCents,
-        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId, l.IsFee }).ToList(),
+        Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId, l.IsFee, l.TagId }).ToList(),
     };
 
     private void Log(string user, string action, string type, int id, string summary, string? reason) => db.Audit.Add(new AuditEntry

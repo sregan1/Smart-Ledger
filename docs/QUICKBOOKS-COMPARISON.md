@@ -1,6 +1,6 @@
 # Smart Ledger and QuickBooks, feature by feature
 
-**Last updated:** December 31, 2026, at version 0.4.1
+**Last updated:** January 1, 2027, at version 0.6.0
 
 What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
 
@@ -71,6 +71,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | QuickBooks feature | Smart Ledger | Notes |
 |---|---|---|
 | Chart of accounts and journal entries | Yes | Entry templates, with a plain-language preview |
+| Classes, called tags here | Yes | A Profit & Loss column for each.  Paychecks and depreciation have no tag |
 | Cash and accrual reports | Yes | Switch on any financial report |
 | Profit & Loss, Balance Sheet, and cash flow | Yes | Comparisons and drill-down |
 | Unpaid invoices and bills by age, by customer, by vendor, trial balance, and general ledger | Yes | |
@@ -107,7 +108,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
-| Classes or tags | Later | Split income and costs by line of business |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
