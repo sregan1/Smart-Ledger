@@ -82,6 +82,7 @@ public class TagTests
         // The bank has no tags, so its ledger would be mostly missing.
         Assert.Empty((await ReportAsync(s, true, x.Training, kind: ReportKind.GeneralLedger, account: s.Books.Id("Checking"))).Rows);
         // Other reports leave tags alone.
+        Assert.Equal("Cash Flow", (await ReportAsync(s, true, x.Training, kind: ReportKind.CashFlow)).Title);
         Assert.Equal(Row(await ReportAsync(s, true, kind: ReportKind.CashFlow), "Net income (profit)"), Row(await ReportAsync(s, true, x.Training, ReportCompare.ByTag, ReportKind.CashFlow), "Net income (profit)"));
     }
 
@@ -132,7 +133,15 @@ public class TagTests
         await DoAsync(s, (db, l) => new ProjectService(db, l).SaveAsync(null, new(s.Acme, "P", ProjectBilling.Hourly, 100, null, null, null, "", true, mine), "t"));
         await RefusedAsync(() => DeleteAsync(s, held));
         await RefusedAsync(() => DeleteAsync(s, mine));
-        Assert.Equal(held, (await DoAsync(s, (db, _) => new SavedReportService(db, new(db)).ListAsync(new(2027, 5, 1)))).Single().TagId);
+        var saved = (await DoAsync(s, (db, _) => new SavedReportService(db, new(db)).ListAsync(new(2027, 5, 1)))).Single();
+        Assert.Equal(held, saved.TagId);
+        var (_, set) = await DoAsync(s, async (db, _) =>
+        {
+            var reports = new SavedReportService(db, new(db));
+            await reports.SaveSetAsync(null, new("Month end", [saved.Id]), "t");
+            return await reports.RunSetAsync((await reports.SetsAsync()).Single().Id, new(2027, 5, 1));
+        });
+        Assert.DoesNotContain(set.Single().Rows, r => r.Texts[0] == "Consulting Income"); // nothing has that tag
     }
 
     [Fact]

@@ -107,7 +107,9 @@ public class RecurringExpenseTests
     public async Task Waiting_adds_nothing_until_the_charge_arrives()
     {
         await using var b = await TestBooks.CreateAsync();
-        var id = await SaveAsync(b, Rent(b, true));
+        var tag = await DoAsync(b, (_, db) => new TagService(db, new(db)).SaveAsync(null, new("Office"), "t"));
+        var rent = Rent(b, true);
+        var id = await SaveAsync(b, rent with { Lines = [rent.Lines[0] with { TagId = tag }] });
         Assert.Equal(0, await RunAsync(b, "2027-03-31"));
         Assert.Empty(await SpentAsync(b));
         await ImportAsync(b, "01/04/2027,ACH 8841,-1500.00", "01/05/2027,COFFEE,-4.50");
@@ -117,6 +119,7 @@ public class RecurringExpenseTests
         Assert.Equal(("Office rent", new DateOnly(2027, 1, 1), 1500m, true, "Rent for January 2027"), (expected.Name, expected.Date, expected.Expected, expected.CanRecord, expected.Memo));
         await AddAsync(b, lines[1].Id);
         Assert.Equal(["2027-01-04 1500"], await SpentAsync(b));
+        Assert.Equal(tag, await DoAsync(b, (_, db) => db.Set<ExpenseLine>().Select(l => l.TagId).SingleAsync()));
         Assert.Equal("2027-02-01", await NextAsync(b, id));
         Assert.Equal(BankLineStatus.Matched, Assert.Single(await LinesAsync(b, BankLineStatus.Matched)).Status);
         await AssertSoundAsync(b);

@@ -662,6 +662,8 @@ Use tags when you'd like to see, say, Training apart from Consulting.  QuickBook
 2. Choose a tag on each line of an invoice, expense, bill, bank line, or journal entry.  A project can have its own tag, which fills in when you bill its time and costs.
 3. Open **Profit & Loss**, and under **Compare with**, choose **Each tag**.
 
+![Profit & Loss with a column for Consulting, Training, and No tag, and a total](images/tags.png)
+
 You'll see a column for each tag, one for **No tag**, and a total that's always the same as the plain Profit & Loss.  To see one tag by itself, choose it under **Tag**.
 
 - A tag only sorts your income and costs.  It never changes an amount, and your bank and card balances aren't split.

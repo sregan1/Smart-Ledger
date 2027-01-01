@@ -32,6 +32,7 @@ public class SalesReceiptTests
         var effect = await DoAsync(s, x => x.PreviewAsync(Input(s, 250.50m)));
         Assert.Equal(["Checking", "Consulting Income"], effect.Select(e => e.AccountName));
         Assert.Empty(await s.Books.BalancesAsync("2027-12-31")); // a preview saves nothing
+        await Assert.ThrowsAnyAsync<LedgerException>(() => DoAsync(s, x => x.PreviewAsync(Input(s, 250.50m) with { AccountId = s.Books.Id("Rent") }))); // money can't go into rent
         var id = await SellAsync(s, Input(s, 250.50m));
         foreach (var cash in new[] { true, false })
         {

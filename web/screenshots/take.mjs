@@ -73,7 +73,15 @@ try {
   const practice = url
   url = `http://localhost:${port}`
   await p.goto(url); await send('POST', '/api/setup', { companyName: 'Harbor Lane Consulting', booksBegin: `${year}-01-01`, userName: 'owner', password: 'only for the pictures' })
-  await go('/quickbooks', 'Export the report'); await (await p.waitForSelector('main input[type=file]')).uploadFile(join(data, 'journal.csv')); await see('will come in'); await take('quickbooks', '2.')
+  await go('/quickbooks', 'Easiest: a portable company file'); await (await p.waitForSelector('main input[type=file]')).uploadFile(join(data, 'journal.csv')); await see('will come in'); await take('quickbooks', '2.')
+  // The example in the guide's section on tags.
+  const mine = await get('/api/accounts'), at = (name) => mine.find((a) => a.name === name).id
+  for (const name of ['Consulting', 'Training']) await send('POST', '/api/tags', { name })
+  const tags = await get('/api/tags'), tagged = (name) => tags.find((t) => t.name === name).id
+  await send('POST', '/api/customers', { name: 'Bayview Hotel', companyName: '', contactName: '', email: '', phone: '', billingAddress: '', notes: '', termId: null })
+  await send('POST', '/api/invoices', { customerId: (await get('/api/customers'))[0].id, number: '', date: `${year}-01-05`, dueDate: `${year}-02-04`, termName: '', billTo: '', message: '', taxPercent: 0, lines: [['Team course', 4000, 'Training'], ['Planning work', 10000, 'Consulting']].map(([description, rate, tag]) => ({ serviceId: null, description, quantity: 1, rate, accountId: at('Consulting Income'), taxable: false, tagId: tagged(tag) })) })
+  for (const [name, amount, tag] of [['Rent', 500, 'Training'], ['Computer and Software', 300]]) await send('POST', '/api/expenses', { date: `${year}-01-06`, vendorId: null, accountId: at('Checking'), isRefund: false, reference: '', memo: '', lines: [{ accountId: at(name), description: '', amount, tagId: tag ? tagged(tag) : null }] })
+  await go('/reports/ProfitAndLoss', 'Compare with'); await date('From', `${year}-01-01`); await date('To', `${year}-01-31`); await pick('Count income', 'accrual'); await pick('Compare with', 'Each tag'); await see('No tag'); await take('tags')
   url = practice; await p.goto(url)
 
   // Sort what's left, so the reconciliation comes out even.
