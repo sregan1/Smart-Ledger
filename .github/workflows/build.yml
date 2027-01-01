@@ -33,6 +33,21 @@ jobs:
         working-directory: web
       - run: git diff --exit-code -- web/api web/src/api/schema.d.ts
 
+  # The same tests on a Mac, for Apple chips and for Intel.
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build SmartLedger.slnx -c Release
+      - run: dotnet test --solution SmartLedger.slnx -c Release --no-build
+
   web:
     runs-on: windows-latest
     steps:
