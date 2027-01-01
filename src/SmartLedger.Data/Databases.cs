@@ -517,7 +517,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasOne(r => r.Estimate).WithMany().HasForeignKey(r => r.EstimateId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(r => r.Customer).WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) + (YearEnd IS NOT NULL) = 1"));
+            e.ToTable(t => t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) + (YearEnd IS NOT NULL) + (ReportSet IS NOT NULL) = 1"));
             e.Property(r => r.Status).HasConversion<string>();
             e.HasOne(r => r.Transaction).WithMany().HasForeignKey(r => r.TransactionId).OnDelete(DeleteBehavior.Restrict);
         });

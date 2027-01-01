@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SmartLedger.Core;
 
@@ -22,6 +23,9 @@ public class SavedReport
     public int? TagId { get; set; }
     /// <summary>Headings of the columns left out.</summary>
     public List<string> Hide { get; set; } = [];
+    /// <summary>A <see cref="ReportDesign"/> as JSON, for one you designed.  Blank for the rest.</summary>
+    public string Design { get; set; } = "";
+    public ReportDesign? GetDesign() => Design == "" ? null : JsonSerializer.Deserialize<ReportDesign>(Design);
 }
 
 /// <summary>Saved reports that are downloaded together.</summary>
@@ -33,9 +37,9 @@ public class ReportSet
     public List<int> ReportIds { get; set; } = [];
 }
 
-public record SavedReportInput(string Name, ReportKind Kind, ReportDates Dates, DateOnly? From, DateOnly? To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int Version = 0, int? TagId = null);
+public record SavedReportInput(string Name, ReportKind Kind, ReportDates Dates, DateOnly? From, DateOnly? To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int Version = 0, int? TagId = null, ReportDesign? Design = null);
 /// <param name="From">The first day it covers today.</param>
-public record SavedReportInfo(int Id, int Version, string Name, ReportKind Kind, ReportDates Dates, DateOnly From, DateOnly To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int? TagId);
+public record SavedReportInfo(int Id, int Version, string Name, ReportKind Kind, ReportDates Dates, DateOnly From, DateOnly To, bool CashBasis, ReportCompare Compare, bool Detail, int? AccountId, IReadOnlyList<string> Hide, int? TagId, ReportDesign? Design);
 public record ReportSetInput(string Name, IReadOnlyList<int> ReportIds);
 public record ReportSetInfo(int Id, string Name, IReadOnlyList<int> ReportIds);
 
@@ -47,7 +51,7 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         return [.. (await db.SavedReports.AsNoTracking().OrderBy(r => r.Name).ToListAsync()).Select(r =>
         {
             var (from, to) = r.Dates == ReportDates.Fixed ? (r.From ?? r.To!.Value, r.To!.Value) : ReportPeriods.Resolve(r.Dates, today, company.FiscalYearStartMonth, company.BooksBegin);
-            return new SavedReportInfo(r.Id, r.Version, r.Name, r.Kind, r.Dates, from, to, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.Hide, r.TagId);
+            return new SavedReportInfo(r.Id, r.Version, r.Name, r.Kind, r.Dates, from, to, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.Hide, r.TagId, r.GetDesign());
         })];
     }
 
@@ -64,6 +68,9 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         if (input.Hide.Count > 20 || input.Hide.Any(h => h.Length is 0 or > 60)) throw new LedgerException("Choose the columns again.");
         var isFixed = input.Dates == ReportDates.Fixed;
         (r.Name, r.Kind, r.Dates, r.From, r.To, r.CashBasis, r.Compare, r.Detail, r.AccountId, r.TagId, r.Hide) = (name, input.Kind, input.Dates, isFixed ? input.From : null, isFixed ? input.To : null, input.CashBasis, input.Compare, input.Detail, input.AccountId, input.TagId, [.. input.Hide]);
+        r.Design = input.Kind == ReportKind.YourOwn ? JsonSerializer.Serialize(input.Design ?? new()) : "";
+        // Runs it once, so a choice that can't work is caught now and not when a set is sent.
+        if (input.Kind == ReportKind.YourOwn) await reports.CreateAsync(input.Kind, new(DateOnly.FromDateTime(DateTime.Today), AccountId: input.AccountId, TagId: input.TagId) { Design = input.Design ?? new() });
         if (id is null) db.SavedReports.Add(r); else r.Version++;
         await db.SaveChangesAsync();
         db.Note(user, id is null ? "Added" : "Changed", "SavedReport", r.Id, name);
@@ -115,10 +122,17 @@ public class SavedReportService(LedgerDb db, ReportService reports)
         var result = new List<Report>();
         foreach (var r in set.ReportIds.Select(x => saved[x]))
         {
-            var report = await reports.CreateAsync(r.Kind, new(r.To, r.From, r.CashBasis, r.Compare, r.AccountId, r.Detail, [.. r.Hide], r.TagId));
-            result.Add(report with { FileName = $"{r.Name}, {report.FileName}" });
+            var report = await reports.CreateAsync(r.Kind, new(r.To, r.From, r.CashBasis, r.Compare, r.AccountId, r.Detail, [.. r.Hide], r.TagId, r.Name) { Design = r.Design ?? new() });
+            // One you designed is already called by its name.
+            result.Add(r.Design is null ? report with { FileName = $"{r.Name}, {report.FileName}" } : report);
         }
         return (set.Name, result);
+    }
+
+    /// <summary>Stops something a saved report is about from being deleted out from under it.</summary>
+    internal static async Task CheckUnusedAsync(LedgerDb db, string what, Func<ReportDesign, bool> uses)
+    {
+        if ((await db.SavedReports.AsNoTracking().Where(r => r.Design != "").ToListAsync()).FirstOrDefault(r => uses(r.GetDesign()!)) is { } r) throw new LedgerException($"Your saved report {r.Name} uses {what}.  Change or delete that report first.");
     }
 
     private static string NameOf(string name) => name.Trim() is { Length: > 0 and <= 80 } ok ? ok : throw new LedgerException("Enter a name of up to 80 characters.");

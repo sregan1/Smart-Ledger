@@ -736,6 +736,22 @@ Saved reports are at the top of **Reports**.  They keep your choices, not the nu
 
 **New set of reports** puts several together.  **Download** gets them all in one file, each as a PDF and an Excel workbook, which is handy at month end.
 
+### Design your own report
+
+Choose **Design Your Own** on the Reports page.  It starts with all of your income and costs, and each choice narrows it down.
+
+- **Choose what's in it:** income, costs, or both, then a customer, vendor, project, category, tag, amount, or words.  The report says what you chose, so nobody mistakes it for the whole picture.
+- **Group it** by customer, vendor, project, category, tag, or month.  Untick **List each entry** for just the totals.
+- **Columns:** tick what each line shows, and use the arrows to put them in order.  Your own fields are there too.
+
+With nothing left out, its profit is the same as on Profit & Loss.  On the cash basis, an invoice or bill appears on the day it was paid, for the part that was paid.
+
+![A report grouped by customer, with its choices above](images/design-report.png)
+
+### Email reports to your accountant
+
+Save the reports you send, then choose **New set of reports** and tick them.  **Email** attaches all of them, each as a PDF and an Excel file, with today's figures.  You see the message first, and nothing goes until you press **Send**.
+
 ### Which work is worth it?
 
 **Profit by Project** lists income, costs, and profit for each customer and project, and what you made for each hour worked.  Use it to compare a fixed-fee job with an hourly one.

@@ -8,6 +8,8 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - They can ask questions in it too, and your answers go back with the next file.
 - Choose how your invoices look: three layouts, your own color, and whether hours and rates show.  You see it before you save, and estimates and statements match.
 - Add your own fields to customers, projects, and invoices, up to five each.  Search for what's in them, and choose which ones your customers see.
+- Design your own report: pick customers, vendors, projects, categories, tags, or amounts, then how it's grouped and which columns show.  Save it to use again.
+- Email a set of saved reports to your accountant in one step.
 
 ## 0.7.0
 

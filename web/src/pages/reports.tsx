@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
-import { ChevronDown, FileSpreadsheet, FileText, FolderDown } from 'lucide-react'
+import { ChevronDown, FileSpreadsheet, FileText, FolderDown, Mail } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { EntryLink } from '../components/entry-link'
 import { GlossaryTip, HowThisWorks, PageHeader } from '../components/help'
-import { Button, Dialog, ErrorNote, Field, Loading } from '../components/ui'
+import { SendDialog } from '../components/email'
+import { DesignChoices } from '../components/report-design'
+import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { formatDate, formatMoney, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { accountsQuery, companyQuery, tagsQuery } from '../queries'
@@ -19,6 +21,8 @@ export function Reports() {
   const saved = useQuery(savedReportsQuery)
   const client = useQueryClient()
   const [editing, setEditing] = useState<Schemas['ReportSetInfo'] | 'new'>()
+  const [emailing, setEmailing] = useState<Schemas['ReportSetInfo']>()
+  const [sent, setSent] = useState<string>()
   const remove = useMutation({ mutationFn: (id: number) => unwrap(api.DELETE('/api/report-sets/{id}', { params: { path: { id } } })), onSuccess: () => client.invalidateQueries({ queryKey: ['saved-reports'] }) })
   const mine = saved.data?.reports ?? []
   const nameOf = (id: number) => mine.find((r) => r.id === id)?.name ?? ''
@@ -36,10 +40,12 @@ export function Reports() {
             <li key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-40 flex-1"><p className="font-medium">{s.name}</p><p className={muted}>{s.reportIds.map(nameOf).join(', ')}</p></div>
               <a href={`/api/report-sets/${s.id}/download`} download><Button variant="primary"><FolderDown size={16} /> Download</Button></a>
+              <Button onClick={() => { setSent(undefined); setEmailing(s) }}><Mail size={16} /> Email</Button>
               <Button onClick={() => setEditing(s)}>Change</Button>
               <Button variant="ghost" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the set ${s.name}?  The reports in it are kept.`)) remove.mutate(s.id) }}>Delete</Button>
             </li>
           ))}</ul>}
+          {sent && <SuccessNote>{sent}</SuccessNote>}
           <Button onClick={() => setEditing('new')}>New set of reports</Button>
         </section>
       )}
@@ -47,6 +53,7 @@ export function Reports() {
       <ul className="grid gap-3 sm:grid-cols-2">{reportList.map((r) => (
         <li key={r.kind}><Link to="/reports/$kind" params={{ kind: r.kind }} className={cardLink}><span className="font-semibold">{r.name}</span><span className={`block text-sm ${muted}`}>{r.about}</span></Link></li>
       ))}</ul>
+      {emailing && <SendDialog title={`Email ${emailing.name}`} about={['report-set', emailing.id]} load={async () => ({ email: await unwrap(api.GET('/api/report-sets/{id}/email', { params: { path: { id: emailing.id } } })) })} send={(body) => unwrap(api.POST('/api/report-sets/{id}/email', { params: { path: { id: emailing.id } }, body }))} onClose={() => setEmailing(undefined)} onSent={(to) => { setSent(`${emailing.name} was sent to ${to}.`); setEmailing(undefined) }} />}
       {editing && <SetForm set={editing === 'new' ? null : editing} reports={mine} onClose={() => setEditing(undefined)} />}
     </>
   )
@@ -70,7 +77,7 @@ function SetForm({ set, reports, onClose }: { set: Schemas['ReportSetInfo'] | nu
   return (
     <Dialog title={set ? 'Change set of reports' : 'New set of reports'} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <p className="text-sm">A set downloads several saved reports in one file, each as a PDF and an Excel workbook.</p>
+        <p className="text-sm">A set puts several saved reports in one file to download or email, each as a PDF and an Excel workbook.</p>
         <Field label="Name" hint="Such as Month end.">{(id) => <input id={id} className="input" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <fieldset className="space-y-2 text-sm"><legend className="mb-1 font-medium">Reports, in the order you tick them</legend>
           {reports.map((r) => <label key={r.id} className="flex items-center gap-2"><input type="checkbox" checked={ids.includes(r.id)} onChange={(e) => setIds(e.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id))} /> {r.name}{ids.includes(r.id) && <span className={muted}>{ids.indexOf(r.id) + 1}</span>}</label>)}
@@ -103,15 +110,15 @@ function Viewer({ about, company, saved }: { about: (typeof reportList)[0]; comp
   const ranges = [...presets(today(), company.fiscalYearStartMonth), ...(about.ever ? [{ key: 'Everything' as Dates, label: 'Everything so far', from: earlier(company.booksBegin, today()), to: today() }] : [])]
   const key = saved ? `${about.kind} ${saved.id} ${saved.version}` : about.kind
   const [options, setOptions] = useState((): Options & { preset: string } => remembered.get(key) ?? (saved
-    ? { preset: ranges.find((r) => r.key === saved.dates)?.label ?? '', from: saved.from, to: saved.to, cashBasis: saved.cashBasis, compare: saved.compare, detail: saved.detail, accountId: saved.accountId ?? undefined, tagId: saved.tagId ?? undefined, hide: saved.hide }
-    : { preset: 'This year to date', from: ranges[4].from, to: ranges[4].to, cashBasis: company.cashBasis, compare: 'None', detail: false, hide: [] }))
+    ? { preset: ranges.find((r) => r.key === saved.dates)?.label ?? '', from: saved.from, to: saved.to, cashBasis: saved.cashBasis, compare: saved.compare, detail: saved.detail, accountId: saved.accountId ?? undefined, tagId: saved.tagId ?? undefined, hide: saved.hide, design: saved.design ?? undefined, title: about.design ? saved.name : undefined }
+    : { preset: 'This year to date', from: ranges[4].from, to: ranges[4].to, cashBasis: company.cashBasis, compare: 'None', detail: !!about.design, hide: [], design: about.design ? {} : undefined }))
   const accounts = useQuery({ ...accountsQuery, enabled: !!about.account })
   const tags = useQuery({ ...tagsQuery, enabled: !!about.tags })
   const [saving, setSaving] = useState<'new' | 'same'>()
   const change = (patch: Partial<typeof options>) => { const next = { ...options, ...patch }; remembered.set(key, next); setOptions(next); }
   const ready = options.to !== '' && (about.oneDay || options.from !== '')
   const sent: Options = { ...options, from: about.oneDay ? '' : options.from, to: about.now ? today() : options.to }
-  const report = useQuery({ queryKey: ['report', about.kind, sent.from, sent.to, sent.cashBasis, sent.compare, sent.detail, sent.accountId, sent.hide, sent.tagId], queryFn: () => loadReport(about.kind, sent), enabled: ready, placeholderData: keepPreviousData })
+  const report = useQuery({ queryKey: ['report', about.kind, sent.from, sent.to, sent.cashBasis, sent.compare, sent.detail, sent.accountId, sent.hide, sent.tagId, sent.design], queryFn: () => loadReport(about.kind, sent), enabled: ready, placeholderData: keepPreviousData })
   return (
     <>
       <Link to="/reports" className="text-sm underline underline-offset-2 print:hidden">All reports</Link>
@@ -159,6 +166,7 @@ function Viewer({ about, company, saved }: { about: (typeof reportList)[0]; comp
             <label key={c} className="flex items-center gap-2"><input type="checkbox" checked={!options.hide?.includes(c)} onChange={(e) => change({ hide: e.target.checked ? options.hide?.filter((h) => h !== c) : [...(options.hide ?? []), c] })} /> {c}</label>
           ))}</div>
         </details>}
+        {about.design && <DesignChoices options={options} onChange={change} />}
         {about.detail && <label className="flex items-center gap-2 py-2 text-sm"><input type="checkbox" checked={options.detail} onChange={(e) => change({ detail: e.target.checked })} /> {about.detail}</label>}
       </section>
       <ErrorNote error={report.error} />
@@ -179,7 +187,7 @@ function SaveForm({ about, saved, options, preset, onClose }: { about: (typeof r
   const refresh = () => client.invalidateQueries({ queryKey: ['saved-reports'] })
   const save = useMutation({
     mutationFn: (copy: boolean) => {
-      const body: Schemas['SavedReportInput'] = { name, kind: about.kind, dates, from: dates === 'Fixed' && !about.oneDay ? options.from : null, to: dates === 'Fixed' ? options.to : null, cashBasis: options.cashBasis ?? true, compare: options.compare, detail: options.detail, accountId: options.accountId ?? null, tagId: options.tagId ?? null, hide: options.hide ?? [], version: saved?.version ?? 0 }
+      const body: Schemas['SavedReportInput'] = { name, kind: about.kind, dates, from: dates === 'Fixed' && !about.oneDay ? options.from : null, to: dates === 'Fixed' ? options.to : null, cashBasis: options.cashBasis ?? true, compare: options.compare, detail: options.detail, accountId: options.accountId ?? null, tagId: options.tagId ?? null, hide: options.hide ?? [], design: about.design ? { show: 'Both', group: 'None', order: 'Date', customerId: null, vendorId: null, projectId: null, least: null, most: null, words: '', columns: null, ...options.design } : null, version: saved?.version ?? 0 }
       return unwrap(saved && !copy ? api.PUT('/api/saved-reports/{id}', { params: { path: { id: saved.id } }, body }) : api.POST('/api/saved-reports', { body }))
     },
     onSuccess: async (r) => { await refresh(); onClose(); void navigate({ to: '/reports/$kind', params: { kind: about.kind }, search: { saved: r.id } }) },
@@ -256,7 +264,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
           return (
             <tr key={n} className={`${strong ? 'font-semibold' : ''} ${row.kind === 'Detail' && !isLedger ? 'text-slate-600 dark:text-slate-400' : ''} ${line}`}>
               {spanned ? <th scope="row" colSpan={texts} className={`px-4 py-1.5 text-left ${row.kind === 'Section' ? 'pt-4' : ''}`}>{row.texts[texts - 1]}</th>
-                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{row.projectId ? <Link to="/projects/$id" params={{ id: String(row.projectId) }} className={link}>{t}</Link> : i === 0 && row.kind === 'Detail' ? <EntryLink type={row.transactionType} id={row.transactionId}>{t}</EntryLink> : t}</td>)}
+                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{row.projectId ? <Link to="/projects/$id" params={{ id: String(row.projectId) }} className={link}>{t}</Link> : i === 0 && row.kind === 'Detail' ? <EntryLink type={row.transactionType} id={row.transactionId}>{t || 'Open'}</EntryLink> : t}</td>)}
               {row.values.map((v, i) => {
                 const c = r.columns[i]
                 const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : c.kind === 'Hours' ? formatTime(v) : formatMoney(v)

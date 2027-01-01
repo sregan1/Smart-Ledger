@@ -341,15 +341,15 @@ public static class Api
     {
         api.MapGet("/reports/trial-balance", (DateOnly asOf, bool? cashBasis, ReportService reports) => reports.TrialBalanceAsync(asOf, cashBasis));
         // One address per report, for the screen, a PDF, or a spreadsheet.
-        api.MapGet("/reports/{kind}", (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) => reports.CreateAsync(kind, options));
-        api.MapGet("/reports/{kind}/pdf", async (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) =>
+        api.MapGet("/reports/{kind}", (ReportKind kind, [AsParameters] ReportOptions options, [AsParameters] ReportDesign design, ReportService reports) => reports.CreateAsync(kind, options with { Design = design }));
+        api.MapGet("/reports/{kind}/pdf", async (ReportKind kind, [AsParameters] ReportOptions options, [AsParameters] ReportDesign design, ReportService reports) =>
         {
-            var report = await reports.CreateAsync(kind, options);
+            var report = await reports.CreateAsync(kind, options with { Design = design });
             return TypedResults.File(ReportFiles.Pdf(report), "application/pdf", report.FileName + ".pdf");
         });
-        api.MapGet("/reports/{kind}/excel", async (ReportKind kind, [AsParameters] ReportOptions options, ReportService reports) =>
+        api.MapGet("/reports/{kind}/excel", async (ReportKind kind, [AsParameters] ReportOptions options, [AsParameters] ReportDesign design, ReportService reports) =>
         {
-            var report = await reports.CreateAsync(kind, options);
+            var report = await reports.CreateAsync(kind, options with { Design = design });
             return TypedResults.File(ReportFiles.Excel(report), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", report.FileName + ".xlsx");
         });
         api.MapGet("/overview", async (DateOnly? today, ReportService reports, BackupCopier copier) =>

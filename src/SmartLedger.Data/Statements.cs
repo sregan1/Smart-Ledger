@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills, Form1099 }
+public enum ReportKind { ProfitAndLoss, BalanceSheet, TrialBalance, GeneralLedger, Aging, IncomeByCustomer, ExpensesByVendor, TimeByProject, UnbilledWork, Estimates, ProjectProfit, CashFlow, Budget, TaxSummary, MissingReceipts, Payroll, UnpaidBills, Form1099, YourOwn }
 public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth, ByTag }
 
 /// <param name="From">Not needed for reports about a single day.</param>
@@ -13,7 +13,12 @@ public enum ReportCompare { None, PreviousPeriod, PreviousYear, ByMonth, ByTag }
 /// <param name="TagId">Profit &amp; Loss and the ledger of an income or cost account only: show just this tag, or zero for what has none.</param>
 /// <param name="Hide">Headings of columns to leave out.</param>
 /// <param name="Detail">Show each transaction under its customer or vendor.</param>
-public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false, string[]? Hide = null, int? TagId = null);
+/// <param name="Title">A report you designed only: what to call it.</param>
+public record ReportOptions(DateOnly To, DateOnly? From = null, bool? CashBasis = null, ReportCompare Compare = ReportCompare.None, int? AccountId = null, bool Detail = false, string[]? Hide = null, int? TagId = null, string? Title = null)
+{
+    /// <summary>For a report you design.  See <see cref="ReportKind.YourOwn"/>.</summary>
+    public ReportDesign Design { get; init; } = new();
+}
 
 /// <summary>Hours are held in minutes, and shown as 1:05.</summary>
 public enum ReportValueKind { Money, Percent, Hours }
@@ -70,10 +75,11 @@ public partial class ReportService
         var setup = new Setup(company.Name, company.FiscalYearStartMonth, cash, await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync());
 
         // Only income and costs have tags, so splitting anything else by tag would leave most of it out.
-        if (kind is not (ReportKind.ProfitAndLoss or ReportKind.GeneralLedger)) options = options with { TagId = null };
+        if (kind is not (ReportKind.ProfitAndLoss or ReportKind.GeneralLedger or ReportKind.YourOwn)) options = options with { TagId = null };
         if (options.Compare == ReportCompare.ByTag && (kind != ReportKind.ProfitAndLoss || options.TagId is not null)) options = options with { Compare = ReportCompare.None };
-        var tag = options.TagId switch { null => "", 0 => NoTag, { } id => await db.Tags.Where(t => t.Id == id).Select(t => t.Name).SingleOrDefaultAsync() ?? throw new RecordNotFoundException("tag") };
+        var tag = kind == ReportKind.YourOwn ? "" : options.TagId switch { null => "", 0 => NoTag, { } id => await db.Tags.Where(t => t.Id == id).Select(t => t.Name).SingleOrDefaultAsync() ?? throw new RecordNotFoundException("tag") };
 
+        var chosen = "";
         var (title, texts, columns, rows) = kind switch
         {
             ReportKind.ProfitAndLoss => await ProfitAndLossAsync(setup, from, options),
@@ -94,12 +100,18 @@ public partial class ReportService
             ReportKind.MissingReceipts => await MissingReceiptsAsync(from, options.To),
             ReportKind.Payroll => await PayrollAsync(from, options.To),
             ReportKind.Form1099 => await Form1099Async(from, options.To, options.Detail),
+            ReportKind.YourOwn => await Designed(),
             _ => throw new LedgerException("Choose a report."),
         };
+        async Task<Built> Designed()
+        {
+            (var report, chosen) = await DesignedAsync(setup, from, options);
+            return options.Title?.Trim() is { Length: > 0 and <= 80 } name ? report with { Title = name } : report;
+        }
         if (tag != "") title = $"{title}, {(options.TagId == 0 ? "no tag" : tag)}";
         var oneDay = kind is ReportKind.BalanceSheet or ReportKind.TrialBalance or ReportKind.Aging or ReportKind.UnpaidBills or ReportKind.UnbilledWork;
-        var choices = texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
-        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : ""), cash,
+        var choices = kind == ReportKind.YourOwn ? [] : texts.Skip(1).Concat(columns.Where(c => c.From is null).Select(c => c.Label)).Distinct().ToList();
+        return new Report(kind, title, company.Name, oneDay ? $"As of {Text(options.To)}" : $"{Text(from)} to {Text(options.To)}", work || kind is ReportKind.Aging or ReportKind.UnpaidBills ? "" : (cash ? "Cash basis" : "Accrual basis") + (kind == ReportKind.TaxSummary ? $"  ·  Lines are from the {TaxForm.FormYear} Form 1120-S" : "") + (chosen == "" ? "" : $"  ·  {chosen}"), cash,
             texts, columns, rows, $"{title.Replace("&", "and").Replace("vs.", "vs")} {(oneDay ? "" : $"{from:yyyy-MM-dd} to ")}{options.To:yyyy-MM-dd}", choices.Count > 1 ? choices : []).Without(options.Hide ?? []);
     }
 

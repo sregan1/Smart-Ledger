@@ -5,7 +5,7 @@ namespace SmartLedger.Core;
 public record EmailText(string Subject, string Body);
 
 /// <summary>What an email is about.  Each kind has its own wording.</summary>
-public enum EmailKind { Invoice, CreditMemo, Estimate, Statement, Reminder, Accountant, SalesReceipt }
+public enum EmailKind { Invoice, CreditMemo, Estimate, Statement, Reminder, Accountant, SalesReceipt, Reports }
 
 /// <summary>Email wording with blanks such as {Number} that are filled in for each document.</summary>
 public static partial class EmailTemplates
@@ -18,6 +18,7 @@ public static partial class EmailTemplates
         EmailKind.Statement => [.. Names, "Date", "Balance"],
         EmailKind.Reminder => [.. Names, "Number", "Date", "DueDate", "DaysLate", "Total", "Balance"],
         EmailKind.Accountant => ["CompanyName", "YearEnd"],
+        EmailKind.Reports => ["CompanyName", "Reports", "Date"],
         EmailKind.SalesReceipt => [.. Names, "Number", "Date", "Total"],
         _ => [.. Names, "Number", "Date", "DueDate", "Total", "Balance"],
     };
@@ -34,6 +35,8 @@ public static partial class EmailTemplates
             "Hello {ContactName},\n\nYour statement as of {Date} is attached.  The balance is {Balance}.\n\nIf you've already sent payment, thank you, and please ignore this.\n\n{CompanyName}"),
         EmailKind.Accountant => new("{CompanyName}: reports for the year ended {YearEnd}",
             "Hello,\n\nOur reports for the year ended {YearEnd} are attached, each as a PDF and an Excel file.\n\nIf anything needs an adjusting entry, please fill in the workbook named \"Changes to send back\" and return it.  There's a sheet in it for questions too.\n\nThank you,\n\n{CompanyName}"),
+        EmailKind.Reports => new("{CompanyName}: {Reports}",
+            "Hello,\n\nOur reports are attached, as of {Date}.  Each is a PDF and an Excel file.\n\nThank you,\n\n{CompanyName}"),
         EmailKind.SalesReceipt => new("Receipt {Number} from {CompanyName}",
             "Hello {ContactName},\n\nReceipt {Number} for {Total} is attached.  It's paid in full, so there's nothing more to do.\n\nThank you for your business.\n\n{CompanyName}"),
         EmailKind.Reminder => Reminders[0].Text,

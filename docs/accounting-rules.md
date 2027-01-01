@@ -82,6 +82,7 @@
 68. **Changes from an accountant** are ordinary adjusting entries, added one at a time and only by you.  Debits must equal credits to the cent, and nothing in the file is guessed.  An entry counts as already added when an adjusting entry has the same date and the same total for each account.
 69. **The look of a document** never changes an amount.  Hours and rates can be hidden, but the amount of each line, tax, and the total always show.
 70. **Your own fields** hold only words.  They never reach the ledger.  One that's filled in anywhere can be hidden but not deleted.
+71. **A report you design** reads the same ledger lines as Profit & Loss.  With nothing left out, its profit is the same to the cent, on both bases, and **Verify Books** checks that.  What's left out is named on the report.  A line's amount, for **At least** and **At most**, is what counts on the basis chosen.
 
 ## Practice company
 

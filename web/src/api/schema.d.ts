@@ -868,6 +868,17 @@ export interface paths {
                     Detail?: boolean;
                     Hide?: string[];
                     TagId?: number;
+                    Title?: string;
+                    Show?: components["schemas"]["ReportShow"];
+                    Group?: components["schemas"]["ReportGroup"];
+                    Order?: components["schemas"]["ReportOrder"];
+                    CustomerId?: number;
+                    VendorId?: number;
+                    ProjectId?: number;
+                    Least?: number;
+                    Most?: number;
+                    Words?: string;
+                    Columns?: string[];
                 };
                 header?: never;
                 path: {
@@ -914,6 +925,17 @@ export interface paths {
                     Detail?: boolean;
                     Hide?: string[];
                     TagId?: number;
+                    Title?: string;
+                    Show?: components["schemas"]["ReportShow"];
+                    Group?: components["schemas"]["ReportGroup"];
+                    Order?: components["schemas"]["ReportOrder"];
+                    CustomerId?: number;
+                    VendorId?: number;
+                    ProjectId?: number;
+                    Least?: number;
+                    Most?: number;
+                    Words?: string;
+                    Columns?: string[];
                 };
                 header?: never;
                 path: {
@@ -958,6 +980,17 @@ export interface paths {
                     Detail?: boolean;
                     Hide?: string[];
                     TagId?: number;
+                    Title?: string;
+                    Show?: components["schemas"]["ReportShow"];
+                    Group?: components["schemas"]["ReportGroup"];
+                    Order?: components["schemas"]["ReportOrder"];
+                    CustomerId?: number;
+                    VendorId?: number;
+                    ProjectId?: number;
+                    Least?: number;
+                    Most?: number;
+                    Words?: string;
+                    Columns?: string[];
                 };
                 header?: never;
                 path: {
@@ -3380,6 +3413,79 @@ export interface paths {
         trace?: never;
     };
     "/api/email/templates/accountant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailTemplateInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateUpdate"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/templates/reports": {
         parameters: {
             query?: never;
             header?: never;
@@ -8760,6 +8866,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/report-sets/{id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailDraft"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refunds/{id}": {
         parameters: {
             query?: never;
@@ -13299,8 +13465,30 @@ export interface components {
         ReportCompare: "None" | "PreviousPeriod" | "PreviousYear" | "ByMonth" | "ByTag";
         /** @enum {unknown} */
         ReportDates: "Fixed" | "ThisMonth" | "LastMonth" | "ThisQuarter" | "LastQuarter" | "ThisYearToDate" | "ThisYear" | "LastYear" | "Everything";
+        ReportDesign: {
+            show?: components["schemas"]["ReportShow"];
+            group?: components["schemas"]["ReportGroup"];
+            order?: components["schemas"]["ReportOrder"];
+            /** Format: int32 */
+            customerId?: null | number;
+            /** Format: int32 */
+            vendorId?: null | number;
+            /** Format: int32 */
+            projectId?: null | number;
+            /** Format: double */
+            least?: null | number;
+            /** Format: double */
+            most?: null | number;
+            /** @default  */
+            words: string;
+            columns?: null | string[];
+        };
         /** @enum {unknown} */
-        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll" | "UnpaidBills" | "Form1099";
+        ReportGroup: "None" | "Customer" | "Vendor" | "Project" | "Category" | "Tag" | "Month";
+        /** @enum {unknown} */
+        ReportKind: "ProfitAndLoss" | "BalanceSheet" | "TrialBalance" | "GeneralLedger" | "Aging" | "IncomeByCustomer" | "ExpensesByVendor" | "TimeByProject" | "UnbilledWork" | "Estimates" | "ProjectProfit" | "CashFlow" | "Budget" | "TaxSummary" | "MissingReceipts" | "Payroll" | "UnpaidBills" | "Form1099" | "YourOwn";
+        /** @enum {unknown} */
+        ReportOrder: "Date" | "Newest" | "Largest";
         ReportRow: {
             kind: components["schemas"]["ReportRowKind"];
             /** Format: int32 */
@@ -13327,6 +13515,8 @@ export interface components {
             name: string;
             reportIds: number[];
         };
+        /** @enum {unknown} */
+        ReportShow: "Both" | "Income" | "Costs";
         /**
          * @default Money
          * @enum {unknown}
@@ -13530,6 +13720,7 @@ export interface components {
             hide: string[];
             /** Format: int32 */
             tagId: null | number;
+            design: null | components["schemas"]["ReportDesign"];
         };
         SavedReportInput: {
             name: string;
@@ -13552,6 +13743,7 @@ export interface components {
             version: number;
             /** Format: int32 */
             tagId?: null | number;
+            design?: null | components["schemas"]["ReportDesign"];
         };
         SavedReports: {
             reports: components["schemas"]["SavedReportInfo"][];

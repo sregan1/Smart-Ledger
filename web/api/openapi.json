@@ -740,6 +740,95 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Show",
+            "in": "query",
+            "schema": {
+              "default": "Both",
+              "$ref": "#/components/schemas/ReportShow"
+            }
+          },
+          {
+            "name": "Group",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportGroup"
+            }
+          },
+          {
+            "name": "Order",
+            "in": "query",
+            "schema": {
+              "default": "Date",
+              "$ref": "#/components/schemas/ReportOrder"
+            }
+          },
+          {
+            "name": "CustomerId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "VendorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ProjectId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Least",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Most",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Words",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "Columns",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         ],
         "responses": {
@@ -835,6 +924,95 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Show",
+            "in": "query",
+            "schema": {
+              "default": "Both",
+              "$ref": "#/components/schemas/ReportShow"
+            }
+          },
+          {
+            "name": "Group",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportGroup"
+            }
+          },
+          {
+            "name": "Order",
+            "in": "query",
+            "schema": {
+              "default": "Date",
+              "$ref": "#/components/schemas/ReportOrder"
+            }
+          },
+          {
+            "name": "CustomerId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "VendorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ProjectId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Least",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Most",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Words",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "Columns",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         ],
         "responses": {
@@ -922,6 +1100,95 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Show",
+            "in": "query",
+            "schema": {
+              "default": "Both",
+              "$ref": "#/components/schemas/ReportShow"
+            }
+          },
+          {
+            "name": "Group",
+            "in": "query",
+            "schema": {
+              "default": "None",
+              "$ref": "#/components/schemas/ReportGroup"
+            }
+          },
+          {
+            "name": "Order",
+            "in": "query",
+            "schema": {
+              "default": "Date",
+              "$ref": "#/components/schemas/ReportOrder"
+            }
+          },
+          {
+            "name": "CustomerId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "VendorId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ProjectId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Least",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Most",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "Words",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "Columns",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         ],
@@ -2836,6 +3103,55 @@
       }
     },
     "/api/email/templates/accountant": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplateInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailTemplateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/email/templates/reports": {
       "get": {
         "tags": [
           "SmartLedger.Server"
@@ -7634,6 +7950,67 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/report-sets/{id}/email": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDraft"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -17531,6 +17908,79 @@
           "Everything"
         ]
       },
+      "ReportDesign": {
+        "type": "object",
+        "properties": {
+          "show": {
+            "$ref": "#/components/schemas/ReportShow"
+          },
+          "group": {
+            "$ref": "#/components/schemas/ReportGroup"
+          },
+          "order": {
+            "$ref": "#/components/schemas/ReportOrder"
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "vendorId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "projectId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "least": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "most": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "words": {
+            "type": "string",
+            "default": ""
+          },
+          "columns": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReportGroup": {
+        "enum": [
+          "None",
+          "Customer",
+          "Vendor",
+          "Project",
+          "Category",
+          "Tag",
+          "Month"
+        ]
+      },
       "ReportKind": {
         "enum": [
           "ProfitAndLoss",
@@ -17550,7 +18000,15 @@
           "MissingReceipts",
           "Payroll",
           "UnpaidBills",
-          "Form1099"
+          "Form1099",
+          "YourOwn"
+        ]
+      },
+      "ReportOrder": {
+        "enum": [
+          "Date",
+          "Newest",
+          "Largest"
         ]
       },
       "ReportRow": {
@@ -17669,6 +18127,13 @@
             }
           }
         }
+      },
+      "ReportShow": {
+        "enum": [
+          "Both",
+          "Income",
+          "Costs"
+        ]
       },
       "ReportValueKind": {
         "enum": [
@@ -18305,7 +18770,8 @@
           "detail",
           "accountId",
           "hide",
-          "tagId"
+          "tagId",
+          "design"
         ],
         "type": "object",
         "properties": {
@@ -18362,6 +18828,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "design": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReportDesign"
+              }
+            ]
           }
         }
       },
@@ -18436,6 +18912,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "design": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReportDesign"
+              }
+            ]
           }
         }
       },

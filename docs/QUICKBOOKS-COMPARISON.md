@@ -86,7 +86,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Saved (memorized) reports | Yes | Dates that move along, your choice of columns, and sets that download together |
 | PDF and Excel export | Yes | |
 | Accountant's copy | Yes | One file with the year's reports and a workbook for changes.  You approve each change they send back, and can keep working meanwhile |
-| Report customization | Partly | Dates, basis, comparisons, and columns.  Few filters, and no reports of your own design |
+| Report customization | Yes | Design your own by customer, vendor, project, category, tag, or amount, with the grouping and columns you want.  Sets go by email when you press Send, not on a schedule |
 
 ### Setup and safety
 

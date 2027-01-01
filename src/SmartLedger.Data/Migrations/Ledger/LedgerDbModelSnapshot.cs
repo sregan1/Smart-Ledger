@@ -918,6 +918,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ReminderDays")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ReportSet")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -950,7 +953,7 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.ToTable("Emails", t =>
                         {
-                            t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) + (YearEnd IS NOT NULL) = 1");
+                            t.HasCheckConstraint("CK_Emails_OneSubject", "(TransactionId IS NOT NULL) + (EstimateId IS NOT NULL) + (CustomerId IS NOT NULL) + (YearEnd IS NOT NULL) + (ReportSet IS NOT NULL) = 1");
                         });
                 });
 
@@ -2250,6 +2253,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Dates")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Design")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

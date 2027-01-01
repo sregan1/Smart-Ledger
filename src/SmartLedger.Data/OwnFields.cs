@@ -79,6 +79,7 @@ public class OwnFieldService(LedgerDb db, LedgerService ledger)
     {
         var field = await db.OwnFields.FindAsync(id) ?? throw new RecordNotFoundException("field");
         if ((await UsedAsync()).Contains(id)) throw new LedgerException($"{field.Name} is filled in somewhere, so it can't be deleted.  Hide it instead.");
+        await SavedReportService.CheckUnusedAsync(db, field.Name, d => d.Columns?.Contains($"own:{id}") == true);
         db.OwnFields.Remove(field);
         db.Note(user, "Deleted", "OwnField", id, field.Name);
         return await db.SaveChangesAsync();

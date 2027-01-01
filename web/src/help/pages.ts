@@ -261,6 +261,14 @@ export const pageHelp = {
     'Compare each quarter with your provider\'s report, and the whole year with the W-2 totals.',
     'Payroll recorded as journal entries isn\'t here, though it does count on Profit & Loss.',
   ] },
+  YourOwn: { title: 'How to design a report', points: [
+    'Start with everything, then narrow it down.  Each choice leaves out what doesn\'t fit, and the report says what you chose.',
+    'Group by something to see a total for each.  Untick "List each entry" for just the totals.',
+    'Under Columns, tick what each line shows, and use the arrows to put them in order.  Your own fields are there too.',
+    'With nothing left out, the profit is the same as on Profit & Loss.',
+    'On the cash basis, an invoice or bill appears on the day it was paid, for the part that was paid.',
+    'Save it to use it again, or to put it in a set you email to your accountant.',
+  ] },
   Form1099: { title: 'What is this for?', points: [
     'You may have to send a 1099 to people you paid for work or rent.  This lists what to give your accountant or a filing service.  Smart Ledger doesn\'t file anything.',
     'Only vendors with "May need a 1099" ticked are here.  Look through Expenses by Vendor for anyone you missed.  Most corporations don\'t get one, but law firms do.',

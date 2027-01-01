@@ -162,6 +162,7 @@ public partial class ReportService(LedgerDb db)
             var basis = cash ? "cash" : "accrual";
             var profit = Of(await Run(ReportKind.ProfitAndLoss, last), "Net income (profit)");
             if (Of(await Run(ReportKind.ProjectProfit, last), "Total, same as Profit & Loss", 2) != profit) wrong.Add($"Profit by Project ({basis})");
+            if (Of(await CreateAsync(ReportKind.YourOwn, new(last, from, cash) { Design = new(Group: ReportGroup.Month) }), "Total", 2) != profit) wrong.Add($"A report you design ({basis})");
             if (Of(await Run(ReportKind.TaxSummary, last), "Net income (profit)") != profit) wrong.Add($"Tax Summary ({basis})");
             if (await db.Lines.AnyAsync(l => l.TagId != null))
             {
@@ -175,7 +176,7 @@ public partial class ReportService(LedgerDb db)
             var held = await db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date <= last && (l.Account.Type == AccountType.Bank || l.Account.Role == SystemRole.UndepositedFunds)).SumAsync(l => l.Cents);
             if (Of(flow, "Net income (profit)") != profit || Of(flow, "Cash at the end") != Money.FromCents(held)) wrong.Add($"Cash Flow ({basis})");
         }
-        add("The reports agree with each other", wrong.Count == 0, "Profit by Project, Cash Flow, and Tax Summary all match Profit & Loss and your cash.", $"These don't match: {string.Join(", ", wrong)}.");
+        add("The reports agree with each other", wrong.Count == 0, "Profit by Project, Cash Flow, Tax Summary, and ones you design all match Profit & Loss and your cash.", $"These don't match: {string.Join(", ", wrong)}.");
     }
 
     private async Task VerifySalesAsync(Action<string, bool, string, string> add)

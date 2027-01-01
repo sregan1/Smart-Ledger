@@ -13,7 +13,8 @@ public record ProjectEarnings(decimal Billed, decimal Paid, decimal Costs, decim
 public partial class ReportService
 {
     /// <summary>One income or cost line of the ledger, with the customer and project it was for.  Income and costs are both above zero when normal.</summary>
-    private record WorkLine(int AccountId, bool IsIncome, long Cents, int? CustomerId, int? ProjectId);
+    /// <param name="EntryId">What made it count: the invoice or bill itself, or on the cash basis, its payment.</param>
+    private record WorkLine(int AccountId, bool IsIncome, long Cents, int? CustomerId, int? ProjectId, DateOnly Date, int EntryId, int DocumentId, int LineNumber, int? TagId, string Memo);
 
     private static decimal? PerHour(long cents, long minutes) => minutes == 0 ? null : decimal.Round(cents / 100m * 60 / minutes, 2, MidpointRounding.AwayFromZero);
 
@@ -23,8 +24,12 @@ public partial class ReportService
         var types = await db.Accounts.AsNoTracking().Select(a => new { a.Id, a.Type }).ToDictionaryAsync(a => a.Id, a => a.Type);
         var lines = await db.Lines.AsNoTracking().Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to
                 && (!cash || (l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit)))
-            .Select(l => new { Entry = l.TransactionId, l.LineNumber, l.AccountId, l.Cents }).ToListAsync();
-        if (cash) lines.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from && c.DocumentId != 0).Select(c => new { Entry = c.DocumentId, c.LineNumber, c.AccountId, c.Cents }));
+            .Select(l => new { Entry = l.TransactionId, l.LineNumber, l.AccountId, l.Cents, l.Transaction.Date, Cause = l.TransactionId, l.TagId, l.Memo }).ToListAsync();
+        if (cash)
+        {
+            var memos = await db.Lines.AsNoTracking().Where(l => l.Memo != "" && (l.Transaction.Type == TransactionType.Invoice || l.Transaction.Type == TransactionType.CreditMemo || l.Transaction.Type == TransactionType.Bill || l.Transaction.Type == TransactionType.VendorCredit)).ToDictionaryAsync(l => (l.TransactionId, l.LineNumber), l => l.Memo);
+            lines.AddRange((await CashLinesAsync(to)).Where(c => c.Date >= from && c.DocumentId != 0).Select(c => new { Entry = c.DocumentId, c.LineNumber, c.AccountId, c.Cents, c.Date, Cause = c.SourceId, c.TagId, Memo = memos.GetValueOrDefault((c.DocumentId, c.LineNumber), "") }));
+        }
 
         // An invoice posts what the customer owes first, then each line that isn't zero, in order.
         var owners = new Dictionary<(int, int), (int? Customer, int? Project)>();
@@ -44,7 +49,7 @@ public partial class ReportService
         {
             var isIncome = AccountRules.ClassOf(types[l.AccountId]) == AccountClass.Income;
             var (customer, project) = owners.GetValueOrDefault((l.Entry, l.LineNumber));
-            return new WorkLine(l.AccountId, isIncome, isIncome ? -l.Cents : l.Cents, customer, project);
+            return new WorkLine(l.AccountId, isIncome, isIncome ? -l.Cents : l.Cents, customer, project, l.Date, l.Cause, l.Entry, l.LineNumber, l.TagId, l.Memo);
         })];
     }
 

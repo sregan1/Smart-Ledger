@@ -96,6 +96,7 @@ public static partial class EmailApi
         MapTemplate(api, "estimate", EmailKind.Estimate);
         MapTemplate(api, "statement", EmailKind.Statement);
         MapTemplate(api, "accountant", EmailKind.Accountant);
+        MapTemplate(api, "reports", EmailKind.Reports);
     }
 
     private static void MapTemplate(RouteGroupBuilder api, string name, EmailKind kind)
@@ -236,7 +237,7 @@ public static partial class EmailApi
         s.SmtpHost, s.SmtpPort, s.SmtpUser, secrets.Reveal(s.ProtectedPassword) is not null, s.MicrosoftTenant, s.MicrosoftClientId, microsoft.RedirectUri);
 
     internal static string Long(DateOnly date) => date.ToString("MMMM d, yyyy");
-    private static string NameOf(EmailKind kind) => kind switch { EmailKind.CreditMemo => "credit memo", EmailKind.Accountant => "accountant email", EmailKind.SalesReceipt => "sales receipt", _ => kind.ToString().ToLowerInvariant() };
+    private static string NameOf(EmailKind kind) => kind switch { EmailKind.CreditMemo => "credit memo", EmailKind.Accountant => "accountant email", EmailKind.Reports => "reports email", EmailKind.SalesReceipt => "sales receipt", _ => kind.ToString().ToLowerInvariant() };
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static async Task LogAsync(LedgerDb db, ClaimsPrincipal user, string action, string summary)

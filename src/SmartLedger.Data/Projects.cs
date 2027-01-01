@@ -86,6 +86,7 @@ public class ProjectService(LedgerDb db, LedgerService ledger)
     {
         var project = await db.Projects.FindAsync(id) ?? throw new RecordNotFoundException("project");
         if (await UsedAsync(id)) throw new LedgerException("This project has work on it, so it can't be deleted.  Mark it finished instead.");
+        await SavedReportService.CheckUnusedAsync(db, project.Name, d => d.ProjectId == id);
         db.Projects.Remove(project);
         db.Note(user, "Deleted", "Project", id, project.Name);
         return await db.SaveChangesAsync();
