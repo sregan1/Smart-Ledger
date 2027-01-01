@@ -181,7 +181,7 @@ function Search() {
   const results = q === '' ? [] : [
     ...guides.filter((g) => `${g.name} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.name, kind: 'Guide', to: g.to })),
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
-    ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: i.isReceipt ? 'Sales receipt' : 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
+    ...(invoices.data ?? []).filter((i) => `${i.number} ${i.poNumber}`.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: i.isReceipt ? 'Sales receipt' : 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
     ...(estimates.data ?? []).filter((e) => e.number.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),
     ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
     ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),

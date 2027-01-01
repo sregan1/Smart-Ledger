@@ -69,7 +69,14 @@ export const pageHelp = {
     '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent" under "More".',
     'Editing changes the original; the earlier version is kept in History.',
     'Paid on the spot?  Choose "New sales receipt" and enter both at once.',
+    'If a customer will never pay, choose "Write off" under "More".  For a mistake, void or edit the invoice instead.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
+  ] },
+  cleanUp: { title: 'How cleaning up works', points: [
+    'Smart Ledger looks for the usual bookkeeping mistakes.  Something listed here isn\'t always wrong, so compare it with your records first.',
+    'Open one to fix it on its own page, and it leaves the list by itself.  If it\'s right as it is, choose "It\'s fine."',
+    'Marking something as fine never changes your books.  If its amount changes later, it\'s listed again.',
+    'For a year you\'ve already filed taxes for, ask your accountant before changing anything.',
   ] },
   salesReceipts: { title: 'How sales receipts work', points: [
     'Use one when a customer pays on the spot, so there\'s never anything to owe.  It\'s an invoice and its payment in one step.',
@@ -164,6 +171,7 @@ export const pageHelp = {
     'Is a cost for a customer?  Tick "Bill to a customer" on its line.  It waits with your unbilled work, even before you pay the bill.',
   ] },
   bank: { title: 'How bank activity works', points: [
+    'To have activity arrive by itself, choose "Bank connection".  Without it, use files, as below.',
     'Download your activity from the bank\'s website as a QFX, QBO, OFX, or CSV file, then import it here.  Any of the first three is best: each line has its own ID.',
     'Importing doesn\'t change your books.  Each line waits here until you say what it was.',
     'If you already entered it, match it.  That keeps it from being counted twice.  If not, add it from here.',
@@ -171,6 +179,14 @@ export const pageHelp = {
     'When you sort a line, choose what happens to others like it.  "Suggest" makes next month\'s one click.  "Automatically" adds them for you, including any that are waiting.',
     'An automatic rule never touches a line that may already be in your books, may be a duplicate, may be a customer paying you, or is in a locked month.  Those still wait.  Lines it added are marked Automatic, and Undo takes one back.',
     'Leave out only lines that aren\'t the business\'s, or that are truly duplicates.',
+  ] },
+  bankConnection: { title: 'How the bank connection works', points: [
+    'SimpleFIN Bridge, a separate company, passes along what your bank lists.  You sign in to your bank on their site, so Smart Ledger never sees your bank password.',
+    'It can only read.  It can\'t move money or change anything at your bank.',
+    'New lines arrive in Bank activity, once a day, and wait for you just like lines from a file.  Your rules work the same way.',
+    'A line that comes from both a file and the connection is counted once.  If two are a few days apart, you\'re asked.',
+    'Purchases that are still pending are left out until the bank posts them.',
+    'If it stops, Home tells you, and the next check catches up on what was missed.  You can always import a file instead.',
   ] },
   reconcile: { title: 'How reconciling works', points: [
     'Reconciling means checking your books against the bank\'s own statement, once a month.  It\'s how you find anything missed, doubled, or mistyped.',

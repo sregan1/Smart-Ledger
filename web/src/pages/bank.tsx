@@ -29,7 +29,7 @@ export function Bank() {
   return (
     <>
       <PageHeader title="Bank activity" plain="What your bank says happened, checked against your books." help={pageHelp.bank}
-        actions={<><Link to="/bank/rules"><Button>Rules</Button></Link>{account && start}</>} />
+        actions={<><Link to="/bank/connection"><Button>Bank connection</Button></Link><Link to="/bank/rules"><Button>Rules</Button></Link>{account && start}</>} />
       <ErrorNote error={accounts.error} />
       {accounts.isPending && <Loading />}
       {accounts.data && !account && <EmptyState title="No bank accounts" action={<Link to="/accounts"><Button>Chart of accounts</Button></Link>}>Add a bank account or credit card to your chart of accounts first.</EmptyState>}
@@ -37,8 +37,9 @@ export function Bank() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {accounts.data!.map((a) => <AccountCard key={a.id} account={a} selected={a.id === account.id} onSelect={() => { setChosen(a.id); setStatus('ToReview') }} />)}
         </div>
-        {account.lastImport === null ? (
-          <EmptyState title={`Nothing imported for ${account.name}`} action={start}>Sign in to your bank's website, download your activity as a QFX, QBO, OFX, or CSV file, and import it here.  Nothing changes in your books until you review it.</EmptyState>
+        {account.connectionProblem && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{account.connectionProblem}  <Link to="/bank/connection" className="underline underline-offset-2">Bank connection</Link></p>}
+        {account.lastImport === null && !account.isConnected ? (
+          <EmptyState title={`Nothing imported for ${account.name}`} action={start}>Sign in to your bank's website, download your activity as a QFX, QBO, OFX, or CSV file, and import it here.  Or set up the bank connection, and it arrives by itself.  Nothing changes in your books until you review it.</EmptyState>
         ) : <>
           <div role="group" aria-label="Show" className="flex gap-2">{tabs.map((t) => (
             <Button key={t.status} variant={t.status === status ? 'primary' : 'secondary'} aria-pressed={t.status === status} onClick={() => setStatus(t.status)}>{t.label}{t.status === 'ToReview' && account.toReview > 0 && ` (${account.toReview})`}</Button>
@@ -57,7 +58,7 @@ function AccountCard({ account: a, selected, onSelect }: { account: BankAccount;
       <span className="flex justify-between gap-2 font-semibold"><span>{a.name}</span>{a.toReview > 0 && <span className="rounded-full bg-amber-100 px-2 text-xs leading-5 whitespace-nowrap text-amber-900 dark:bg-amber-950 dark:text-amber-200">{a.toReview} to review</span>}</span>
       <span className="flex justify-between gap-2"><span>{a.isCard ? 'You owe, in your books' : 'In your books'}</span><span className="tabular-nums">{formatMoney(a.bookBalance)}</span></span>
       {a.bankBalance !== null && <span className="flex justify-between gap-2"><span>At the bank, {formatDate(a.bankBalanceDate!)}</span><span className="tabular-nums">{formatMoney(a.bankBalance)}</span></span>}
-      <span className="block text-xs text-slate-500 dark:text-slate-400">{a.lastImport ? `Last import ${formatDateTime(a.lastImport)}` : 'Nothing imported yet'}</span>
+      <span className="block text-xs text-slate-500 dark:text-slate-400">{a.isConnected ? `Connected${a.lastImport ? `, last new lines ${formatDateTime(a.lastImport)}` : ''}` : a.lastImport ? `Last import ${formatDateTime(a.lastImport)}` : 'Nothing imported yet'}</span>
     </button>
   )
 }

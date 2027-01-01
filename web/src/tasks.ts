@@ -5,7 +5,7 @@ type Task = Schemas['BookTask']
 const many = (n: number, one: string, more: string) => (n === 1 ? `One ${one}` : `${n} ${more}`)
 
 /** How each task reads when it still needs doing, when it's done, and where to do it. */
-export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start' | '/recurring' | '/recurring-expenses' | '/equipment' | '/bills' | '/reminders' | '/unbilled' | '/estimates' | '/budgets' | '/guide/year' | '/backups' | '/receipts'; todo: (t: Task) => string; why: string; done: string }> = {
+export const taskText: Record<Task['kind'], { to: '/bank' | '/clean-up' | '/bank/connection' | '/deposits/new' | '/invoices' | '/reports' | '/reconcile' | '/start' | '/recurring' | '/recurring-expenses' | '/equipment' | '/bills' | '/reminders' | '/unbilled' | '/estimates' | '/budgets' | '/guide/year' | '/backups' | '/receipts'; todo: (t: Task) => string; why: string; done: string }> = {
   RecurringStuck: { to: '/recurring', todo: (t) => `${many(t.count, 'recurring invoice', 'recurring invoices')} couldn't be made`, why: 'Open it to see why.  It will be tried again by itself.', done: 'Recurring invoices are up to date' },
   RecurringNew: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice was', 'invoices were')} made for you, ${formatMoney(t.amount)}`, why: 'Check them, then send them.', done: 'Recurring invoices were sent' },
   ExpenseStuck: { to: '/recurring-expenses', todo: (t) => `${many(t.count, 'recurring expense', 'recurring expenses')} couldn't be recorded`, why: 'Open it to see why.  It will be tried again by itself.', done: 'Recurring expenses are up to date' },
@@ -15,6 +15,7 @@ export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/
   WriteOff: { to: '/equipment', todo: (t) => `Record depreciation for ${t.names[0]}${t.amount ? `, about ${formatMoney(t.amount)}` : ''}`, why: 'Use your accountant\'s amounts, or start from the suggested ones.', done: 'Depreciation is recorded' },
   Bills: { to: '/bills', todo: (t) => `${many(t.count, 'bill', 'bills')} to pay, ${formatMoney(t.amount)}: ${t.names.slice(0, 3).join(', ')}${t.names.length > 3 ? ', and more' : ''}`, why: 'It\'s due soon, or already late.  Record the payment once you\'ve sent it.', done: 'No bills are due' },
   Unbilled: { to: '/unbilled', todo: (t) => `Work for ${many(t.count, 'customer', 'customers')} isn't billed yet, ${formatMoney(t.amount)}`, why: 'It was done in a month that\'s over.  Put it on an invoice.', done: 'Finished work is billed' },
+  BankStopped: { to: '/bank/connection', todo: (t) => `The bank connection for ${t.names.join(', ')} needs a look`, why: 'New activity may be missing until it\'s fixed.  Importing a file still works.', done: 'The bank connection is working' },
   BankLines: { to: '/bank', todo: (t) => `${many(t.count, 'bank line', 'bank lines')} to review`, why: 'Say what each one was, so it counts in your books.', done: 'Bank lines reviewed' },
   Deposits: { to: '/deposits/new', todo: (t) => `${many(t.count, 'payment', 'payments')} waiting to be deposited, ${formatMoney(t.amount)}`, why: 'Record the deposit once the checks are at the bank.', done: 'Every payment is in the bank' },
   NotSent: { to: '/invoices', todo: (t) => `${many(t.count, 'invoice', 'invoices')} not sent, ${formatMoney(t.amount)}`, why: 'Customers can\'t pay what they haven\'t seen.', done: 'Every invoice was sent' },
@@ -28,5 +29,6 @@ export const taskText: Record<Task['kind'], { to: '/bank' | '/deposits/new' | '/
   Receipts: { to: '/receipts', todo: (t) => `${many(t.count, 'receipt', 'receipts')} to put with a charge`, why: 'Smart Ledger suggests a match for most of them.', done: 'Every receipt is with its charge' },
   MissingReceipts: { to: '/receipts', todo: (t) => `${many(t.count, 'charge has', 'charges have')} no receipt, ${formatMoney(t.amount)}`, why: 'Find it now, while you still can, or say that it doesn\'t need one.', done: 'Larger charges have receipts' },
   BackupCopy: { to: '/backups', todo: (t) => t.names.length ? 'No good backup copy in a week' : 'Keep a copy of your backups off this computer', why: 'If this drive fails, a copy somewhere else saves your books.', done: 'Backups are copied somewhere else' },
+  CleanUp: { to: '/clean-up', todo: (t) => `${many(t.count, 'likely mistake', 'likely mistakes')} to look at`, why: 'Most came from QuickBooks.  Fix each one, or say it\'s fine.', done: 'Nothing looks wrong' },
   YearEnd: { to: '/guide/year', todo: (t) => `Send your accountant the reports for ${t.names[0]}`, why: 'It checks your books first, then puts everything in one file.', done: 'Your accountant has the year\'s reports' },
 }

@@ -83,6 +83,7 @@ async Task<WebApplication> BuildAsync(bool practice)
         builder.Services.AddHostedService<DailyBackup>();
         builder.Services.AddHostedService<RecurringJob>();
         builder.Services.AddHostedService<UpdateJob>();
+        builder.Services.AddHostedService<BankConnectionJob>();
     }
     builder.Services.AddDbContext<AppDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.App)));
     builder.Services.AddDbContext<LedgerDb>(o => o.UseSqlite(DataPaths.ConnectionString(paths.Books)));
@@ -93,9 +94,13 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<ImportService>();
     builder.Services.AddScoped<SalesService>();
     builder.Services.AddScoped<SalesReceiptService>();
+    builder.Services.AddScoped<UncollectedService>();
+    builder.Services.AddScoped<CleanUpService>();
     builder.Services.AddScoped<PaymentService>();
     builder.Services.AddScoped<SpendingService>();
     builder.Services.AddScoped<BankService>();
+    builder.Services.AddScoped<BankFeedService>();
+    builder.Services.AddScoped<BankConnection>();
     builder.Services.AddScoped<ReconcileService>();
     builder.Services.AddScoped<StartingService>();
     builder.Services.AddSingleton(_ => new OldCompanyStore());
@@ -127,6 +132,11 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddHttpClient(MicrosoftMail.ClientName, c => c.Timeout = TimeSpan.FromSeconds(60));
     // GitHub wants a name for whoever asks.  This one is the same for everybody.
     builder.Services.AddHttpClient(UpdateChecker.ClientName, c => { c.Timeout = TimeSpan.FromSeconds(15); c.MaxResponseContentBufferSize = 1 << 20; c.DefaultRequestHeaders.UserAgent.ParseAdd("SmartLedger"); });
+
+    // Redirects are followed by hand, so the sign-in never goes anywhere else.  The address of a setup code works like a password, so it isn't logged.
+    builder.Services.AddHttpClient(BankConnection.ClientName, c => { c.Timeout = TimeSpan.FromSeconds(90); c.MaxResponseContentBufferSize = 32 << 20; c.DefaultRequestHeaders.UserAgent.ParseAdd("SmartLedger"); })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
+    builder.Logging.AddFilter("System.Net.Http.HttpClient." + BankConnection.ClientName, LogLevel.Warning);
 
     var keys = builder.Services.AddDataProtection().SetApplicationName("SmartLedger");
     if (!describingApi)

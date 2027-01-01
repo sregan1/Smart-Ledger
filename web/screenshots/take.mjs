@@ -2,6 +2,7 @@
 // Uses only made-up companies, in a throwaway folder, so none of your own data can appear.  Needs Windows and Microsoft Edge.
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import puppeteer from 'puppeteer-core'
@@ -12,7 +13,7 @@ const port = 5143
 let url = 'http://localhost:5144'
 const data = mkdtempSync(join(tmpdir(), 'smart-ledger-pictures-'))
 mkdirSync(out, { recursive: true })
-const app = spawn('dotnet', ['bin/Debug/net10.0/SmartLedger.Server.dll'], { cwd: server, stdio: 'ignore', env: { ...process.env, SmartLedger__DataPath: data, SmartLedger__Port: String(port), SmartLedger__PracticePort: '5144', SmartLedger__UpdatesUrl: 'off' } })
+const app = spawn('dotnet', ['bin/Debug/net10.0/SmartLedger.Server.dll'], { cwd: server, stdio: 'ignore', env: { ...process.env, SmartLedger__DataPath: data, SmartLedger__Port: String(port), SmartLedger__PracticePort: '5144', SmartLedger__UpdatesUrl: 'off', SmartLedger__AllowMadeUpBank: 'true' } })
 let browser
 try {
   for (let i = 0; ; i++) { try { if ((await fetch(`${url}/api/practice`)).ok) break } catch { /* still starting */ } if (i > 120) throw new Error('Smart Ledger didn\'t start.'); await wait(500) }
@@ -65,10 +66,11 @@ try {
   // A small made-up export, dated before these books begin.
   const old = Number(year) - 3
   const entry = (n, type, day, name, lines) => lines.map(([account, debit, credit, memo], i) => i ? `"","","","","","","${name}","${memo}","${account}","${debit}","${credit}"` : `"","${n}","${type}","${day}/${old}","${n}","","${name}","${memo}","${account}","${debit}","${credit}"`).join('\n') + '\n'
-  writeFileSync(join(data, 'journal.csv'), '"","Trans #","Type","Date","Num","Adj","Name","Memo","Account","Debit","Credit"\n'
+  const journal = '"","Trans #","Type","Date","Num","Adj","Name","Memo","Account","Debit","Credit"\n'
     + ['Northside Clinic', 'Bayview Hotel', 'Elm Street Books'].map((c, i) => entry(101 + i, 'Invoice', `0${i + 2}/15`, c, [['Accounts Receivable', `${2400 + i * 350}.00`, '', ''], ['Consulting Income', '', `${2400 + i * 350}.00`, 'Consulting']])).join('')
     + entry(104, 'Check', '03/02', 'Lakeside Offices', [['Checking', '', '800.00', ''], ['Rent', '800.00', '', '']]) + entry(105, 'Credit Card Charge', '03/09', 'CloudDesk Software', [['Credit Card', '', '95.00', ''], ['Computer and Software', '95.00', '', '']])
-    + entry(106, 'Transfer', '03/20', '', [['Checking', '', '500.00', ''], ['Savings', '500.00', '', '']]))
+    + entry(106, 'Transfer', '03/20', '', [['Checking', '', '500.00', ''], ['Savings', '500.00', '', '']])
+  writeFileSync(join(data, 'journal.csv'), journal)
   // The practice books begin partway through a year, which rules this out, so it's shown in new ones.
   const practice = url
   url = `http://localhost:${port}`
@@ -82,6 +84,26 @@ try {
   await send('POST', '/api/invoices', { customerId: (await get('/api/customers'))[0].id, number: '', date: `${year}-01-05`, dueDate: `${year}-02-04`, termName: '', billTo: '', message: '', taxPercent: 0, lines: [['Team course', 4000, 'Training'], ['Planning work', 10000, 'Consulting']].map(([description, rate, tag]) => ({ serviceId: null, description, quantity: 1, rate, accountId: at('Consulting Income'), taxable: false, tagId: tagged(tag) })) })
   for (const [name, amount, tag] of [['Rent', 500, 'Training'], ['Computer and Software', 300]]) await send('POST', '/api/expenses', { date: `${year}-01-06`, vendorId: null, accountId: at('Checking'), isRefund: false, reference: '', memo: '', lines: [{ accountId: at(name), description: '', amount, tagId: tag ? tagged(tag) : null }] })
   await go('/reports/ProfitAndLoss', 'Compare with'); await date('From', `${year}-01-01`); await date('To', `${year}-01-31`); await pick('Count income', 'accrual'); await pick('Compare with', 'Each tag'); await see('No tag'); await take('tags')
+
+  // Old books with a charge in them twice.
+  writeFileSync(join(data, 'old-books.csv'), journal + [107, 108].map((n) => entry(n, 'Credit Card Charge', '04/09', 'Corner Cafe', [['Credit Card', '', '46.50', ''], ['Meals', '46.50', '', '']])).join(''))
+  await go('/quickbooks', 'Easiest: a portable company file'); await (await p.waitForSelector('main input[type=file]')).uploadFile(join(data, 'old-books.csv')); await see('will come in')
+  await (await p.waitForSelector('::-p-xpath(//button[starts-with(normalize-space(),"Import ")])')).click(); await see('Compare each year with QuickBooks')
+  await go('/clean-up', 'Entries that look the same'); await take('clean-up')
+
+  // A made-up bank on this computer stands in for SimpleFIN Bridge.
+  const now = Math.floor(Date.now() / 1000)
+  const bank = createServer((q, r) => {
+    if (q.method === 'POST') return r.end(`http://a:b@localhost:${bank.address().port}/bank`)
+    r.setHeader('Content-Type', 'application/json')
+    r.end(JSON.stringify({ errlist: [], connections: [{ conn_id: 'B', name: 'Harbor Community Bank' }], accounts: [['1', 'Business Checking 4410', '18250.75'], ['2', 'Business Card 9027', '-412.60']].map(([id, name, balance]) => ({ id, conn_id: 'B', name, currency: 'USD', balance, 'balance-date': now, transactions: [] })) }))
+  })
+  await new Promise((r) => bank.listen(0, '127.0.0.1', r))
+  await send('POST', '/api/bank/connection', { code: Buffer.from(`http://localhost:${bank.address().port}/claim`).toString('base64') })
+  for (const f of (await get('/api/bank/connection')).accounts) await send('PUT', `/api/bank/connection/accounts/${f.id}`, { accountId: at(f.name.includes('Card') ? 'Credit Card' : 'Checking') })
+  await send('POST', '/api/bank/connection/check', {})
+  await go('/bank/connection', 'Where each account goes'); await take('bank-connection')
+  bank.close()
   url = practice; await p.goto(url)
 
   // Sort what's left, so the reconciliation comes out even.

@@ -38,6 +38,10 @@ export function MonthEnd() {
           )
         })}
         <li className="flex items-center gap-3 px-5 py-3">
+          <Circle className="shrink-0 text-slate-400" aria-hidden /><span><span className="font-medium">Look over likely mistakes</span><span className="block text-slate-600 dark:text-slate-400">Smart Ledger lists the usual ones, such as the same charge entered twice.</span></span>
+          <Link to="/clean-up" className="ml-auto"><Button>Go</Button></Link>
+        </li>
+        <li className="flex items-center gap-3 px-5 py-3">
           <Circle className="shrink-0 text-slate-400" aria-hidden /><span><span className="font-medium">Read your Profit & Loss for the month</span><span className="block text-slate-600 dark:text-slate-400">Does anything look unusually high, low, or missing?</span></span>
           <Link to="/reports/$kind" params={{ kind: 'ProfitAndLoss' }} className="ml-auto"><Button>Go</Button></Link>
         </li>

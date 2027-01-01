@@ -12,6 +12,7 @@ import { StatusBadge } from '../components/status'
 import { TagName } from '../components/tags'
 import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
 import { VoidDialog } from '../components/void'
+import { LateFeeDialog, WriteOffDialog } from '../components/write-off'
 import { daysBetween, formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
 import { describePayment, paymentsQuery } from '../payments'
 import { docKinds, receiptCalls, saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
@@ -35,6 +36,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   const [emailing, setEmailing] = useState(false)
   const [reminding, setReminding] = useState(false)
   const [previewing, setPreviewing] = useState(false)
+  const [giving, setGiving] = useState<'writeOff' | 'fee' | 'undo' | null>(null)
   const navigate = useNavigate()
   const [sentTo, setSentTo] = useState('')
   const [removing, setRemoving] = useState<Sale['applied'][number] | null>(null)
@@ -56,6 +58,8 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
   if (sale.isError) return <><ErrorNote error={sale.error} /><Link to={k.list} className="underline">Back to the list</Link></>
   const s = sale.data
   const isVoid = s.status === 'Void'
+  const isWriteOff = s.writesOffId !== null
+  const given = s.applied.find((a) => a.isWriteOff)
   const extras = s.sentAt || isVoid ? [] : unbilled.data?.find((w) => w.customerId === s.customerId)?.extras.filter((x) => x.isOver && s.lines.some((l) => l.projectId === x.projectId)) ?? []
   const owed = invoice && !isVoid && s.balance > 0
   const late = daysBetween(s.dueDate, today())
@@ -72,14 +76,16 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
         <StatusBadge status={s.status} />
         <div className="ml-auto flex flex-wrap gap-2">
           <MoreMenu items={[
-            !isVoid && !emailFirst && { label: s.sentAt ? 'Email it again' : 'Email it', run: email },
+            !isVoid && !emailFirst && !isWriteOff && { label: s.sentAt ? 'Email it again' : 'Email it', run: email },
             { label: 'Download PDF', download: `${k.api}/${id}/pdf` },
             invoice && !receipt && !isVoid && { label: s.sentAt ? 'Mark as not sent' : 'Mark as sent', disabled: sent.isPending, run: () => sent.mutate(!s.sentAt) },
             !invoice && !isVoid && s.balance > 0 && { label: 'Refund', run: () => setRefunding(true) },
-            !isVoid && { label: 'Void', disabled: refunded, why: refunded ? 'Void its refund first' : undefined, run: () => setVoiding(true) },
+            owed && late > 0 && { label: 'Add a late fee', run: () => setGiving('fee') },
+            owed && { label: 'Write off', run: () => setGiving('writeOff') },
+            !isVoid && !isWriteOff && { label: 'Void', disabled: refunded || !!given, why: refunded ? 'Void its refund first' : given ? 'Undo the write-off first' : undefined, run: () => setVoiding(true) },
           ]} />
           <Button onClick={() => setPreviewing(true)}>Preview PDF</Button>
-          {!isVoid && <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>}
+          {!isVoid && !isWriteOff && !given && <Link to={k.edit} params={{ id: String(id) }}><Button>Edit</Button></Link>}
           {owed && s.sentAt && late > 0 && <Button onClick={() => { setSentTo(''); setReminding(true) }}>Send reminder</Button>}
           {owed && <Button variant={emailFirst ? 'secondary' : 'primary'} onClick={() => void navigate({ to: '/invoices/$id/pay', params: { id: String(id) } })}>Receive payment</Button>}
           {emailFirst && <Button variant="primary" onClick={email}>Email</Button>}
@@ -88,6 +94,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       <ErrorNote error={sent.error} />
       {sentTo && <SuccessNote>Emailed to {sentTo}.</SuccessNote>}
       {s.estimateId && <p className="text-sm">From <Link className="underline underline-offset-2" to="/estimates/$id" params={{ id: String(s.estimateId) }}>estimate {s.estimateNumber}</Link></p>}
+      {isWriteOff && !isVoid && <p className="card text-sm">This records money you gave up on.  To take it back, open <Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(s.writesOffId) }}>the invoice</Link> and choose "Undo the write-off."</p>}
       {isVoid && <p className="card text-sm">This {k.name} is void.  It stays on file but no longer counts.</p>}
       {extras.length > 0 && <SuccessNote>{extras.map((x) => x.projectName).join(' and ')} went past the included hours.  <Link className="font-semibold underline" to={k.edit} params={{ id: String(id) }}>Edit this invoice</Link> to add {formatMoney(extras.reduce((n, x) => n + x.amount, 0))}.</SuccessNote>}
       {!isVoid && s.balance > 0 && usable.length > 0 && (
@@ -99,11 +106,12 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
 
       {!isVoid && (
         <section className="card flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-label="Where it stands">
-          <p className="text-2xl font-semibold tabular-nums">{s.balance > 0 ? formatMoney(s.balance) : invoice ? 'Paid in full' : 'All used'}</p>
+          <p className="text-2xl font-semibold tabular-nums">{given ? 'Written off' : s.balance > 0 ? formatMoney(s.balance) : invoice ? 'Paid in full' : isWriteOff ? 'Written off' : 'All used'}</p>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {s.balance > 0 ? <>{invoice ? `still owed by ${s.customerName}` : `credit left for ${s.customerName}`}{s.balance !== s.total && `, of ${formatMoney(s.total)}`}</> : receipt ? <>{formatMoney(s.total)} by {describePayment(receipt)}, {receipt.depositId ? <>in a <Link className="underline underline-offset-2" to="/deposits/$id" params={{ id: String(receipt.depositId) }}>bank deposit</Link></> : `into ${receipt.accountName}`}</> : formatMoney(s.total)}
+            {given ? `${formatMoney(given.amount)} of ${formatMoney(s.total)}, on ${formatDate(given.date)}.  If ${s.customerName} pays after all, undo this, then record the payment.` : s.balance > 0 ? <>{invoice ? `still owed by ${s.customerName}` : `credit left for ${s.customerName}`}{s.balance !== s.total && `, of ${formatMoney(s.total)}`}</> : receipt ? <>{formatMoney(s.total)} by {describePayment(receipt)}, {receipt.depositId ? <>in a <Link className="underline underline-offset-2" to="/deposits/$id" params={{ id: String(receipt.depositId) }}>bank deposit</Link></> : `into ${receipt.accountName}`}</> : formatMoney(s.total)}
           </p>
-          {owed && <p className={`ml-auto text-sm font-medium ${late > 0 ? 'text-red-700 dark:text-red-300' : ''}`}>{late > 0 ? `${days(late)} late.  It was due ${formatDate(s.dueDate)}.` : late === 0 ? 'Due today' : `Due ${formatDate(s.dueDate)}, in ${days(-late)}`}</p>}
+          {given && <Button className="ml-auto" onClick={() => setGiving('undo')}>Undo the write-off</Button>}
+          {owed && !given && <p className={`ml-auto text-sm font-medium ${late > 0 ? 'text-red-700 dark:text-red-300' : ''}`}>{late > 0 ? `${days(late)} late.  It was due ${formatDate(s.dueDate)}.` : late === 0 ? 'Due today' : `Due ${formatDate(s.dueDate)}, in ${days(-late)}`}</p>}
         </section>
       )}
 
@@ -116,6 +124,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
               {s.termName && <><dt className="text-slate-600 dark:text-slate-400">Terms</dt><dd>{s.termName}</dd></>}
               <dt className="text-slate-600 dark:text-slate-400">Due</dt><dd>{formatDate(s.dueDate)}</dd>
             </>}
+            {s.poNumber && <><dt className="text-slate-600 dark:text-slate-400">Their PO</dt><dd>{s.poNumber}</dd></>}
           </dl>
         </div>
         <div className="overflow-x-auto">
@@ -136,6 +145,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           <dt>Total</dt><dd>{formatMoney(s.total)}</dd>
           <dt className="text-base font-semibold">{invoice ? 'Still owed' : 'Credit left'}</dt><dd className="text-base font-semibold">{formatMoney(s.balance)}</dd>
         </dl>
+        {s.payUrl && <p className="text-sm">Your customer sees a link to pay online: <a className="wrap-anywhere underline underline-offset-2" href={s.payUrl} target="_blank" rel="noreferrer">{s.payUrl}</a></p>}
         {s.message && <p className="text-sm whitespace-pre-line">{s.message}</p>}
       </article>
 
@@ -148,9 +158,9 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
                 <span>{formatDate(a.date)}</span>
                 {a.otherType === 'Payment' ? <Link className="underline underline-offset-2" to="/payments/$id" params={{ id: String(a.otherId) }}>Payment {a.otherNumber}</Link>
                   : a.otherType === 'Refund' ? <Link className="underline underline-offset-2" to="/refunds/$id" params={{ id: String(a.otherId) }}>Refund {a.otherNumber}</Link>
-                  : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
+                  : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{a.isWriteOff ? 'Write-off' : invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
                 <span className="ml-auto tabular-nums">{formatMoney(a.amount)}</span>
-                {a.otherType !== 'Refund' && !receipt && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>}
+                {a.otherType !== 'Refund' && !receipt && !given && !isWriteOff && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>}
               </li>
             ))}
           </ul>
@@ -169,6 +179,9 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
           : 'The invoices this credit was used on will go back to being owed.'}</p>}
       </VoidDialog>}
+      {giving === 'writeOff' && <WriteOffDialog invoice={{ id, number: s.number, customerName: s.customerName, balance: s.balance, hasTax: s.tax !== 0 }} onClose={() => setGiving(null)} />}
+      {giving === 'fee' && <LateFeeDialog invoice={{ id, number: s.number, balance: s.balance }} onClose={() => setGiving(null)} />}
+      {giving === 'undo' && given && <UndoWriteOff credit={given} onClose={() => setGiving(null)} />}
       {refunding && <RefundDialog credit={{ id, date: s.date, left: s.balance, customerName: s.customerName, isPayment: false }} onClose={() => setRefunding(false)} />}
       {applying && <ApplyDialog kind={kind} sale={s} others={usable} onClose={() => setApplying(false)} />}
       {removing && <RemoveDialog applied={removing} onClose={() => setRemoving(null)} />}
@@ -212,6 +225,29 @@ function ApplyDialog({ kind, sale, others, onClose }: { kind: SaleKind; sale: Sa
         <ErrorNote error={run.error} />
         <div className="flex justify-end gap-2"><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" disabled={run.isPending}>Apply</Button></div>
       </form>
+      {closed.dialog}
+    </Dialog>
+  )
+}
+
+/** Voids the credit memo behind a write-off, so the invoice is owed again. */
+function UndoWriteOff({ credit, onClose }: { credit: Sale['applied'][number]; onClose: () => void }) {
+  const client = useQueryClient()
+  const closed = useClosedPeriod()
+  const run = useMutation({
+    mutationFn: async () => {
+      const { version } = await saleCalls.CreditMemo.get(credit.otherId)
+      await closed.run((overrideReason) => saleCalls.CreditMemo.void(credit.otherId, { version, overrideReason }), () => { void client.invalidateQueries(); onClose() })
+    },
+  })
+  return (
+    <Dialog title="Undo the write-off?" onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        <p>{formatMoney(credit.amount)} goes back to being owed.  Then you can record a payment, or change the invoice.</p>
+        <p>If the year you wrote it off in is already finished, leave it alone.  Make a new invoice for what they pay instead.</p>
+        <ErrorNote error={run.error} />
+        <div className="flex justify-end gap-2"><Button onClick={onClose}>Keep it written off</Button><Button variant="primary" disabled={run.isPending} onClick={() => run.mutate()}>Undo it</Button></div>
+      </div>
       {closed.dialog}
     </Dialog>
   )

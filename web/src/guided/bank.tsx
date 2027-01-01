@@ -28,13 +28,14 @@ export function BankGuide() {
   const frame = { guide, of: 3, at: step, onStartOver: startOver }
   if (step === 0 || !account) return (
     <Step {...frame} question="Which account?" why="Do one at a time.  Start with the one you use most.">
-      <Answers items={accounts.data.map((x) => ({ key: x.id, label: x.name, note: x.lastImport ? `Last brought in ${formatDateTime(x.lastImport)}` : 'Nothing brought in yet', right: x.toReview > 0 ? `${x.toReview} to sort` : '', pick: () => change({ step: 1, accountId: x.id, later: [] }) }))} />
+      <Answers items={accounts.data.map((x) => ({ key: x.id, label: x.name, note: x.lastImport ? `Last brought in ${formatDateTime(x.lastImport)}` : 'Nothing brought in yet', right: x.toReview > 0 ? `${x.toReview} to sort` : '', pick: () => change({ step: x.isConnected && x.toReview > 0 ? 2 : 1, accountId: x.id, later: [] }) }))} />
     </Step>
   )
   if (step === 1) return (
     <Step {...frame} question={`Get the latest from ${account.name}`} onBack={() => change({ step: 0 })}
       why="Your bank can give you a file of everything that happened.  Lines you've already brought in are skipped, so it's fine if the dates overlap."
       outside={importing && <BankImport account={account} onClose={() => { setImporting(false); if (account.toReview > 0) change({ step: 2 }) }} onDone={() => {}} />}>
+      {account.isConnected && <p className="text-sm">This account is connected, so new lines arrive by themselves.  Import a file only if something is missing.</p>}
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li>Sign in to the website for {account.name}.</li>
         <li>Look for <b>Download</b> or <b>Export</b>.  Choose QFX, QBO, OFX, or CSV.</li>

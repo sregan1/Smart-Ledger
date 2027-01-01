@@ -14,6 +14,7 @@ import { Accounts } from './pages/accounts'
 import { SignIn, Setup } from './pages/auth'
 import { Backups } from './pages/backups'
 import { Bank, BankRules } from './pages/bank'
+import { BankConnection } from './pages/bank-connection'
 import { Customers } from './pages/customers'
 import { DepositEditor, Deposits, DepositView } from './pages/deposits'
 import { EmailConnected, EmailSettings } from './pages/email-settings'
@@ -32,7 +33,8 @@ import { RefundView } from './pages/refund'
 import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Receipts } from './pages/receipts'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
-import { SaleEditor } from './pages/sales-editor'
+import { InvoiceNew, SaleEditor } from './pages/sales-editor'
+import { CleanUp } from './pages/clean-up'
 import { SalesList } from './pages/sales-list'
 import { SaleView } from './pages/sales-view'
 import { Services } from './pages/services'
@@ -58,7 +60,7 @@ const page = <P extends string>(path: P, component: () => React.ReactNode) => cr
 /** A page whose "new" form can be opened from the menu, or that can start on one customer or saved report. */
 const formPage = <P extends string>(path: P, component: () => React.ReactNode) => createRoute({
   getParentRoute: () => root, path, component,
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean; saved?: number; tag?: number } => ({ ...(s.tag !== undefined && Number(s.tag) >= 0 ? { tag: Number(s.tag) } : {}), ...(Number(s.saved) > 0 ? { saved: Number(s.saved) } : {}), ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; customer?: number; project?: number; adjusting?: boolean; saved?: number; tag?: number; fee?: number; amount?: number } => ({ ...(Number(s.fee) > 0 && Number(s.amount) > 0 ? { fee: Number(s.fee), amount: Number(s.amount) } : {}), ...(s.tag !== undefined && Number(s.tag) >= 0 ? { tag: Number(s.tag) } : {}), ...(Number(s.saved) > 0 ? { saved: Number(s.saved) } : {}), ...(s.new ? { new: true } : {}), ...(s.adjusting ? { adjusting: true } : {}), ...(Number(s.customer) > 0 ? { customer: Number(s.customer) } : {}), ...(Number(s.project) > 0 ? { project: Number(s.project) } : {}) }),
 })
 
 /** A page about one saved thing.  The key keeps one from showing another's details. */
@@ -78,7 +80,7 @@ const router = createRouter({
     page('/guide/close', CloseGuide),
     page('/guide/year', YearGuide),
     page('/invoices', () => <SalesList key="Invoice" kind="Invoice" />),
-    page('/invoices/new', () => <SaleEditor key="Invoice" kind="Invoice" />),
+    formPage('/invoices/new', InvoiceNew),
     byId('/invoices/$id', (id) => <SaleView kind="Invoice" id={id} />),
     byId('/invoices/$id/edit', (id) => <SaleEditor kind="Invoice" id={id} />),
     page('/sales-receipts/new', () => <SaleEditor key="SalesReceipt" kind="SalesReceipt" />),
@@ -113,6 +115,8 @@ const router = createRouter({
     byId('/expenses/$id/edit', (id) => <ExpenseEditor id={id} />),
     page('/bank', Bank),
     page('/bank/rules', BankRules),
+    page('/clean-up', CleanUp),
+    page('/bank/connection', BankConnection),
     page('/month-end', MonthEnd),
     page('/reconcile', Reconcile),
     byId('/reconcile/$id', (id) => <ReconcileWork id={id} />),

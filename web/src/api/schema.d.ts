@@ -1942,6 +1942,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/write-off/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UncollectedInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/write-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UncollectedInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SaleInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applied-credits": {
         parameters: {
             query?: never;
@@ -2261,6 +2343,64 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clean-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CleanUpList"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CleanUpMark"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CleanUpList"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5632,6 +5772,157 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankConnectionInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BankConnectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankConnectionInfo"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/connection/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankCheckResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bank/connection/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BankFeedUpdate"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankConnectionInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10473,6 +10764,7 @@ export interface components {
             date: string;
             /** Format: double */
             amount: number;
+            isWriteOff: boolean;
         };
         ApplyCredit: {
             /** Format: int32 */
@@ -10554,6 +10846,8 @@ export interface components {
             bankBalance: null | number;
             /** Format: date */
             bankBalanceDate: null | string;
+            isConnected: boolean;
+            connectionProblem: string;
         };
         BankCandidate: {
             /** Format: int32 */
@@ -10565,6 +10859,46 @@ export interface components {
             description: string;
             /** Format: double */
             amount: number;
+        };
+        BankCheckResult: {
+            /** Format: int32 */
+            added: number;
+            connection: components["schemas"]["BankConnectionInfo"];
+        };
+        BankConnectionInfo: {
+            isAvailable: boolean;
+            isConnected: boolean;
+            /** Format: date-time */
+            checkedAt: null | string;
+            problem: string;
+            notice: string;
+            needsNewCode: boolean;
+            accounts: components["schemas"]["BankFeedInfo"][];
+        };
+        BankConnectRequest: {
+            code: string;
+        };
+        BankFeedInfo: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            bank: string;
+            isUsable: boolean;
+            /** Format: int32 */
+            accountId: null | number;
+            /** Format: date */
+            startFrom: null | string;
+            /** Format: double */
+            balance: null | number;
+            /** Format: date */
+            balanceDate: null | string;
+            problem: string;
+        };
+        BankFeedUpdate: {
+            /** Format: int32 */
+            accountId: null | number;
+            /** Format: date */
+            startFrom?: null | string;
         };
         BankFileProblem: {
             /** Format: int32 */
@@ -10812,6 +11146,46 @@ export interface components {
             /** Format: double */
             balance: number;
         };
+        CleanUpGroup: {
+            kind: components["schemas"]["CleanUpKind"];
+            title: string;
+            why: string;
+            fix: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            amount: number;
+            items: components["schemas"]["CleanUpItem"][];
+        };
+        CleanUpItem: {
+            /** Format: int32 */
+            id: number;
+            type: null | components["schemas"]["TransactionType"];
+            /** Format: date */
+            date: null | string;
+            number: string;
+            name: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            otherId: null | number;
+        };
+        /** @enum {unknown} */
+        CleanUpKind: "OldUnpaid" | "UnusedCredit" | "LooksTwice" | "NeverDeposited" | "NoCategory" | "CostBelowZero" | "IncomeBelowZero" | "BankBelowZero";
+        CleanUpList: {
+            groups: components["schemas"]["CleanUpGroup"][];
+            fine: components["schemas"]["CleanUpGroup"][];
+            /** Format: int32 */
+            count: number;
+        };
+        CleanUpMark: {
+            kind: components["schemas"]["CleanUpKind"];
+            /** Format: int32 */
+            id: number;
+            /** Format: double */
+            amount: number;
+            isFine: boolean;
+        };
         ClosingDateUpdate: {
             /** Format: date */
             closingDate: null | string;
@@ -10834,6 +11208,7 @@ export interface components {
             invoiceMessage: string;
             /** Format: int32 */
             fiscalYearStartMonth: number;
+            payLink: string;
         };
         CompanyUpdate: {
             name: string;
@@ -11174,6 +11549,7 @@ export interface components {
             taxPercent: number;
             /** Format: double */
             tax: null | number;
+            poNumber: string;
         };
         EstimateInfo: {
             summary: components["schemas"]["EstimateSummary"];
@@ -11202,6 +11578,7 @@ export interface components {
             rate: null | number;
             lines: components["schemas"]["EstimateLineInfo"][];
             invoices: components["schemas"]["EstimateInvoice"][];
+            poNumber: string;
         };
         EstimateInvoice: {
             /** Format: int32 */
@@ -11550,6 +11927,7 @@ export interface components {
             /** Format: double */
             salesTaxPercent: number;
             invoiceMessage: string;
+            payLink: string;
         };
         JournalInfo: {
             /** Format: int32 */
@@ -12300,6 +12678,8 @@ export interface components {
             taxPercent: number;
             lines: components["schemas"]["RecurringLineInfo"][];
             made: components["schemas"]["RecurringMade"][];
+            poNumber: string;
+            payLink: null | string;
         };
         RecurringInput: {
             every: components["schemas"]["Every"];
@@ -12529,6 +12909,11 @@ export interface components {
             estimateId: null | number;
             estimateNumber: string;
             receipt: null | components["schemas"]["SalesReceiptInfo"];
+            poNumber: string;
+            payLink: null | string;
+            payUrl: string;
+            /** Format: int32 */
+            writesOffId: null | number;
         };
         SaleLineInfo: {
             /** Format: int32 */
@@ -12588,6 +12973,9 @@ export interface components {
             estimateId?: null | number;
             /** Format: double */
             tax?: null | number;
+            /** @default  */
+            poNumber: string;
+            payLink?: null | string;
         };
         SalesLineInput: {
             /** Format: int32 */
@@ -12630,7 +13018,7 @@ export interface components {
             accountId: number;
         };
         /** @enum {unknown} */
-        SalesStatus: "NotSent" | "Sent" | "PartlyPaid" | "Paid" | "Overdue" | "Void" | "Unused" | "PartlyUsed" | "Used";
+        SalesStatus: "NotSent" | "Sent" | "PartlyPaid" | "Paid" | "Overdue" | "Void" | "Unused" | "PartlyUsed" | "Used" | "WrittenOff";
         SaleSummary: {
             /** Format: int32 */
             id: number;
@@ -12648,6 +13036,7 @@ export interface components {
             balance: number;
             status: components["schemas"]["SalesStatus"];
             isReceipt: boolean;
+            poNumber: string;
         };
         SavedId: {
             /** Format: int32 */
@@ -12912,7 +13301,7 @@ export interface components {
             isActive: boolean;
         };
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {
@@ -13188,6 +13577,14 @@ export interface components {
             extras: components["schemas"]["UnbilledExtra"][];
             /** Format: double */
             total: number;
+        };
+        UncollectedInput: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+            note: string;
+            overrideReason?: null | string;
         };
         UndoRequest: {
             overrideReason?: null | string;

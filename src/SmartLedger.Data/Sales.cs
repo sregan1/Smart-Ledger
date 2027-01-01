@@ -32,6 +32,13 @@ public class SalesDocument
     /// <summary>Set for a sales receipt: the payment saved along with it.  See <see cref="SalesReceiptService"/>.</summary>
     public int? ReceiptPaymentId { get; set; }
     public CustomerPayment? ReceiptPayment { get; set; }
+    /// <summary>The customer's purchase order number, so their office can match the invoice to it.</summary>
+    public string PoNumber { get; set; } = "";
+    /// <summary>Where the customer can pay online.  Null follows the company's usual link, and blank shows none.</summary>
+    public string? PayLink { get; set; }
+    /// <summary>Set on a credit memo that gives up on what this invoice still owed.  See <see cref="UncollectedService"/>.</summary>
+    public int? WritesOffId { get; set; }
+    public SalesDocument? WritesOff { get; set; }
     public List<SalesLine> Lines { get; set; } = [];
 }
 
@@ -84,8 +91,9 @@ public record SalesLineInput(int? ServiceId, string Description, decimal Quantit
 
 /// <param name="Number">Blank to use the next number.</param>
 /// <param name="Tax">See <see cref="SalesRules.Calculate"/>.</param>
+/// <param name="PayLink">Leave out for the company's usual link, or blank for none.</param>
 public record SalesInput(int CustomerId, string Number, DateOnly Date, DateOnly DueDate, string TermName, string BillTo, string Message,
-    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false, int? EstimateId = null, decimal? Tax = null);
+    decimal TaxPercent, IReadOnlyList<SalesLineInput> Lines, int Version = 0, string? OverrideReason = null, bool ShowTime = false, int? EstimateId = null, decimal? Tax = null, string PoNumber = "", string? PayLink = null);
 
 /// <summary>Invoices and credit memos.  All money goes through <see cref="LedgerService"/>.</summary>
 public class SalesService(LedgerDb db, LedgerService ledger)
@@ -127,6 +135,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         var document = await LoadAsync(type, id);
         CheckReceipt(document, asReceipt);
+        if (document.WritesOffId is not null) throw new LedgerException("A write-off can't be changed.  Undo it, then write the invoice off again.");
+        await UncollectedService.CheckNotWrittenOffAsync(db, id);
         input = input with { Number = input.Number.Trim() };
         if (input.Number == "") throw new LedgerException("Enter a number.");
         await CheckNumberAsync(type, input.Number, id);
@@ -156,6 +166,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         var document = await LoadAsync(type, id);
         CheckReceipt(document, asReceipt);
+        await UncollectedService.CheckNotWrittenOffAsync(db, id);
         var used = await UsesOf(id).ToListAsync();
         if (used.Any(a => a.RefundId != null)) throw new LedgerException("Part of this was refunded.  Void the refund first.");
         await ledger.CheckPeriodAsync(overrideReason, [.. used.Select(a => a.Date)]);
@@ -208,6 +219,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i!.Transaction)
             .SingleOrDefaultAsync(a => a.Id == applicationId && a.InvoiceId != null && (a.Source.Type == TransactionType.CreditMemo || a.Source.Type == TransactionType.Payment)) ?? throw new RecordNotFoundException("applied credit");
         await SalesReceiptService.CheckNotReceiptAsync(db, application.SourceId);
+        if (await db.Sales.AnyAsync(s => s.Id == application.SourceId && s.WritesOffId != null)) throw new LedgerException("This is a write-off, not credit the customer can use.  To take it back, undo the write-off.");
+        await UncollectedService.CheckNotWrittenOffAsync(db, application.InvoiceId!.Value);
         var reason = await ledger.CheckPeriodAsync(overrideReason, application.Date);
         db.Applications.Remove(application);
         Log(user, "Unapplied", application.Source.Type.ToString(), application.SourceId,
@@ -221,7 +234,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         var numbers = db.Transactions.Where(t => t.Type == type);
         // Follow on from the last one made here, or failing that, from the old books.
-        var last = await numbers.OrderBy(t => db.ImportedEntries.Any(i => i.Id == t.Id)).ThenByDescending(t => t.Id).Select(t => t.Number).FirstOrDefaultAsync();
+        var last = await numbers.Where(t => !db.Sales.Any(s => s.Id == t.Id && s.WritesOffId != null)).OrderBy(t => db.ImportedEntries.Any(i => i.Id == t.Id)).ThenByDescending(t => t.Id).Select(t => t.Number).FirstOrDefaultAsync();
         var next = last is null ? (type == TransactionType.CreditMemo ? "CM-1001" : "1001") : SalesRules.NextNumber(last);
         while (await numbers.AnyAsync(t => t.Number == next)) next = SalesRules.NextNumber(next);
         return next;
@@ -287,6 +300,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         if (await db.Services.CountAsync(s => services.Contains(s.Id)) != services.Count) throw new LedgerException("Choose services from the list.");
     }
 
+    internal static string CheckPo(string number) => number.Trim() is { Length: <= 60 } po ? po : throw new LedgerException("That purchase order number is too long.  Use 60 characters or fewer.");
+
     private async Task FillAsync(SalesDocument document, SalesInput input, SalesTotals totals)
     {
         document.CustomerId = input.CustomerId;
@@ -296,6 +311,8 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         document.DueDate = input.DueDate;
         document.TermName = input.TermName.Trim();
         document.Message = input.Message.Trim();
+        document.PoNumber = CheckPo(input.PoNumber);
+        document.PayLink = input.PayLink is null ? null : PayLinks.Check(input.PayLink);
         (document.ShowTime, document.EstimateId) = (input.ShowTime, input.EstimateId);
         document.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
         document.TaxPercentE4 = Money.ToE4(input.TaxPercent);
@@ -309,7 +326,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
 
     private static object Describe(SalesDocument d) => new
     {
-        d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.TaxPercentE4, d.TaxCents, d.TotalCents,
+        d.CustomerId, d.BillTo, d.DueDate, d.TermName, d.Message, d.PoNumber, d.PayLink, d.TaxPercentE4, d.TaxCents, d.TotalCents,
         Lines = d.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.ServiceId, l.Description, l.QuantityE4, l.RateE4, l.Cents, l.AccountId, l.Taxable, l.ProjectId, l.IsFee, l.TagId }).ToList(),
     };
 

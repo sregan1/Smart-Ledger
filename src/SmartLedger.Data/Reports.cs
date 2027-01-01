@@ -193,6 +193,14 @@ public partial class ReportService(LedgerDb db)
         add("Invoices match the ledger", wrong.Count == 0 && missing == 0, "Every invoice and credit memo agrees with its entry.",
             $"These don't agree: {string.Join(", ", wrong)}{(missing > 0 ? $" ({missing} missing)" : "")}.");
 
+        // Money given up on can't turn into credit the customer could spend.
+        var writeOffs = await db.Sales.AsNoTracking().Where(s => s.WritesOffId != null && !s.Transaction.IsVoid).Select(s => new { s.Id, s.Transaction.Number, s.WritesOffId, s.TotalCents }).ToListAsync();
+        if (writeOffs.Count > 0)
+        {
+            var loose = writeOffs.Where(w => applications.Where(a => a.SourceId == w.Id && a.InvoiceId == w.WritesOffId).Sum(a => a.Cents) != w.TotalCents).Select(w => w.Number).ToList();
+            add("Write-offs match their invoices", loose.Count == 0, "Each one clears exactly the invoice it was for.", $"These don't match: {string.Join(", ", loose)}.");
+        }
+
         var payments = await db.Payments.AsNoTracking().Select(p => new
         {
             p.Id, p.Transaction.Date, p.Transaction.IsVoid, p.Cents, p.DepositId, DepositVoid = p.Deposit != null && p.Deposit.Transaction.IsVoid, p.Account.Role,

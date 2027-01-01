@@ -1,6 +1,6 @@
 # Smart Ledger and QuickBooks, feature by feature
 
-**Last updated:** January 1, 2027, at version 0.6.0
+**Last updated:** January 1, 2027, at version 0.7.0
 
 What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
 
@@ -22,6 +22,9 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Invoices, with logo and PDF | Yes | PDF preview before saving |
 | Credit memos and refunds | Yes | |
+| Link to pay online | Partly | A link you paste in, from any payment company.  You record the payment yourself |
+| Late fees and bad debt write-offs | Yes | You add each fee.  QuickBooks can add them to every late invoice at once |
+| Purchase order numbers | Yes | On invoices and estimates |
 | Estimates and progress invoicing | Yes | Turn into a project, one invoice, or stages |
 | Recurring invoices | Yes | Made for you to check, never sent by themselves |
 | Payments, partial payments, and deposits | Yes | |
@@ -53,6 +56,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | QuickBooks feature | Smart Ledger | Notes |
 |---|---|---|
 | Bank and card files (QFX, QBO, OFX, CSV) | Yes | Finds duplicates |
+| Live bank connections | Yes | Optional, through SimpleFIN Bridge, a separate company with a small fee.  Once a day, read only, and you approve everything |
 | Bank rules | Yes | Suggest, or add by themselves |
 | Matching to invoices and expenses | Yes | |
 | Reconciling | Yes | |
@@ -89,6 +93,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Customer, vendor, and service list import | Yes | |
 | Opening balances and history import | Yes | From a QuickBooks Desktop portable file (.QBM) or a report.  Tried with real books, and every year's profit matched to the cent |
+| Cleaning up old mistakes | Yes | Lists the likely ones, with what to do about each.  QuickBooks has this only for accountants |
 | Guided move from QuickBooks | Yes | A dated checklist that compares the two sets of totals |
 | Backup, restore, and verify | Yes | |
 | Scheduled backups to another drive or OneDrive | Yes | Checked after each copy, and can be locked with a password |
@@ -105,19 +110,17 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 
 | Feature | Priority | Why, and what it takes |
 |---|---|---|
-| Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
-| "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
 | More users and permissions | If asked | Needs access from another computer |
 | Mileage | If asked | A simple log and the yearly rate |
-| Custom fields | If asked | Purchase order numbers are the likeliest need |
+| Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
+| Custom fields | If asked | Purchase order numbers, the likeliest need, have their own box |
 | Other tax forms (Schedule C, 1065, and 1120) | If asked | Opens the app to more kinds of business |
 | Import from QuickBooks Online | If asked | Its reports have a different layout |
 | Loan payment splitter | If asked | Works out principal and interest |
-| Late fees and bad debt write-off | If asked | You can do both by hand today |
 
 ## Missing, and we shouldn't build
 

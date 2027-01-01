@@ -248,6 +248,7 @@ function Past() {
   return (
     <section className="card space-y-3 text-sm">
       <h2 className="font-semibold">What you've imported</h2>
+      <p className="text-sm">Old books usually carry a few mistakes along.  <Link to="/clean-up" className="font-medium underline underline-offset-2">Look over the likely ones</Link>, one at a time.</p>
       <ul className="divide-y divide-slate-100 dark:divide-slate-800">{imports.data.map((i) => (
         <li key={i.id} className="flex flex-wrap items-center gap-3 py-2"><span className="flex-1"><span className="font-medium">{i.fileName}</span><span className="block text-slate-600 dark:text-slate-400">{i.entries.toLocaleString()} entries from {formatDate(i.from)} to {formatDate(i.to)}</span></span><Button onClick={() => { remove.reset(); setAsking(i) }}>Take it out</Button></li>
       ))}</ul>

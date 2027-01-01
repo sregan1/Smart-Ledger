@@ -181,6 +181,67 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Audit");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BankFeed", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("BalanceCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("BalanceDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Bank")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsOffered")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("ProblemSince")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("StartFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("SyncedThrough")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique();
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("BankFeeds", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankFeeds_Start", "(AccountId IS NULL) = (StartFrom IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.BankImport", b =>
                 {
                     b.Property<int>("Id")
@@ -199,6 +260,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<DateOnly?>("BalanceDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("FeedId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -210,6 +274,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
+
+                    b.HasIndex("FeedId");
 
                     b.ToTable("BankImports");
                 });
@@ -295,6 +361,31 @@ namespace SmartLedger.Data.Migrations.Ledger
                         {
                             t.HasCheckConstraint("CK_BankLines_Matched", "(Status = 'Matched') = (TransactionId IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BankLineCopy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("FeedId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LineId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeedId");
+
+                    b.HasIndex("LineId");
+
+                    b.ToTable("BankLineCopies");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.BankRule", b =>
@@ -462,6 +553,29 @@ namespace SmartLedger.Data.Migrations.Ledger
                         });
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.CleanUpFine", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RecordId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Cents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("User")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Kind", "RecordId");
+
+                    b.ToTable("CleanUpFine");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.CompanySettings", b =>
                 {
                     b.Property<int>("Id")
@@ -505,6 +619,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PayLink")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -950,6 +1068,10 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PoNumber")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -1668,6 +1790,13 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("PayLink")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PoNumber")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Problem")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1887,6 +2016,13 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PayLink")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PoNumber")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("ReceiptPaymentId")
                         .HasColumnType("INTEGER");
 
@@ -1916,6 +2052,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<long>("TotalCents")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("WritesOffId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
@@ -1924,6 +2063,8 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.HasIndex("ReceiptPaymentId")
                         .IsUnique();
+
+                    b.HasIndex("WritesOffId");
 
                     b.ToTable("Sales");
                 });
@@ -2370,6 +2511,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Transaction");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BankFeed", b =>
+                {
+                    b.HasOne("SmartLedger.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.BankImport", b =>
                 {
                     b.HasOne("SmartLedger.Data.Account", "Account")
@@ -2377,6 +2528,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SmartLedger.Data.BankFeed", null)
+                        .WithMany()
+                        .HasForeignKey("FeedId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Account");
                 });
@@ -2416,6 +2572,22 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Import");
 
                     b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("SmartLedger.Data.BankLineCopy", b =>
+                {
+                    b.HasOne("SmartLedger.Data.BankFeed", null)
+                        .WithMany()
+                        .HasForeignKey("FeedId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SmartLedger.Data.BankLine", "Line")
+                        .WithMany()
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Line");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.BankRule", b =>
@@ -3133,6 +3305,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("SmartLedger.Data.SalesDocument", "ReceiptPaymentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.SalesDocument", "WritesOff")
+                        .WithMany()
+                        .HasForeignKey("WritesOffId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("Estimate");
@@ -3140,6 +3317,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("ReceiptPayment");
 
                     b.Navigation("Transaction");
+
+                    b.Navigation("WritesOff");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.SalesLine", b =>

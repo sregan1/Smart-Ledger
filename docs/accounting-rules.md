@@ -76,6 +76,9 @@
 62. **1099 totals** count money sent from a bank account to marked vendors, by payment date, on either basis.  Refunds are taken off.  Card payments and costs from imported history are shown apart.  Journal entries aren't included.
 63. **Sales receipts** are an invoice and a payment for all of it, on the same date, saved in one database transaction.  Neither half can be changed or voided without the other, so they count as income on the same day on both bases.  Verify Books checks each pair.
 64. **Tags** are kept on ledger lines and only sort them.  Profit & Loss by tag uses the same ledger lines, on either basis, and a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis.  Every tag plus **No tag** must equal the plain Profit & Loss, and Verify Books checks that.
+65. **The bank connection** brings in the same kind of lines as a bank file, and posts nothing by itself.  A line is known by the bank's own ID, so asking about the same days again adds nothing.  A line from a file and a line from the connection are the same one when the account, date, and amount match, and each can be paired only once: two equal charges on one day stay two.  Lines that are close but not the same are marked as possible duplicates.  Charges still pending at the bank are left out until they're final.
+66. **A write-off** is a credit memo for what an invoice still owes.  It mirrors the unpaid share of every line and of the sales tax, split the same way the cash basis splits a payment, and it's applied on its own date.  So on the cash basis every account nets to zero, and on the accrual basis income goes down on that date.  It can't be changed, and its invoice is locked, until it's voided.  Verify Books checks that each one clears exactly its own invoice.
+67. **Clean up** only reads the books.  Marking something as fine is kept with its amount, so it's listed again if the amount changes.
 
 ## Practice company
 

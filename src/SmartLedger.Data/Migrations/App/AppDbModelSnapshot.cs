@@ -243,6 +243,42 @@ namespace SmartLedger.Data.Migrations.App
                         });
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.BankLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ConnectedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("NeedsNewCode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notice")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("TriedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BankLink", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankLink_Single", "Id = 1");
+                        });
+                });
+
             modelBuilder.Entity("SmartLedger.Data.EmailSettings", b =>
                 {
                     b.Property<int>("Id")

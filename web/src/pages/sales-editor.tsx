@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useBlocker, useNavigate } from '@tanstack/react-router'
+import { Link, useBlocker, useNavigate, useSearch } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { EmailDialog } from '../components/email'
@@ -17,10 +17,20 @@ import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
 import { formatTime } from '../time'
 import { accountsQuery, companyQuery, customersQuery, servicesQuery, tagsQuery, termsQuery } from '../queries'
-import { billToFor, docCalls, docKinds, receiptCalls, saleCalls, everyText, previewPdf, usualIncome, type SaleStart, type DocKind, type Editable, type MailKind, type Repeat, type SalesInput } from '../sales'
+import { billToFor, docCalls, lateFee, saleQuery, docKinds, receiptCalls, saleCalls, everyText, previewPdf, usualIncome, type SaleStart, type DocKind, type Editable, type MailKind, type Repeat, type SalesInput } from '../sales'
 import { CustomerForm } from './customers'
 
 type Customer = Schemas['CustomerInfo']
+
+/** A new invoice, started as a late fee when the address says which invoice is late. */
+export function InvoiceNew() {
+  const { fee, amount } = useSearch({ from: '/invoices/new' })
+  const late = useQuery({ ...saleQuery('Invoice', fee ?? 0), enabled: !!fee })
+  const accounts = useQuery({ ...accountsQuery, enabled: !!fee })
+  if (!fee || !amount) return <SaleEditor key="Invoice" kind="Invoice" />
+  if (!late.data || !accounts.data) return <><ErrorNote error={late.error ?? accounts.error} />{!late.error && !accounts.error && <Loading />}</>
+  return <SaleEditor key={`fee ${fee}`} kind="Invoice" start={lateFee(late.data, amount, accounts.data)} />
+}
 
 /** Loads everything the form starts from, so it never opens half filled in. */
 export function SaleEditor({ kind, id, start, onBack, onSaved }: { kind: DocKind; id?: number; start?: SaleStart; onBack?: () => void; onSaved?: () => void }) {
@@ -69,8 +79,8 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
   const starter = start && customers.find((c) => c.id === start.customerId)
   const [form, setForm] = useState(() => sale
-    ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent) }
-    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: start?.date ?? today(), dueDate: start?.dueDate ?? addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: start?.termName ?? starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', tax: String(start?.taxPercent ?? company.salesTaxPercent) })
+    ? { customerId: sale.customerId, number: sale.number, date: sale.date, dueDate: sale.dueDate, termName: sale.termName, billTo: sale.billTo, message: sale.message, tax: String(sale.taxPercent), poNumber: sale.poNumber, payLink: sale.payLink }
+    : { customerId: starter?.id ?? 0, number: start?.name ?? '', date: start?.date ?? today(), dueDate: start?.dueDate ?? addDays(today(), estimate ? 30 : terms.find((t) => t.name === starter?.termName)?.dueDays ?? 0), termName: start?.termName ?? starter?.termName ?? '', billTo: starter ? billToFor(starter) : '', message: invoice ? company.invoiceMessage : '', poNumber: start?.poNumber ?? '', payLink: null as string | null, tax: String(start?.taxPercent ?? company.salesTaxPercent) })
   const [lines, setLines] = useState<Line[]>(() => sale ?? start
     ? (sale ?? start)!.lines.map(toLine)
     : [blank()])
@@ -86,6 +96,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
   const dirty = useRef(!!start)
   const [adding, setAdding] = useState(false)
   const [addressOpen, setAddressOpen] = useState(false)
+  const [poOpen, setPoOpen] = useState(form.poNumber !== '')
   const [openLines, setOpenLines] = useState<number[]>([])
   const [emailing, setEmailing] = useState<number | null>(null)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm(`Leave without saving this ${k.name}?`), enableBeforeUnload: () => dirty.current })
@@ -220,6 +231,9 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
             <Field label={recurring ? 'First one is due' : 'Due date'}>{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value, termName: '' })} />}</Field>
           </div>}
           {estimate && <Field label="Good through" hint="The last day you'll honor this price.">{(id) => <input id={id} className="input" type="date" required min={form.date} value={form.dueDate} onChange={(e) => change({ dueDate: e.target.value })} />}</Field>}
+          {kind !== 'CreditMemo' && (poOpen
+            ? <Field label="Purchase order number" hint="Your customer's own number, printed so their office can match it up.">{(id) => <input id={id} className="input" maxLength={60} value={form.poNumber} onChange={(e) => change({ poNumber: e.target.value })} />}</Field>
+            : <p className="self-center text-sm"><button type="button" className="font-medium underline underline-offset-2" onClick={() => setPoOpen(true)}>Add a purchase order number</button></p>)}
           <div className="sm:col-span-2">
             {addressOpen
               ? <Field label={toLabel} hint="Filled in from the customer.  Changes here affect only this document.">
@@ -288,6 +302,7 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
 
         <section className="card space-y-3">
           {lines.some((l) => l.timeIds.length > 0) && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showTime} onChange={(e) => { touched(); setShowTime(e.target.checked) }} /> Add a page listing the time to the PDF</label>}
+          {invoice && !receipt && (company.payLink || form.payLink) && <PayLinkField usual={company.payLink} value={form.payLink} onChange={(payLink) => change({ payLink })} />}
           <Field label="Message to the customer" hint={estimate ? 'Printed at the bottom, such as what\'s included and what isn\'t.' : 'Printed at the bottom.  You can set a usual message in Settings.'}>
             {(id) => <textarea id={id} className="input" rows={3} value={form.message} onChange={(e) => change({ message: e.target.value })} />}
           </Field>
@@ -312,6 +327,23 @@ function Form({ kind, sale, customers, company, accounts, services, terms, proje
       {pdf.data && <PdfDialog title={`Preview of the ${k.name}`} url={pdf.data.url} note="Nothing is saved yet." onClose={() => pdf.reset()}><Button variant="primary" onClick={() => pdf.reset()}>Keep editing</Button></PdfDialog>}
       {emailing !== null && <EmailDialog kind={receipt ? 'Invoice' : kind as MailKind} id={emailing} onClose={() => show(emailing)} onSent={() => show(emailing)} />}
     </>
+  )
+}
+
+/** Which link to pay online this invoice shows. */
+function PayLinkField({ usual, value, onChange }: { usual: string; value: string | null; onChange: (value: string | null) => void }) {
+  const [own, setOwn] = useState(!!value)
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Link to pay online" hint="Card companies take a share, so you may want none on a large invoice.">{(id) => (
+        <select id={id} className="input" value={own ? 'own' : value === null ? 'usual' : 'none'} onChange={(e) => { setOwn(e.target.value === 'own'); onChange(e.target.value === 'usual' ? null : '') }}>
+          <option value="usual">{usual ? 'The one in Settings' : 'None set up in Settings'}</option>
+          <option value="own">One just for this invoice</option>
+          <option value="none">None</option>
+        </select>
+      )}</Field>
+      {own && <Field label="This invoice's link">{(id) => <input id={id} className="input" type="url" required maxLength={500} placeholder="https://" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />}</Field>}
+    </div>
   )
 }
 

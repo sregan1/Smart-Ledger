@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, ExpenseStuck, ExpenseLate, ExpenseChanged, Equipment, WriteOff, Bills, Unbilled, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy, Receipts, MissingReceipts }
+public enum TaskKind { RecurringStuck, RecurringNew, ExpenseStuck, ExpenseLate, ExpenseChanged, Equipment, WriteOff, Bills, Unbilled, BankStopped, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy, Receipts, MissingReceipts, CleanUp }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -58,7 +58,9 @@ public partial class ReportService
         var over = await OverBudgetAsync(today);
         if (over.Count > 0) tasks.Add(new(TaskKind.OverBudget, over.Count, over.Sum(o => o.Spent - o.Budget), [.. over.Select(o => o.Name)]));
         await AddReceiptsAsync(tasks);
+        await AddBankConnectionAsync(tasks, today);
         tasks.RemoveAll(t => t.Count == 0);
+        await AddCleanUpAsync(tasks, today);
         if (await YearToSendAsync(today) is { } year) tasks.Add(new(TaskKind.YearEnd, 1, 0, [$"{year}"]));
         var due = await new ReminderService(db).DueAsync(today);
         if (due.Count == 0) return tasks;

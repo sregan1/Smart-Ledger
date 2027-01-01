@@ -2,6 +2,17 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.7.0
+
+- Connect your bank, and new bank and card activity arrives by itself each day.  It's optional, read only, and nothing reaches your books until you approve it.
+- A charge that comes from both a file and the connection is counted once.
+- Paste in a payment link from a company you choose, such as Stripe or PayPal, and it appears on unpaid invoices and in their emails.
+- Write off an invoice that won't be paid, in one step.  Your cash-basis reports don't change.
+- Add a late fee to an overdue invoice.
+- Work through likely mistakes from your old books on the new **Clean up** page.  Fix each one, or say it's fine.
+- Add your customer's purchase order number to invoices and estimates.
+- Changing or pausing a recurring invoice no longer drops its tags.
+
 ## 0.6.0
 
 - Bill a customer for a cost on a bill you'll pay later, with a markup if you like.  It works just like a cost on an expense.

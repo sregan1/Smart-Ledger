@@ -135,6 +135,7 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
           <dl className="grid h-fit grid-cols-[auto_auto] gap-x-4 text-right">
             <dt className={muted}>Date</dt><dd>{formatDate(s.date)}</dd>
             <dt className={muted}>Good through</dt><dd>{formatDate(s.expiresOn)}</dd>
+            {e.poNumber && <><dt className={muted}>Their PO</dt><dd>{e.poNumber}</dd></>}
             {e.answeredOn && s.status !== 'Declined' && <><dt className={muted}>Accepted</dt><dd>{formatDate(e.answeredOn)}</dd></>}
           </dl>
         </div>
@@ -184,7 +185,7 @@ function StageDialog({ e, onClose, onDraft }: { e: EstimateInfo; onClose: () => 
   const started = e.summary.invoiced > 0
   const draft = useMutation({
     mutationFn: async () => unwrap(api.POST('/api/estimates/{id}/draft', { params: { path: { id: e.summary.id } }, body: shareInput(share) })),
-    onSuccess: (d) => onDraft({ customerId: d.customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax }),
+    onSuccess: (d) => onDraft({ customerId: d.customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax, poNumber: d.poNumber }),
   })
   return (
     <Dialog title="How much do you want to bill?" onClose={onClose}>

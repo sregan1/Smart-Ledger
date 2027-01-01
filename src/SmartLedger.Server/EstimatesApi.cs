@@ -13,7 +13,7 @@ public record EstimateInvoice(int Id, string Number, DateOnly Date, decimal Tota
 /// <param name="Hours">A suggested hours budget: every quantity that isn't a single item.</param>
 /// <param name="Rate">Their rate, if they all share one.</param>
 public record EstimateInfo(EstimateSummary Summary, int Version, string BillTo, string Message, decimal TaxPercent, string TaxName, decimal Subtotal, decimal Tax, DateTime? SentAt, DateOnly? AnsweredOn,
-    int? ProjectId, string ProjectName, bool CanChange, decimal Hours, decimal? Rate, IReadOnlyList<EstimateLineInfo> Lines, IReadOnlyList<EstimateInvoice> Invoices);
+    int? ProjectId, string ProjectName, bool CanChange, decimal Hours, decimal? Rate, IReadOnlyList<EstimateLineInfo> Lines, IReadOnlyList<EstimateInvoice> Invoices, string PoNumber);
 public record EstimateAnswerInput(int Version, EstimateAnswer Answer, DateOnly Date);
 public record EstimateProject(int Version, ProjectInput Project);
 
@@ -78,6 +78,6 @@ public static class EstimatesApi
         return new(Summary(e, billed.Values.Sum(), await BillingService.FeesBilledAsync(db)), e.Version, e.BillTo, e.Message, Money.FromE4(e.TaxPercentE4), e.TaxName, Money.FromCents(e.TotalCents - e.TaxCents), Money.FromCents(e.TaxCents), e.SentAt, e.AnsweredOn,
             e.ProjectId, e.Project?.Name ?? "", e.ProjectId is null && invoices.All(i => i.IsVoid), Money.FromE4(hourly.Sum(l => l.QuantityE4)), rates.Count == 1 ? Money.FromE4(rates[0]) : null,
             [.. e.Lines.Select(l => new EstimateLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), Money.FromCents(l.Cents), l.AccountId, l.Taxable, Money.FromCents(billed.GetValueOrDefault(l.LineNumber))))],
-            [.. invoices.Select(i => new EstimateInvoice(i.Id, i.Number, i.Date, Money.FromCents(i.TotalCents), i.IsVoid))]);
+            [.. invoices.Select(i => new EstimateInvoice(i.Id, i.Number, i.Date, Money.FromCents(i.TotalCents), i.IsVoid))], e.PoNumber);
     }
 }

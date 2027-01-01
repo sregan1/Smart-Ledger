@@ -11,6 +11,8 @@ export const bankLinesQuery = (id: number, status: LineStatus) => queryOptions({
 })
 export const bankRulesQuery = queryOptions({ queryKey: ['bank', 'rules'], queryFn: () => unwrap(api.GET('/api/bank/rules')) })
 
+export const bankConnectionQuery = queryOptions({ queryKey: ['bank', 'connection'], queryFn: () => unwrap(api.GET('/api/bank/connection')) })
+
 export const typeText: Record<Schemas['TransactionType'], string> = {
   Journal: 'Journal entry', Invoice: 'Invoice', CreditMemo: 'Credit memo', Payment: 'Payment', Deposit: 'Deposit', Expense: 'Expense', Transfer: 'Transfer', OpeningBalance: 'Opening balance', Refund: 'Refund', Payroll: 'Payroll', WriteOff: 'Depreciation', Disposal: 'Equipment sale', Bill: 'Bill', VendorCredit: 'Vendor credit', BillPayment: 'Bill payment',
 }

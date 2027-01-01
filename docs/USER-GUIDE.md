@@ -148,6 +148,25 @@ Good to know:
 
 *Example:* you paid $900 rent from your bank in March, before these books began.  The $900 shows in last year's rent.  Your bank balance here stays the same, because your starting balance already had that $900 taken out.
 
+### Clean up what came along
+
+Old books usually have a few mistakes in them.  **Clean up** lists the likely ones, so you can work through them one at a time.  Home links to it after an import, and so does the month-end checklist.
+
+![Clean up, listing invoices unpaid for more than a year, with buttons to write each one off or mark it as fine](images/clean-up.png)
+
+| It lists | Usually because |
+|---|---|
+| Invoices unpaid for more than a year | They'll never be paid, or the payment is recorded somewhere else |
+| Customer money that isn't on an invoice | A payment was entered twice, or never put toward its invoice |
+| Entries that look the same | One is a copy |
+| Payments that were never deposited | The deposit was recorded some other way |
+| Entries without a real category | Nobody chose one |
+| Accounts that point the wrong way | Something landed in the wrong account |
+
+Open one to fix it on its own page, and it leaves the list by itself.  If it's right as it is, choose **It's fine**.  That never changes your books, and you can take it back at the bottom of the page.
+
+If you've already filed taxes for a year, ask your accountant before changing anything in it.
+
 ## Home and the month-end checklist
 
 **Home** shows your cash, what customers owe, this year's profit, and a list of what needs your attention.
@@ -270,6 +289,34 @@ An invoice counts as soon as it's saved.  On cash-basis reports, its income wait
 Set your logo, usual message, and sales tax rate in **Settings**.
 
 To fix an invoice, choose **Edit**.  To cancel it, choose **More**, then **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
+
+Did your customer give you a purchase order number?  Choose **Add a purchase order number** on the invoice or estimate.  It's printed near the top, so their office can match it up, and you can search for it.
+
+### A link to pay online
+
+You can give customers a link to pay by card or bank transfer.
+
+1. Open an account with a payment company, such as Stripe, PayPal, or Square, and make a payment link there.
+2. In **Settings**, under **Invoices**, paste it into **Link to pay online**, and save.
+
+It now appears on every unpaid invoice's PDF, in its email, and in reminders.  For one invoice, choose a different link, or none, when you edit it.
+
+Two things to know:
+
+- **The payment company keeps a share.**  For example, Stripe's listed price in January 2027 is 2.9% plus $0.30 for a card, which is $145.30 on a $5,000 invoice.  Its bank payments cost 0.8%, up to $5.00.
+- **You still record the payment here.**  Smart Ledger isn't told when someone pays.  If the bank gets less than the invoice, record the full payment, then the fee as an expense.
+
+### When a customer won't pay
+
+**Add a late fee:** on an overdue invoice, choose **More**, then **Add a late fee**.  The fee goes on its own new invoice that names the late one.  Charge one only if your agreement allows it.
+
+**Write it off:** once you've given up, choose **More**, then **Write off**.  What they still owe goes to zero, and the invoice stays on file, marked **Written off**.
+
+- On the cash basis, your reports don't change.  That money never counted as income, so there's nothing to deduct.
+- On the accrual basis, your income goes down on the day you write it off.
+- If they pay after all, open the invoice, choose **Undo the write-off**, then record the payment.  If that year is already finished, leave it alone, and make a new invoice for what they pay.
+
+Use this only for real work that won't be paid.  If the invoice was a mistake, edit or void it.
 
 ### Sales receipts
 
@@ -562,6 +609,29 @@ An automatic rule leaves a line for you when it:
 Lines it added are marked **Automatic** under **Done**.  **Undo** takes one back, and the rule won't add it again.  To turn a rule off, choose **Rules** at the top.
 
 Importing the same dates twice is safe; lines you already have are skipped.  If you switch between CSV and another format for the same dates, watch for the duplicate warning.  **Undo**, under **Done**, puts a line back to review.
+
+### Connect your bank
+
+Tired of downloading files?  New activity can arrive by itself, once a day.
+
+![Two bank accounts connected, with where each one goes](images/bank-connection.png)
+
+A separate company, [SimpleFIN Bridge](https://beta-bridge.simplefin.org/), passes along what your bank lists.  It charges $1.50 a month or $15 a year, plus tax, as of January 2027.  Smart Ledger gets none of it.
+
+1. Open an account with SimpleFIN Bridge, and add your bank there.
+2. Get a setup code.  They call it a setup token.
+3. In **Bank activity**, choose **Bank connection**, paste the code, and choose **Connect**.  A code works only once.
+4. Choose where each account goes, and the first day to bring in.  Nothing comes in from an account you leave at **Nowhere**.
+
+Then work through **To review** as usual.  Your rules work the same way.
+
+- **Your money is safe from it.**  The connection can only read, and Smart Ledger never sees your bank password.
+- **Nothing counts twice.**  If you've already imported a file for the same days, the same charge is recognized.  Anything it can't be sure about is marked as a possible duplicate for you to decide.
+- **It checks once a day** while the computer is on, and catches up after it's been off.  **Check now** works once an hour.
+- **If it stops,** Home and Bank activity tell you why.  Usually the bank wants you to sign in again at SimpleFIN Bridge.  Importing files still works.
+- **To stop,** choose **Remove the connection**, then cancel at SimpleFIN Bridge too.  Lines that already came in stay.
+
+The connection isn't kept in your backups, so after moving to a new computer, paste in a new code.
 
 ## Reconciling
 

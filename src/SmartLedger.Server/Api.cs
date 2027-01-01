@@ -14,7 +14,7 @@ public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin);
 public record PasswordChange(string CurrentPassword, string NewPassword);
 public record CompanyInfo(string Name, string Address, string Email, string Phone, string Website, DateOnly BooksBegin, bool CashBasis, DateOnly? ClosingDate, bool HasLogo,
-    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth);
+    string SalesTaxName, decimal SalesTaxPercent, string InvoiceMessage, int FiscalYearStartMonth, string PayLink);
 public record CompanyUpdate(string Name, string Address, string Email, string Phone, string Website, bool CashBasis);
 public record ClosingDateUpdate(DateOnly? ClosingDate);
 public record AccountInfo(int Id, string Number, string Name, AccountType Type, SystemRole Role, string Description, bool IsActive, TaxLine? TaxLine);
@@ -51,6 +51,8 @@ public static class Api
         api.MapPayments();
         api.MapSpending();
         api.MapBank();
+        api.MapBankConnection();
+        api.MapCleanUp();
         api.MapReconcile();
         api.MapStarting();
         api.MapQuickBooks();
@@ -152,9 +154,9 @@ public static class Api
         api.MapGet("/company", async (LedgerDb db) => (await db.Company.Select(c => new { Company = new CompanySettings
         {
             Name = c.Name, Address = c.Address, Email = c.Email, Phone = c.Phone, Website = c.Website, BooksBegin = c.BooksBegin, CashBasis = c.CashBasis,
-            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage, FiscalYearStartMonth = c.FiscalYearStartMonth,
+            ClosingDate = c.ClosingDate, SalesTaxName = c.SalesTaxName, SalesTaxPercentE4 = c.SalesTaxPercentE4, InvoiceMessage = c.InvoiceMessage, PayLink = c.PayLink, FiscalYearStartMonth = c.FiscalYearStartMonth,
         }, HasLogo = c.Logo != null }).ToListAsync()).Select(x => new CompanyInfo(x.Company.Name, x.Company.Address, x.Company.Email, x.Company.Phone, x.Company.Website,
-            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage, x.Company.FiscalYearStartMonth)).Single());
+            x.Company.BooksBegin, x.Company.CashBasis, x.Company.ClosingDate, x.HasLogo, x.Company.SalesTaxName, Money.FromE4(x.Company.SalesTaxPercentE4), x.Company.InvoiceMessage, x.Company.FiscalYearStartMonth, x.Company.PayLink)).Single());
 
         api.MapPut("/company", async (CompanyUpdate input, LedgerDb db, ClaimsPrincipal user) =>
         {

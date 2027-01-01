@@ -12,6 +12,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
     public DbSet<EmailSettings> Email => Set<EmailSettings>();
     public DbSet<BackupCopySettings> BackupCopy => Set<BackupCopySettings>();
     public DbSet<UpdateCheck> Updates => Set<UpdateCheck>();
+    public DbSet<BankLink> BankLink => Set<BankLink>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -31,6 +32,11 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<Identity
         {
             e.Property(s => s.Id).ValueGeneratedNever();
             e.ToTable(t => t.HasCheckConstraint("CK_Updates_Single", "Id = 1"));
+        });
+        model.Entity<BankLink>(e =>
+        {
+            e.Property(s => s.Id).ValueGeneratedNever();
+            e.ToTable(t => t.HasCheckConstraint("CK_BankLink_Single", "Id = 1"));
         });
     }
 }
@@ -55,6 +61,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<BankLine> BankLines => Set<BankLine>();
     public DbSet<BankRule> BankRules => Set<BankRule>();
     public DbSet<BankLayout> BankLayouts => Set<BankLayout>();
+    public DbSet<BankFeed> BankFeeds => Set<BankFeed>();
+    public DbSet<BankLineCopy> BankLineCopies => Set<BankLineCopy>();
     public DbSet<EntryTemplate> EntryTemplates => Set<EntryTemplate>();
     public DbSet<StartingItem> StartingItems => Set<StartingItem>();
     public DbSet<HistoryImport> HistoryImports => Set<HistoryImport>();
@@ -85,6 +93,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
+    public DbSet<CleanUpFine> CleanUpFine => Set<CleanUpFine>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<ReminderStage> ReminderStages => Set<ReminderStage>();
     public DbSet<EmailRecord> Emails => Set<EmailRecord>();
@@ -163,6 +172,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(s => s.Estimate).WithMany().HasForeignKey(s => s.EstimateId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(s => s.ReceiptPayment).WithOne().HasForeignKey<SalesDocument>(s => s.ReceiptPaymentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(s => s.WritesOff).WithMany().HasForeignKey(s => s.WritesOffId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<SalesLine>(e =>
@@ -321,7 +331,24 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(i => i.Transaction).WithMany().HasForeignKey(i => i.TransactionId).OnDelete(DeleteBehavior.Restrict);
         });
-        model.Entity<BankImport>().HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<BankImport>(e =>
+        {
+            e.HasOne(i => i.Account).WithMany().HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<BankFeed>().WithMany().HasForeignKey(i => i.FeedId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<BankFeed>(e =>
+        {
+            e.HasIndex(f => f.Key).IsUnique();
+            // Two connected accounts going to one of yours would mix their lines together.
+            e.HasIndex(f => f.AccountId).IsUnique();
+            e.HasOne(f => f.Account).WithMany().HasForeignKey(f => f.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_BankFeeds_Start", "(AccountId IS NULL) = (StartFrom IS NULL)"));
+        });
+        model.Entity<BankLineCopy>(e =>
+        {
+            e.HasOne(c => c.Line).WithMany().HasForeignKey(c => c.LineId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<BankFeed>().WithMany().HasForeignKey(c => c.FeedId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<BankLine>(e =>
         {
             e.Property(l => l.Status).HasConversion<string>();
@@ -396,6 +423,11 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         {
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_Lines_NotZero", "Cents <> 0"));
+        });
+        model.Entity<CleanUpFine>(e =>
+        {
+            e.HasKey(f => new { f.Kind, f.RecordId });
+            e.Property(f => f.Kind).HasConversion<string>();
         });
         model.Entity<EmailTemplate>(e =>
         {

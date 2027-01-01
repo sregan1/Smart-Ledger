@@ -20,6 +20,7 @@ const filters: Record<SaleKind, { label: string; test: (r: Row) => boolean }[]> 
     { label: 'Overdue', test: (r) => r.status === 'Overdue' },
     { label: 'Not sent', test: (r) => r.status === 'NotSent' },
     { label: 'Paid', test: (r) => r.status === 'Paid' },
+    { label: 'Written off', test: (r) => r.status === 'WrittenOff' },
     { label: 'Sales receipts', test: (r) => r.isReceipt },
   ],
   CreditMemo: [
@@ -50,7 +51,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
 
   const all = useMemo(() => sales.data ?? [], [sales.data])
   const q = text.trim().toLowerCase()
-  const rows = useMemo(() => all.filter((r) => filters[kind][filter].test(r) && `${r.number} ${r.customerName}`.toLowerCase().includes(q)), [all, kind, filter, q])
+  const rows = useMemo(() => all.filter((r) => filters[kind][filter].test(r) && `${r.number} ${r.customerName} ${r.poNumber}`.toLowerCase().includes(q)), [all, kind, filter, q])
   const create = <>{invoice && <Link to="/sales-receipts/new"><Button>New sales receipt</Button></Link>}<Link to={k.create}><Button variant="primary">New {k.name}</Button></Link></>
 
   return (
@@ -78,7 +79,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
               <Button key={f.label} variant={i === filter ? 'primary' : 'secondary'} aria-pressed={i === filter} onClick={() => setFilter(i)}>{f.label}</Button>
             ))}
           </div>
-          <input className="input max-w-60" type="search" aria-label="Find by number or customer" placeholder="Number or customer" value={text} onChange={(e) => setText(e.target.value)} />
+          <input className="input max-w-60" type="search" aria-label="Find by number or customer" placeholder={invoice ? 'Number, customer, or PO' : 'Number or customer'} value={text} onChange={(e) => setText(e.target.value)} />
         </div>
         {rows.length === 0 ? <p className="text-sm text-slate-600 dark:text-slate-400">Nothing matches.</p> : <DataTable data={rows} columns={columns} label={invoice ? 'Invoices' : 'Credit memos'} />}
       </>}

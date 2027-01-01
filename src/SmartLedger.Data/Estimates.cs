@@ -20,6 +20,7 @@ public class Estimate
     public DateOnly ExpiresOn { get; set; }
     public string BillTo { get; set; } = "";
     public string Message { get; set; } = "";
+    public string PoNumber { get; set; } = "";
     public string TaxName { get; set; } = "";
     public long TaxPercentE4 { get; set; }
     public long TaxCents { get; set; }
@@ -53,7 +54,7 @@ public class EstimateLine
 /// <param name="Percent">A share of the whole estimate, before sales tax.</param>
 public record EstimateStage(decimal? Amount, decimal? Percent);
 /// <param name="Tax">What the sales tax should come to, so that the stages add up to the estimate.</param>
-public record EstimateDraft(int CustomerId, int EstimateId, IReadOnlyList<SalesLineInput> Lines, decimal TaxPercent, decimal? Tax);
+public record EstimateDraft(int CustomerId, int EstimateId, IReadOnlyList<SalesLineInput> Lines, decimal TaxPercent, decimal? Tax, string PoNumber);
 
 public class EstimateService(LedgerDb db, LedgerService ledger)
 {
@@ -107,6 +108,7 @@ public class EstimateService(LedgerDb db, LedgerService ledger)
         if (totals.TotalCents <= 0) throw new LedgerException("An estimate must total more than zero.");
 
         (estimate.Number, estimate.CustomerId, estimate.Date, estimate.ExpiresOn, estimate.BillTo, estimate.Message) = (input.Number, input.CustomerId, input.Date, input.DueDate, input.BillTo.Trim(), input.Message.Trim());
+        estimate.PoNumber = SalesService.CheckPo(input.PoNumber);
         estimate.TaxName = totals.TaxCents == 0 ? "" : await db.Company.Select(c => c.SalesTaxName).SingleAsync();
         (estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents) = (Money.ToE4(input.TaxPercent), totals.TaxCents, totals.TotalCents);
         estimate.Lines = [.. input.Lines.Select((l, i) => new EstimateLine
@@ -192,7 +194,7 @@ public class EstimateService(LedgerDb db, LedgerService ledger)
             var before = await db.Sales.Where(s => s.EstimateId == id && !s.Transaction.IsVoid).ToListAsync();
             if (before.All(s => s.TaxPercentE4 == estimate.TaxPercentE4)) tax = Money.FromCents(estimate.TaxCents - before.Sum(s => s.TaxCents));
         }
-        return new(estimate.CustomerId, id, result, Money.FromE4(estimate.TaxPercentE4), tax);
+        return new(estimate.CustomerId, id, result, Money.FromE4(estimate.TaxPercentE4), tax, estimate.PoNumber);
     }
 
     /// <summary>What live invoices have billed for each line of an estimate.</summary>

@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { ChevronDown, FileSpreadsheet, FileText, FolderDown } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
+import { EntryLink } from '../components/entry-link'
 import { GlossaryTip, HowThisWorks, PageHeader } from '../components/help'
 import { Button, Dialog, ErrorNote, Field, Loading } from '../components/ui'
 import { formatDate, formatMoney, today } from '../format'
@@ -233,28 +234,7 @@ export function LedgerView() {
   )
 }
 
-type Row = Report['rows'][0]
 const link = 'underline decoration-slate-400 underline-offset-2 hover:decoration-emerald-700 hover:text-emerald-800 dark:hover:text-emerald-300'
-
-function EntryLink({ row, children }: { row: Row; children: React.ReactNode }) {
-  const params = { id: String(row.transactionId) }
-  switch (row.transactionId === null ? null : row.transactionType) {
-    case 'Invoice': return <Link to="/invoices/$id" params={params} className={link}>{children}</Link>
-    case 'CreditMemo': return <Link to="/credit-memos/$id" params={params} className={link}>{children}</Link>
-    case 'Payment': return <Link to="/payments/$id" params={params} className={link}>{children}</Link>
-    case 'Deposit': return <Link to="/deposits/$id" params={params} className={link}>{children}</Link>
-    case 'Expense': return <Link to="/expenses/$id" params={params} className={link}>{children}</Link>
-    case 'Payroll': return <Link to="/payroll/$id" params={params} className={link}>{children}</Link>
-    case 'Bill': case 'VendorCredit': return <Link to="/bills/$id" params={params} className={link}>{children}</Link>
-    case 'BillPayment': return <Link to="/bill-payments/$id" params={params} className={link}>{children}</Link>
-    case 'WriteOff': case 'Disposal': return <Link to="/equipment" className={link}>{children}</Link>
-    case 'Transfer': return <Link to="/transfers" className={link}>{children}</Link>
-    case 'Journal': return <Link to="/journal" className={link}>{children}</Link>
-    case 'Refund': return <Link to="/refunds/$id" params={params} className={link}>{children}</Link>
-    case 'OpeningBalance': return <Link to="/start" className={link}>{children}</Link>
-    default: return children
-  }
-}
 
 function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
   const texts = r.textColumns.length
@@ -276,7 +256,7 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
           return (
             <tr key={n} className={`${strong ? 'font-semibold' : ''} ${row.kind === 'Detail' && !isLedger ? 'text-slate-600 dark:text-slate-400' : ''} ${line}`}>
               {spanned ? <th scope="row" colSpan={texts} className={`px-4 py-1.5 text-left ${row.kind === 'Section' ? 'pt-4' : ''}`}>{row.texts[texts - 1]}</th>
-                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{row.projectId ? <Link to="/projects/$id" params={{ id: String(row.projectId) }} className={link}>{t}</Link> : i === 0 && row.kind === 'Detail' ? <EntryLink row={row}>{t}</EntryLink> : t}</td>)}
+                : row.texts.map((t, i) => <td key={i} className={`px-4 py-1.5 ${row.kind === 'Section' ? 'pt-4' : ''} ${isLedger && i === 0 ? 'whitespace-nowrap' : ''}`} style={isLedger ? undefined : { paddingLeft: `${1 + row.level * 1.25}rem` }}>{row.projectId ? <Link to="/projects/$id" params={{ id: String(row.projectId) }} className={link}>{t}</Link> : i === 0 && row.kind === 'Detail' ? <EntryLink type={row.transactionType} id={row.transactionId}>{t}</EntryLink> : t}</td>)}
               {row.values.map((v, i) => {
                 const c = r.columns[i]
                 const shown = v === null ? '' : c.kind === 'Percent' ? `${v.toFixed(1)}%` : c.kind === 'Hours' ? formatTime(v) : formatMoney(v)

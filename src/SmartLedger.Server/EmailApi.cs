@@ -129,7 +129,7 @@ public static partial class EmailApi
 
     /// <summary>What an email is about, and everything needed to write it.</summary>
     /// <param name="Name">For History, such as "Invoice 1001".</param>
-    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> File, bool IsVoid = false, bool IsSent = true, EmailKind? Wording = null);
+    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> File, bool IsVoid = false, bool IsSent = true, EmailKind? Wording = null, string PayUrl = "");
 
     internal static async Task<Subject> SubjectAsync(LedgerDb db, EmailKind kind, int id)
     {
@@ -147,7 +147,8 @@ public static partial class EmailApi
         {
             ["Number"] = sale.Transaction.Number, ["Date"] = Long(sale.Transaction.Date), ["DueDate"] = Long(sale.DueDate),
             ["Total"] = Money.Format(sale.TotalCents), ["Balance"] = Money.Format(sale.TotalCents - applied),
-        }), () => SalesApi.PdfAsync(db, sale), sale.Transaction.IsVoid, sale.SentAt is not null, sale.ReceiptPaymentId is null ? null : EmailKind.SalesReceipt);
+        }), () => SalesApi.PdfAsync(db, sale), sale.Transaction.IsVoid, sale.SentAt is not null, sale.ReceiptPaymentId is null ? null : EmailKind.SalesReceipt,
+            SalesApi.PayUrl(sale, await db.Company.Select(c => c.PayLink).SingleAsync(), applied));
     }
 
     /// <summary>Adds the names every email can use.</summary>
@@ -163,7 +164,7 @@ public static partial class EmailApi
     {
         var text = EmailTemplates.Fill(wording, about.Values);
         var settings = await sender.SettingsAsync();
-        return new(IsReady(settings, secrets), settings.FromAddress, about.Customer.Email, text.Subject, text.Body, about.FileName);
+        return new(IsReady(settings, secrets), settings.FromAddress, about.Customer.Email, text.Subject, PayLinks.AddTo(text.Body, about.PayUrl), about.FileName);
     }
 
     internal static async Task<IEnumerable<EmailInfo>> HistoryAsync(IQueryable<EmailRecord> emails, int? version) =>

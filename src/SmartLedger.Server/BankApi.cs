@@ -7,7 +7,8 @@ using SmartLedger.Data;
 namespace SmartLedger.Server;
 
 /// <param name="BookBalance">What the books say today.  For a card, a positive number is what you owe.</param>
-public record BankAccountInfo(int Id, string Name, bool IsCard, decimal BookBalance, int ToReview, DateTime? LastImport, decimal? BankBalance, DateOnly? BankBalanceDate);
+/// <param name="ConnectionProblem">Why its bank connection isn't bringing everything in.</param>
+public record BankAccountInfo(int Id, string Name, bool IsCard, decimal BookBalance, int ToReview, DateTime? LastImport, decimal? BankBalance, DateOnly? BankBalanceDate, bool IsConnected, string ConnectionProblem);
 public record UndoRequest(string? OverrideReason = null);
 public record AcceptRequest(IReadOnlyList<int> LineIds);
 public record AcceptResult(int Done, IReadOnlyList<string> Problems);
@@ -30,12 +31,15 @@ public static class BankApi
                 a.Id, a.Name, a.Type, Balance = db.Lines.Where(l => l.AccountId == a.Id && !l.Transaction.IsVoid).Sum(l => l.Cents), ToReview = db.BankLines.Count(l => l.AccountId == a.Id && l.Status == BankLineStatus.ToReview),
                 Last = db.BankImports.Where(i => i.AccountId == a.Id).Max(i => (DateTime?)i.At),
                 Bank = db.BankImports.Where(i => i.AccountId == a.Id && i.BalanceCents != null && i.BalanceDate != null).OrderByDescending(i => i.BalanceDate).Select(i => new { i.BalanceCents, i.BalanceDate }).FirstOrDefault(),
+                Feed = db.BankFeeds.Where(f => f.AccountId == a.Id).Select(f => new { f.BalanceCents, f.BalanceDate, f.Problem }).FirstOrDefault(),
             }).ToListAsync();
             return rows.Select(r =>
             {
                 var sign = r.Type == AccountType.CreditCard ? -1 : 1;
+                // Whichever is newer: what the last file said, or the connection.
+                var (cents, day) = r.Feed is { BalanceCents: not null } f && !(r.Bank?.BalanceDate > f.BalanceDate) ? (f.BalanceCents, f.BalanceDate) : (r.Bank?.BalanceCents, r.Bank?.BalanceDate);
                 return new BankAccountInfo(r.Id, r.Name, sign < 0, Money.FromCents(sign * r.Balance), r.ToReview, r.Last is null ? null : DateTime.SpecifyKind(r.Last.Value, DateTimeKind.Utc),
-                    r.Bank?.BalanceCents is { } b ? Money.FromCents(sign * b) : null, r.Bank?.BalanceDate);
+                    cents is { } b ? Money.FromCents(sign * b) : null, day, r.Feed is not null, r.Feed?.Problem ?? "");
             });
         });
         bank.MapPost("/accounts/{id:int}/import", (int id, BankImportRequest input, BankService service, ClaimsPrincipal user) => service.ImportAsync(id, input, Name(user))).WithMetadata(new RequestSizeLimitAttribute(MaxFileBytes));

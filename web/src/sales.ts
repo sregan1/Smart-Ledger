@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from './api/client'
 import type { Paid } from './components/paid'
-import { addDays } from './format'
+import { addDays, formatDate, today } from './format'
 
 export type SaleKind = 'Invoice' | 'CreditMemo'
 export type Sale = Schemas['SaleInfo']
@@ -43,7 +43,7 @@ export type DocKind = SaleKind | 'Estimate' | 'Recurring' | 'SalesReceipt'
 export type MailKind = Exclude<DocKind, 'Recurring' | 'SalesReceipt'>
 /** When a recurring invoice repeats. */
 export type Repeat = Pick<Schemas['RecurringInput'], 'every' | 'lastDate' | 'isActive'>
-export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber'> & { applied: unknown[]; repeat?: Repeat; receipt?: Sale['receipt'] }
+export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber' | 'poNumber' | 'payLink'> & { applied: unknown[]; repeat?: Repeat; receipt?: Sale['receipt'] }
 
 export const docKinds = {
   ...saleKinds,
@@ -55,15 +55,15 @@ export const docKinds = {
 
 const editable = (e: EstimateInfo): Editable => ({
   id: e.summary.id, version: e.version, number: e.summary.number, date: e.summary.date, dueDate: e.summary.expiresOn, termName: '', customerId: e.summary.customerId, billTo: e.billTo, message: e.message,
-  taxPercent: e.taxPercent, tax: e.tax, showTime: false, estimateId: null, estimateNumber: '', applied: [],
+  taxPercent: e.taxPercent, tax: e.tax, poNumber: e.poNumber, payLink: null, showTime: false, estimateId: null, estimateNumber: '', applied: [],
   lines: e.lines.map((l) => ({ ...l, projectId: null, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagId: null, tagName: '' })),
 })
 
 export type RecurringInfo = Schemas['RecurringInfo']
 const editableRecurring = (r: RecurringInfo): Editable => ({
   id: r.summary.id, version: r.version, number: r.summary.name, date: r.firstDate, dueDate: addDays(r.firstDate, r.dueDays), termName: r.termName, customerId: r.summary.customerId, billTo: r.billTo, message: r.message,
-  taxPercent: r.taxPercent, tax: 0, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
-  lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagId: null, tagName: '' })),
+  taxPercent: r.taxPercent, tax: 0, poNumber: r.poNumber, payLink: r.payLink, showTime: false, estimateId: null, estimateNumber: '', applied: [], repeat: { every: r.summary.every, lastDate: r.lastDate, isActive: r.summary.isActive },
+  lines: r.lines.map((l) => ({ ...l, amount: 0, projectName: '', isFee: false, timeIds: [], costIds: [], estimateLine: null, tagName: '' })),
 })
 /** The form's version of a saved one, for changing just the schedule. */
 export const recurringBody = (r: RecurringInfo, change: Partial<Repeat>): Schemas['RecurringInput'] => {
@@ -108,7 +108,7 @@ export const previewPdf: Record<MailKind, (body: SalesInput, n?: number) => Prom
 }
 
 /** Lines worked out somewhere else, to be checked in the editor before saving. */
-export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string; date?: string; dueDate?: string; termName?: string }
+export interface SaleStart { customerId: number; lines: Schemas['SalesLineInput'][]; showTime?: boolean; estimateId?: number; taxPercent?: number; tax?: number | null; name?: string; date?: string; dueDate?: string; termName?: string; poNumber?: string }
 
 /** Name and address for the invoice, without repeating the name if the address already starts with it. */
 export function billToFor(c: Schemas['CustomerInfo']) {
@@ -122,6 +122,15 @@ export const usualIncome = (accounts: Schemas['AccountInfo'][]) => {
   const income = accounts.filter((a) => a.isActive && (a.type === 'Income' || a.type === 'OtherIncome'))
   return (income.find((a) => a.name === 'Consulting Income') ?? income[0])?.id ?? 0
 }
+
+/** An invoice for paying another one late.  It's dated today, and due right away. */
+export const lateFee = (of: Sale, amount: number, accounts: Schemas['AccountInfo'][]): SaleStart => ({
+  customerId: of.customerId, date: today(), dueDate: today(), termName: '', taxPercent: 0, poNumber: of.poNumber,
+  lines: [{
+    serviceId: null, description: `Late fee on invoice ${of.number}, which was due ${formatDate(of.dueDate)}`, quantity: 1, rate: amount, taxable: false, projectId: null, tagId: null, isFee: false, timeIds: [], costIds: [], estimateLine: null,
+    accountId: accounts.find((a) => a.isActive && (a.type === 'Income' || a.type === 'OtherIncome') && /late fee|finance charge/i.test(a.name))?.id ?? usualIncome(accounts),
+  }],
+})
 
 export const recurringQuery = queryOptions({ queryKey: ['recurring'], queryFn: () => unwrap(api.GET('/api/recurring')) })
 export const recurringOneQuery = (n: number) => queryOptions({ queryKey: ['recurring', n], queryFn: () => unwrap(api.GET('/api/recurring/{id}', id(n))) })
@@ -151,5 +160,5 @@ export const emailCalls: Record<MailKind, { draft: (n: number) => Promise<Schema
 export const emailsQuery = (kind: MailKind, n: number) => queryOptions({ queryKey: ['emails', kind, n], queryFn: () => emailCalls[kind].history(n) })
 
 export const statusText: Record<Schemas['SalesStatus'], string> = {
-  NotSent: 'Not sent', Sent: 'Sent', PartlyPaid: 'Partly paid', Paid: 'Paid', Overdue: 'Overdue', Void: 'Void', Unused: 'Unused', PartlyUsed: 'Partly used', Used: 'Used',
+  NotSent: 'Not sent', Sent: 'Sent', PartlyPaid: 'Partly paid', Paid: 'Paid', Overdue: 'Overdue', Void: 'Void', Unused: 'Unused', PartlyUsed: 'Partly used', Used: 'Used', WrittenOff: 'Written off',
 }

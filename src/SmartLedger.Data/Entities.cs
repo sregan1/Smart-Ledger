@@ -142,6 +142,8 @@ public class CompanySettings
     public int TimeRounding { get; set; }
     /// <summary>Starting message for new invoices, such as how to pay.</summary>
     public string InvoiceMessage { get; set; } = "";
+    /// <summary>Where customers can pay online.  Shown on invoices and in their emails.</summary>
+    public string PayLink { get; set; } = "";
     /// <summary>Kept in the database so that a backup is always one complete file.</summary>
     public byte[]? Logo { get; set; }
     public string? LogoContentType { get; set; }

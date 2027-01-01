@@ -13,4 +13,4 @@ Only the latest release gets fixes.
 - It answers only to the computer it's installed on, not to your network or the internet.
 - It runs under its own Windows account, and its data folder is closed to other people who use the computer.
 - Your books aren't encrypted on the disk, so use BitLocker or something like it.  Copies of your backups can be locked with a password.
-- It goes online only to look for a new version, which you can turn off, and to send email you've set up.
+- It goes online only to look for a new version, which you can turn off, to send email you've set up, and to get bank activity if you connect your bank.

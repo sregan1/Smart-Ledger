@@ -41,8 +41,9 @@ public static class SalesPdf
     private sealed record Figure(string Label, long Cents, bool Strong = false);
 
     /// <param name="applied">Payments and credits so far.</param>
+    /// <param name="writtenOff">Closed without being paid, so it must not say so.</param>
     /// <param name="time">Listed on their own page.  Leave empty for none.</param>
-    public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time)
+    public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time, bool writtenOff = false)
     {
         var invoice = sale.Transaction.Type == TransactionType.Invoice;
         var receipt = sale.ReceiptPayment;
@@ -51,7 +52,8 @@ public static class SalesPdf
         var owed = sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied;
         if (receipt is not null) facts.Add(("Paid by", $"{(receipt.Method == PaymentMethod.Ach ? "ACH" : receipt.Method.ToString())} {receipt.Transaction.Number}".Trim()));
         else if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
-        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
+        facts.Insert(2, ("Your PO", sale.PoNumber));
+        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 && !writtenOff ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
         Items(section, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents)];
         // The total and what's owed are the same until something is paid, so only one of them is shown.
@@ -60,6 +62,7 @@ public static class SalesPdf
         if (applied != 0) figures.Add(new(receipt is not null ? "Paid" : invoice ? "Payments and credits" : "Used", -applied));
         if (invoice || !same) figures.Add(new(invoice ? "Amount due" : "Credit left", owed, true));
         Totals(section, figures);
+        PayOnline(section, SalesApi.PayUrl(sale, company.PayLink, applied));
         Message(section, sale.Message);
         if (time.Count > 0) TimePage(section, $"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}", time);
         return Finish(document, section, company, $"{title} {sale.Transaction.Number}");
@@ -67,7 +70,7 @@ public static class SalesPdf
 
     public static byte[] Estimate(CompanySettings company, Estimate estimate)
     {
-        var (document, section) = Start(company, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
+        var (document, section) = Start(company, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Your PO", estimate.PoNumber), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
         Items(section, estimate.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         Totals(section, [.. Tax(estimate.TaxName, estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents), new("Total", estimate.TotalCents, true)]);
         Message(section, estimate.Message);
@@ -225,6 +228,19 @@ public static class SalesPdf
             Cell(r.Cells[1], label, true);
             Cell(r.Cells[2], Money.Format(cents), true);
         }
+    }
+
+    /// <summary>A link that works when clicked, and can be typed in from paper.</summary>
+    private static void PayOnline(Section section, string link)
+    {
+        if (link == "") return;
+        var p = section.AddParagraph();
+        p.Format.SpaceBefore = 14;
+        p.Format.Alignment = ParagraphAlignment.Right;
+        p.AddFormattedText("Pay online: ", TextFormat.Bold);
+        var text = p.AddHyperlink(link, HyperlinkType.Web).AddFormattedText(link.Length <= 90 ? link[8..] : "open this link to pay");
+        text.Color = Color.FromRgb(4, 120, 87);
+        text.Underline = Underline.Single;
     }
 
     private static void Message(Section section, string message)

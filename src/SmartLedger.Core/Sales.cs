@@ -9,7 +9,7 @@ public record SalesTotals(IReadOnlyList<long> LineCents, long SubtotalCents, lon
     public long TotalCents => SubtotalCents + TaxCents;
 }
 
-public enum SalesStatus { NotSent, Sent, PartlyPaid, Paid, Overdue, Void, Unused, PartlyUsed, Used }
+public enum SalesStatus { NotSent, Sent, PartlyPaid, Paid, Overdue, Void, Unused, PartlyUsed, Used, WrittenOff }
 
 public static partial class SalesRules
 {
@@ -41,9 +41,9 @@ public static partial class SalesRules
         if (decimal.Round(value, 4) != value) throw new LedgerException($"A {what} can have at most four decimal places.");
     }
 
-    public static SalesStatus InvoiceStatus(bool isVoid, bool sent, DateOnly due, DateOnly today, long total, long balance) =>
+    public static SalesStatus InvoiceStatus(bool isVoid, bool sent, DateOnly due, DateOnly today, long total, long balance, bool writtenOff = false) =>
         isVoid ? SalesStatus.Void
-        : balance == 0 ? SalesStatus.Paid
+        : balance == 0 ? writtenOff ? SalesStatus.WrittenOff : SalesStatus.Paid
         : due < today ? SalesStatus.Overdue
         : balance < total ? SalesStatus.PartlyPaid
         : sent ? SalesStatus.Sent : SalesStatus.NotSent;

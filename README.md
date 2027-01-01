@@ -32,6 +32,8 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Recurring expenses that recognize each charge, and tell you when one is missing or its price changes
 - Customer statements by PDF or email, for one customer or many at once
 - Late-payment reminders, written for you, with a warning when the payment may already be in
+- An optional link to pay online on invoices and emails, from any payment company
+- Late fees, and write-offs for invoices that won't be paid
 - Customer payments, partial payments, credit, refunds, and bank deposits
 - Expenses with split categories, receipts, vendors, credit cards, and transfers
 - Receipts read on your own computer, from PDFs or photos, and matched to their charges
@@ -40,6 +42,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - An equipment list with each year's depreciation, matched to your Balance Sheet
 - Pay runs from your payroll provider, checked before they're saved, with officer wages kept apart
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
+- An optional bank connection that brings in new activity each day, through [SimpleFIN Bridge](https://beta-bridge.simplefin.org/)
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
 - One file to move from QuickBooks Desktop: lists, starting balances, and history from a portable company file, checked against QuickBooks to the cent
 - Reconciling against bank statements
@@ -56,6 +59,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - A tax summary by line of Form 1120-S, and one file with the year's reports for your accountant
 - Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Saved reports whose dates move along by themselves, and sets of them that download together
+- A list of likely mistakes in your old books, to fix or mark as fine one at a time
 - A guided move from QuickBooks, with a dated checklist that compares both sets of totals
 - Daily and on-demand backups, a checked copy on another drive or OneDrive, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books
@@ -66,7 +70,7 @@ See the [user guide](docs/USER-GUIDE.md), the [accounting rules](docs/accounting
 
 ## Your data
 
-Your books stay on your computer, and only that computer can open Smart Ledger.  There's no account, tracking, or advertising.  It goes online only to look for a new version, which you can turn off, and to send email you've set up.  To report a security problem, see [SECURITY.md](SECURITY.md).
+Your books stay on your computer, and only that computer can open Smart Ledger.  There's no account, tracking, or advertising.  It goes online only to look for a new version, which you can turn off, to send email you've set up, and to get bank activity if you connect your bank.  To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Build the installer
 

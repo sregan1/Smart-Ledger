@@ -4,7 +4,7 @@ using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
-/// <summary>One file brought in from a bank.</summary>
+/// <summary>One file brought in from a bank, or new lines from the bank connection.</summary>
 public class BankImport
 {
     public int Id { get; set; }
@@ -16,6 +16,8 @@ public class BankImport
     /// <summary>What the bank said the balance was, when the file includes it.</summary>
     public long? BalanceCents { get; set; }
     public DateOnly? BalanceDate { get; set; }
+    /// <summary>The connected account it came from.  Null is a file.</summary>
+    public int? FeedId { get; set; }
 }
 
 public enum BankLineStatus { ToReview, Matched, Excluded }
@@ -132,31 +134,9 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         }
         else file = BankFiles.ReadOfx(input.Text);
 
-        var begins = await db.Company.Select(c => c.BooksBegin).SingleAsync();
-        var existing = await db.BankLines.AsNoTracking().Where(l => l.AccountId == accountId).Select(l => new { l.Date, l.Cents, l.Description, l.BankId }).ToListAsync();
-        var ids = existing.Where(l => l.BankId != "").Select(l => (l.BankId, l.Cents)).ToHashSet();
-        // Without a bank ID, count copies: a second identical coffee on the same day is real, but a second import of the first isn't.
-        static string Key(DateOnly date, long cents, string text) => $"{date:yyyyMMdd}|{cents}|{text.ToUpperInvariant()}";
-        var seen = existing.GroupBy(l => Key(l.Date, l.Cents, l.Description)).ToDictionary(g => g.Key, g => g.Count());
-        var similar = existing.GroupBy(l => (l.Date, l.Cents)).ToDictionary(g => g.Key, g => g.Count());
-        var inFile = new Dictionary<string, int>();
-        var preview = new List<BankPreviewLine>();
-        var fresh = new List<BankFileLine>();
-        foreach (var line in file.Lines)
-        {
-            bool known;
-            if (line.BankId != "") known = !ids.Add((line.BankId, line.Cents));
-            else
-            {
-                var key = Key(line.Date, line.Cents, line.Description);
-                var copy = inFile[key] = inFile.GetValueOrDefault(key) + 1;
-                known = copy <= seen.GetValueOrDefault(key);
-            }
-            var early = line.Date < begins;
-            var note = known ? "Already imported" : early ? "Before your books begin" : similar.ContainsKey((line.Date, line.Cents)) ? "Same date and amount as one you already have.  Check it when you review." : "";
-            preview.Add(new(line.Row, line.Date, line.Description, Money.FromCents(line.Cents), !known && !early, note));
-            if (!known && !early) fresh.Add(line);
-        }
+        var compared = await CompareAsync(accountId, null, file.Lines, input.Apply);
+        var preview = compared.Select(c => new BankPreviewLine(c.Line.Row, c.Line.Date, c.Line.Description, Money.FromCents(c.Line.Cents), c.IsNew, c.Note)).ToList();
+        var fresh = compared.Where(c => c.IsNew).Select(c => c.Line).ToList();
 
         var applied = input.Apply && fresh.Count > 0;
         if (applied)
@@ -169,6 +149,103 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         return new(isCsv, table?.Headers ?? [], columns, preview, file.Problems, fresh.Count, preview.Count - fresh.Count, file.AccountEnding, applied);
     });
 
+    /// <param name="ChangedId">A line that's already here, which the bank now gives a different amount.</param>
+    private sealed record Compared(BankFileLine Line, bool IsNew, string Note, int? ChangedId = null);
+
+    /// <summary>Works out which lines are already here, from the same place or from the other one.</summary>
+    /// <param name="feedId">The connected account they come from.  Null is a file.</param>
+    /// <param name="keep">Remember which lines came from both places.</param>
+    private async Task<List<Compared>> CompareAsync(int accountId, int? feedId, IReadOnlyList<BankFileLine> lines, bool keep)
+    {
+        var begins = await db.Company.Select(c => c.BooksBegin).SingleAsync();
+        var existing = await db.BankLines.AsNoTracking().Where(l => l.AccountId == accountId).OrderBy(l => l.Id).Select(l => new { l.Id, l.Date, l.Cents, l.Description, l.BankId, l.Import.FeedId }).ToListAsync();
+        var copies = await db.BankLineCopies.AsNoTracking().Where(c => c.Line.AccountId == accountId && c.FeedId == feedId).Select(c => new { c.LineId, c.Key, c.Line.Cents }).ToListAsync();
+        // Without a bank ID, count copies: a second identical coffee on the same day is real, but a second import of the first isn't.
+        static string Key(DateOnly date, long cents, string text) => $"{date:yyyyMMdd}|{cents}|{text.ToUpperInvariant()}";
+        var mine = existing.Where(l => l.FeedId == feedId).ToList();
+        var ids = mine.Where(l => l.BankId != "").Select(l => (Key: l.BankId, l.Cents, l.Id)).Concat(copies.Select(c => (c.Key, c.Cents, Id: c.LineId))).ToList();
+        var known = ids.Select(i => (i.Key, i.Cents)).ToHashSet();
+        var byId = ids.GroupBy(i => i.Key).ToDictionary(g => g.Key, g => g.Last());
+        var seen = mine.Select(l => Key(l.Date, l.Cents, l.Description)).Concat(copies.Select(c => c.Key)).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
+        var similar = existing.Select(l => (l.Date, l.Cents)).ToHashSet();
+        // What the other place has sent.  Each of those answers for one line from here, and no more.
+        var taken = copies.Select(c => c.LineId).ToHashSet();
+        var others = existing.Where(l => l.FeedId != feedId && !taken.Contains(l.Id)).GroupBy(l => (l.Date, l.Cents)).ToDictionary(g => g.Key, g => new Queue<int>(g.Select(l => l.Id)));
+        var here = new Dictionary<string, int>();
+        var result = new List<Compared>();
+        foreach (var line in lines)
+        {
+            var key = line.BankId != "" ? line.BankId : Key(line.Date, line.Cents, line.Description);
+            bool isKnown;
+            if (line.BankId == "") isKnown = (here[key] = here.GetValueOrDefault(key) + 1) <= seen.GetValueOrDefault(key);
+            // The connection never uses an ID twice, so a different amount means the bank corrected it.
+            else if (feedId is not null && byId.TryGetValue(key, out var old)) { result.Add(new(line, false, "Already imported", old.Cents != line.Cents ? old.Id : null)); continue; }
+            else isKnown = !known.Add((key, line.Cents));
+            if (isKnown) { result.Add(new(line, false, "Already imported")); continue; }
+            if (line.Date < begins) { result.Add(new(line, false, "Before your books begin")); continue; }
+            if (others.TryGetValue((line.Date, line.Cents), out var waiting) && waiting.TryDequeue(out var twin))
+            {
+                if (keep) db.BankLineCopies.Add(new BankLineCopy { LineId = twin, FeedId = feedId, Key = key });
+                result.Add(new(line, false, feedId is null ? "Already here from your bank connection" : "Already here from a file"));
+                continue;
+            }
+            result.Add(new(line, true, similar.Contains((line.Date, line.Cents)) ? "Same date and amount as one you already have.  Check it when you review." : ""));
+        }
+        return result;
+    }
+
+    /// <summary>Adds new lines from the bank connection, to be reviewed.</summary>
+    /// <returns>How many are new, and what the bank changed after it was handled.</returns>
+    internal async Task<(int Added, List<string> Changed)> AddFromFeedAsync(BankFeed feed, IReadOnlyList<BankFileLine> lines, string user)
+    {
+        var account = await AccountAsync(feed.AccountId!.Value);
+        var compared = await CompareAsync(account.Id, feed.Id, lines, true);
+        var changed = new List<string>();
+        foreach (var c in compared.Where(c => c.ChangedId is not null))
+        {
+            var old = await db.BankLines.Include(l => l.Import).SingleAsync(l => l.Id == c.ChangedId);
+            if (old.Status == BankLineStatus.ToReview && old.Import.FeedId == feed.Id) (old.Date, old.Cents, old.Description) = (c.Line.Date, c.Line.Cents, c.Line.Description);
+            else if (old.Status != BankLineStatus.Excluded) changed.Add($"Your bank changed {old.Description} on {old.Date:MMM d} from {Money.Format(old.Cents)} to {Money.Format(c.Line.Cents)}, after it was in your books.  Check that entry.");
+        }
+        var fresh = compared.Where(c => c.IsNew).Select(c => c.Line).ToList();
+        if (fresh.Count > 0)
+        {
+            var import = new BankImport { AccountId = account.Id, FileName = "Bank connection", FeedId = feed.Id, At = DateTime.UtcNow, User = user };
+            db.BankLines.AddRange(fresh.OrderBy(l => l.Date).Select(l => new BankLine { Import = import, AccountId = account.Id, Date = l.Date, Cents = l.Cents, Description = l.Description, CheckNumber = l.CheckNumber, BankId = l.BankId }));
+            Log(user, "Imported", $"{fresh.Count} bank {(fresh.Count == 1 ? "line" : "lines")} for {account.Name} from the bank connection");
+        }
+        await db.SaveChangesAsync();
+        return (fresh.Count, changed);
+    }
+
+    /// <summary>Lets your automatic rules add what they're sure about.</summary>
+    internal Task<int> SortNewAsync(string user, int accountId) => SortAsync(user, accountId);
+
+    /// <summary>Lines with the same amount that could be one thing brought in twice.</summary>
+    private sealed class Twins(ILookup<long, Twins.Row> rows, HashSet<(int, int?)> copies)
+    {
+        private const int Days = 3;
+        public sealed record Row(int Id, DateOnly Date, long Cents, int ImportId, int? FeedId, BankLineStatus Status);
+
+        /// <summary>Another file with the same day and amount.  The connection tells its own lines apart, so those are never doubted.</summary>
+        public bool InAnotherFile(BankLine l, bool handledOnly) =>
+            Self(l) is { FeedId: null } && rows[l.Cents].Any(o => o.FeedId is null && o.ImportId != l.ImportId && o.Date == l.Date && (!handledOnly || o.Status != BankLineStatus.ToReview));
+
+        /// <summary>One from the other place, a few days apart.  On the same day it would have been recognized.</summary>
+        public Row? FromElsewhere(BankLine l) =>
+            Self(l) is not { } me ? null : rows[l.Cents].Where(o => o.Id < l.Id && o.FeedId != me.FeedId && Math.Abs(o.Date.DayNumber - l.Date.DayNumber) <= Days && !copies.Contains((o.Id, me.FeedId)) && !copies.Contains((l.Id, o.FeedId)))
+                .OrderBy(o => Math.Abs(o.Date.DayNumber - l.Date.DayNumber)).FirstOrDefault();
+
+        private Row? Self(BankLine l) => rows[l.Cents].FirstOrDefault(r => r.Id == l.Id);
+    }
+
+    private async Task<Twins> TwinsAsync(int accountId)
+    {
+        var rows = await db.BankLines.Where(l => l.AccountId == accountId).Select(l => new Twins.Row(l.Id, l.Date, l.Cents, l.ImportId, l.Import.FeedId, l.Status)).ToListAsync();
+        var copies = await db.BankLineCopies.Where(c => c.Line.AccountId == accountId).Select(c => new { c.LineId, c.FeedId }).ToListAsync();
+        return new(rows.ToLookup(r => r.Cents), [.. copies.Select(c => (c.LineId, c.FeedId))]);
+    }
+
     public async Task<List<BankLineInfo>> LinesAsync(int accountId, BankLineStatus status, int most = 1000)
     {
         var lines = await db.BankLines.AsNoTracking().Include(l => l.Transaction).Where(l => l.AccountId == accountId && l.Status == status).OrderByDescending(l => l.Date).ThenByDescending(l => l.Id).Take(most).ToListAsync();
@@ -179,10 +256,10 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var invoices = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid)
             .Select(s => new { s.Id, s.Transaction.Number, s.Transaction.Date, s.CustomerId, s.Customer.Name, Owed = s.TotalCents - db.Applications.Where(a => a.InvoiceId == s.Id).Sum(a => a.Cents) }).Where(s => s.Owed > 0).ToListAsync();
         var rules = await RulesAsync();
-        var handled = (await db.BankLines.Where(l => l.AccountId == accountId && l.Status != BankLineStatus.ToReview).Select(l => new { l.Date, l.Cents, l.ImportId }).ToListAsync()).ToLookup(l => (l.Date, l.Cents), l => l.ImportId);
+        var twins = await TwinsAsync(accountId);
         var isBank = (await AccountAsync(accountId)).Type == AccountType.Bank;
         // Looked up only when a rule could act by itself.
-        var doubts = rules.Any(r => r.IsAutomatic) ? await DoubtsAsync(accountId, isBank) : null;
+        var doubts = rules.Any(r => r.IsAutomatic) ? await DoubtsAsync(isBank, twins) : null;
         var expected = await RecurringExpenseService.ExpectedAsync(db, accountId, lines.Max(l => l.Date));
         var (owedTo, owed) = isBank ? await PayrollService.OwedAsync(db) : default;
         var taxes = owed is null ? [] : PayrollService.Payments(owed);
@@ -210,7 +287,8 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             var payroll = l.Cents < 0 && !isExpected && rule is not { IsAutomatic: true } ? taxes.FirstOrDefault(t => t.Cents == -l.Cents) : default;
             var isBill = pays.Count > 0 && (named.Contains(pays[0]) || (rule is null && !isExpected && payroll.Text is null));
             var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : isBill ? SuggestionKind.Bill : bills.Count > 0 ? SuggestionKind.Payment : isExpected ? SuggestionKind.Recurring : rule is not null || payroll.Text is not null ? SuggestionKind.Category : SuggestionKind.None;
-            var warning = handled[(l.Date, l.Cents)].Any(import => import != l.ImportId) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate." : "";
+            var warning = twins.InAnotherFile(l, true) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate."
+                : twins.FromElsewhere(l) is { } twin ? $"You already have a line for this amount on {twin.Date:MMM d}, from {(twin.FeedId is null ? "a file" : "your bank connection")}.  If it's the same one, choose Other, then \"Leave it out\"." : "";
             if (warning == "" && kind != SuggestionKind.Match && l.Cents < 0 && recorded.Select(r => (r.Recurring, Entry: open.Single(o => o.Id == r.ExpenseId))).FirstOrDefault(r => r.Entry.Cents != l.Cents && ExpectedCharges.Fit(-r.Entry.Cents, -l.Cents, r.Entry.Date, l.Date, r.Recurring.Every, RecurringExpenseService.IsNamed(r.Recurring, l.Description)) > 0) is { Recurring: not null } was)
                 warning = $"{was.Recurring.Name} was already recorded on {was.Entry.Date:MMM d} as {Money.Format(-was.Entry.Cents)}.  If this is the same charge, change that expense to {Money.Format(-l.Cents)} first.  Then this line will match it, and it won't be counted twice.";
             if (kind == SuggestionKind.Bill) owing.RemoveAll(pays.Contains); // one line for each bill
@@ -232,7 +310,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     }
 
     /// <summary>What could make a line something other than what its rule says.</summary>
-    private sealed record Doubts(DateOnly? ClosedThrough, HashSet<(DateOnly, long, int)> Elsewhere, HashSet<long> Checks, IReadOnlyList<string> Customers)
+    private sealed record Doubts(DateOnly? ClosedThrough, Twins Twins, HashSet<long> Checks, IReadOnlyList<string> Customers)
     {
         /// <summary>The reason to leave a line for a person, or nothing when it's safe to add.</summary>
         public string Why(BankLine l, bool isInBooks, bool paysInvoice, bool paysBill) =>
@@ -242,20 +320,19 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             : paysBill ? "It may pay a bill you entered."
             : l.Cents > 0 && Checks.Contains(l.Cents) ? "It may be checks you're waiting to deposit."
             : l.Cents > 0 && Customers.FirstOrDefault(c => l.Description.Contains(c, StringComparison.OrdinalIgnoreCase)) is { } name ? $"It may be from {name}, a customer."
-            : Elsewhere.Any(o => o.Item1 == l.Date && o.Item2 == l.Cents && o.Item3 != l.ImportId) ? "Another file has a line with this date and amount, so it may be a duplicate."
+            : Twins.InAnotherFile(l, false) ? "Another file has a line with this date and amount, so it may be a duplicate."
             : l.Date <= ClosedThrough ? "Its month is locked."
             : "";
     }
 
-    private async Task<Doubts> DoubtsAsync(int accountId, bool isBank)
+    private async Task<Doubts> DoubtsAsync(bool isBank, Twins twins)
     {
         var closed = await db.Company.Select(c => c.ClosingDate).SingleAsync();
-        var lines = await db.BankLines.Where(l => l.AccountId == accountId).Select(l => new { l.Date, l.Cents, l.ImportId }).ToListAsync();
-        if (!isBank) return new(closed, [.. lines.Select(l => (l.Date, l.Cents, l.ImportId))], [], []);
+        if (!isBank) return new(closed, twins, [], []);
         var checks = await db.Payments.Where(p => !p.Transaction.IsVoid && p.DepositId == null && p.Account.Role == SystemRole.UndepositedFunds).Select(p => p.Cents).ToListAsync();
         var customers = await db.Customers.Select(c => new { c.Name, c.CompanyName }).ToListAsync();
         // One check, or all of them deposited together.
-        return new(closed, [.. lines.Select(l => (l.Date, l.Cents, l.ImportId))], [.. checks, checks.Sum()], [.. customers.SelectMany(c => new[] { c.Name, c.CompanyName }).Select(n => n.Trim()).Where(n => n.Length >= 3).Distinct()]);
+        return new(closed, twins, [.. checks, checks.Sum()], [.. customers.SelectMany(c => new[] { c.Name, c.CompanyName }).Select(n => n.Trim()).Where(n => n.Length >= 3).Distinct()]);
     }
 
     /// <summary>

@@ -1752,6 +1752,89 @@
         }
       }
     },
+    "/api/invoices/{id}/write-off/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncollectedInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EffectLine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invoices/{id}/write-off": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UncollectedInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/applied-credits": {
       "post": {
         "tags": [
@@ -2020,6 +2103,52 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/clean-up": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanUpList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanUpMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanUpList"
+                }
+              }
+            }
           }
         }
       }
@@ -4876,6 +5005,121 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/bank/connection": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/bank/connection/check": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankCheckResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bank/connection/accounts/{id}": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankFeedUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionInfo"
+                }
+              }
+            }
           }
         }
       }
@@ -9506,7 +9750,8 @@
           "otherId",
           "otherNumber",
           "date",
-          "amount"
+          "amount",
+          "isWriteOff"
         ],
         "type": "object",
         "properties": {
@@ -9531,6 +9776,9 @@
           "amount": {
             "type": "number",
             "format": "double"
+          },
+          "isWriteOff": {
+            "type": "boolean"
           }
         }
       },
@@ -9771,7 +10019,9 @@
           "toReview",
           "lastImport",
           "bankBalance",
-          "bankBalanceDate"
+          "bankBalanceDate",
+          "isConnected",
+          "connectionProblem"
         ],
         "type": "object",
         "properties": {
@@ -9813,6 +10063,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "isConnected": {
+            "type": "boolean"
+          },
+          "connectionProblem": {
+            "type": "string"
           }
         }
       },
@@ -9847,6 +10103,157 @@
           "amount": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "BankCheckResult": {
+        "required": [
+          "added",
+          "connection"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/BankConnectionInfo"
+          }
+        }
+      },
+      "BankConnectionInfo": {
+        "required": [
+          "isAvailable",
+          "isConnected",
+          "checkedAt",
+          "problem",
+          "notice",
+          "needsNewCode",
+          "accounts"
+        ],
+        "type": "object",
+        "properties": {
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "isConnected": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "needsNewCode": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankFeedInfo"
+            }
+          }
+        }
+      },
+      "BankConnectRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "BankFeedInfo": {
+        "required": [
+          "id",
+          "name",
+          "bank",
+          "isUsable",
+          "accountId",
+          "startFrom",
+          "balance",
+          "balanceDate",
+          "problem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bank": {
+            "type": "string"
+          },
+          "isUsable": {
+            "type": "boolean"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "balance": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "balanceDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "problem": {
+            "type": "string"
+          }
+        }
+      },
+      "BankFeedUpdate": {
+        "required": [
+          "accountId"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10698,6 +11105,161 @@
           }
         }
       },
+      "CleanUpGroup": {
+        "required": [
+          "kind",
+          "title",
+          "why",
+          "fix",
+          "count",
+          "amount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CleanUpKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CleanUpItem"
+            }
+          }
+        }
+      },
+      "CleanUpItem": {
+        "required": [
+          "id",
+          "type",
+          "date",
+          "number",
+          "name",
+          "amount",
+          "otherId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TransactionType"
+              }
+            ]
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "otherId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CleanUpKind": {
+        "enum": [
+          "OldUnpaid",
+          "UnusedCredit",
+          "LooksTwice",
+          "NeverDeposited",
+          "NoCategory",
+          "CostBelowZero",
+          "IncomeBelowZero",
+          "BankBelowZero"
+        ]
+      },
+      "CleanUpList": {
+        "required": [
+          "groups",
+          "fine",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CleanUpGroup"
+            }
+          },
+          "fine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CleanUpGroup"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CleanUpMark": {
+        "required": [
+          "kind",
+          "id",
+          "amount",
+          "isFine"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CleanUpKind"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "isFine": {
+            "type": "boolean"
+          }
+        }
+      },
       "ClosingDateUpdate": {
         "required": [
           "closingDate"
@@ -10727,7 +11289,8 @@
           "salesTaxName",
           "salesTaxPercent",
           "invoiceMessage",
-          "fiscalYearStartMonth"
+          "fiscalYearStartMonth",
+          "payLink"
         ],
         "type": "object",
         "properties": {
@@ -10776,6 +11339,9 @@
           "fiscalYearStartMonth": {
             "type": "integer",
             "format": "int32"
+          },
+          "payLink": {
+            "type": "string"
           }
         }
       },
@@ -11889,7 +12455,8 @@
           "estimateId",
           "lines",
           "taxPercent",
-          "tax"
+          "tax",
+          "poNumber"
         ],
         "type": "object",
         "properties": {
@@ -11917,6 +12484,9 @@
               "number"
             ],
             "format": "double"
+          },
+          "poNumber": {
+            "type": "string"
           }
         }
       },
@@ -11938,7 +12508,8 @@
           "hours",
           "rate",
           "lines",
-          "invoices"
+          "invoices",
+          "poNumber"
         ],
         "type": "object",
         "properties": {
@@ -12019,6 +12590,9 @@
             "items": {
               "$ref": "#/components/schemas/EstimateInvoice"
             }
+          },
+          "poNumber": {
+            "type": "string"
           }
         }
       },
@@ -13212,7 +13786,8 @@
         "required": [
           "salesTaxName",
           "salesTaxPercent",
-          "invoiceMessage"
+          "invoiceMessage",
+          "payLink"
         ],
         "type": "object",
         "properties": {
@@ -13224,6 +13799,9 @@
             "format": "double"
           },
           "invoiceMessage": {
+            "type": "string"
+          },
+          "payLink": {
             "type": "string"
           }
         }
@@ -15689,7 +16267,9 @@
           "message",
           "taxPercent",
           "lines",
-          "made"
+          "made",
+          "poNumber",
+          "payLink"
         ],
         "type": "object",
         "properties": {
@@ -15739,6 +16319,15 @@
             "items": {
               "$ref": "#/components/schemas/RecurringMade"
             }
+          },
+          "poNumber": {
+            "type": "string"
+          },
+          "payLink": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16485,7 +17074,11 @@
           "showTime",
           "estimateId",
           "estimateNumber",
-          "receipt"
+          "receipt",
+          "poNumber",
+          "payLink",
+          "payUrl",
+          "writesOffId"
         ],
         "type": "object",
         "properties": {
@@ -16594,6 +17187,25 @@
                 "$ref": "#/components/schemas/SalesReceiptInfo"
               }
             ]
+          },
+          "poNumber": {
+            "type": "string"
+          },
+          "payLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "payUrl": {
+            "type": "string"
+          },
+          "writesOffId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16789,6 +17401,16 @@
               "number"
             ],
             "format": "double"
+          },
+          "poNumber": {
+            "type": "string",
+            "default": ""
+          },
+          "payLink": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16946,7 +17568,8 @@
           "Void",
           "Unused",
           "PartlyUsed",
-          "Used"
+          "Used",
+          "WrittenOff"
         ]
       },
       "SaleSummary": {
@@ -16960,7 +17583,8 @@
           "total",
           "balance",
           "status",
-          "isReceipt"
+          "isReceipt",
+          "poNumber"
         ],
         "type": "object",
         "properties": {
@@ -16999,6 +17623,9 @@
           },
           "isReceipt": {
             "type": "boolean"
+          },
+          "poNumber": {
+            "type": "string"
           }
         }
       },
@@ -17910,6 +18537,7 @@
           "WriteOff",
           "Bills",
           "Unbilled",
+          "BankStopped",
           "BankLines",
           "Deposits",
           "NotSent",
@@ -17923,7 +18551,8 @@
           "YearEnd",
           "BackupCopy",
           "Receipts",
-          "MissingReceipts"
+          "MissingReceipts",
+          "CleanUp"
         ]
       },
       "TaxLine": {
@@ -18869,6 +19498,33 @@
           "total": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "UncollectedInput": {
+        "required": [
+          "date",
+          "amount",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "note": {
+            "type": "string"
+          },
+          "overrideReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

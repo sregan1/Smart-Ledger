@@ -61,7 +61,7 @@ export function BillGuide() {
       }
       if (kind === 'estimate') {
         const d = await unwrap(api.POST('/api/estimates/{id}/draft', { params: { path: { id: Number(n) } }, body: shareInput(a.share) }))
-        return { customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax }
+        return { customerId, lines: d.lines, estimateId: d.estimateId, taxPercent: d.taxPercent, tax: d.tax, poNumber: d.poNumber }
       }
       const w = unbilled.data!.find((x) => x.customerId === customerId)!
       const lines = await unwrap(api.POST('/api/unbilled/draft', { body: kind === 'fee'
@@ -197,7 +197,7 @@ export function BillGuide() {
   const { start } = a
   const body: SalesInput = {
     customerId: a.customerId, number: '', date: a.date, dueDate: a.dueDate, termName: a.termName, billTo: billToFor(customer!), message: company.data.invoiceMessage, version: 0,
-    lines: start.lines, taxPercent: start.taxPercent ?? company.data.salesTaxPercent, tax: start.tax ?? null, estimateId: start.estimateId ?? null, showTime: false,
+    lines: start.lines, taxPercent: start.taxPercent ?? company.data.salesTaxPercent, tax: start.tax ?? null, estimateId: start.estimateId ?? null, showTime: false, poNumber: start.poNumber ?? '', payLink: null,
   }
   return <Check frame={frame} body={body} onBack={() => change({ step: 3 })} onEdit={() => setEditing(true)} onSaved={(invoice, email) => { startOver(); void refresh(client); setSaved(invoice); setEmailing(email) }} />
 }

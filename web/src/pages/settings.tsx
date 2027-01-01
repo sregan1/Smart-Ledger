@@ -101,11 +101,12 @@ function Invoicing({ company }: { company: Schemas['CompanyInfo'] }) {
   const [name, setName] = useState(company.salesTaxName)
   const [percent, setPercent] = useState(String(company.salesTaxPercent))
   const [message, setMessage] = useState(company.invoiceMessage)
+  const [payLink, setPayLink] = useState(company.payLink)
   const save = useMutation({
     mutationFn: async () => {
       const salesTaxPercent = parseRate(percent)
       if (Number.isNaN(salesTaxPercent)) throw new Error("The sales tax rate isn't a number.  Use digits, such as 6.25.")
-      await unwrap(api.PUT('/api/company/invoicing', { body: { salesTaxName: name, salesTaxPercent, invoiceMessage: message } }))
+      await unwrap(api.PUT('/api/company/invoicing', { body: { salesTaxName: name, salesTaxPercent, invoiceMessage: message, payLink } }))
     },
     onSuccess: () => client.invalidateQueries(companyQuery),
   })
@@ -115,13 +116,17 @@ function Invoicing({ company }: { company: Schemas['CompanyInfo'] }) {
       <Field label="Usual message to customers" hint="Starts off each new invoice.  A good place for how to pay you.">
         {(id) => <textarea id={id} className="input" rows={3} value={message} onChange={(e) => { setMessage(e.target.value); save.reset() }} />}
       </Field>
+      <Field label="Link to pay online (optional)" hint="Make one with a payment company you choose, such as Stripe, PayPal, or Square, and paste it here.  It appears on unpaid invoices and in their emails.">
+        {(id) => <input id={id} className="input" type="url" maxLength={500} placeholder="https://" value={payLink} onChange={(e) => { setPayLink(e.target.value); save.reset() }} />}
+      </Field>
+      {payLink && <p className="text-xs text-slate-600 dark:text-slate-400">That company keeps a share of each payment, often near 3% for cards and less for bank payments.  Smart Ledger isn't told when someone pays, so record the payment here when the money arrives, and its fee as an expense.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Sales tax rate (%)" hint="Leave at 0 if you don't charge sales tax.  Many places don't tax consulting; ask your accountant.">
           {(id) => <input id={id} className="input" inputMode="decimal" value={percent} onChange={(e) => { setPercent(e.target.value); save.reset() }} />}
         </Field>
         <Field label="Name shown on invoices">{(id) => <input id={id} className="input" value={name} onChange={(e) => { setName(e.target.value); save.reset() }} />}</Field>
       </div>
-      <p className="text-xs text-slate-500 dark:text-slate-400">Changes apply to new invoices only.</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Tax and message changes apply to new invoices only.  The link changes on every unpaid invoice.</p>
       <ErrorNote error={save.error} />
       {save.isSuccess && <SuccessNote>Saved.</SuccessNote>}
       <Button type="submit" variant="primary" disabled={save.isPending}>Save invoice settings</Button>
