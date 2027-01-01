@@ -103,7 +103,7 @@ Optional.  Older invoices and expenses let you look back, compare years, start a
 
 Good to know:
 
-- **Bank and card ledgers never come in,** and neither do deposits, transfers, or card payments.  Your starting balances already cover them, and importing doesn't change those balances.
+- **Bank and card ledgers never come in,** and neither do transfers or card payments.  A deposit comes in only for the part that paid an invoice, or for income on it if you choose **Other**.  Your starting balances already cover them, and importing doesn't change those balances.
 - **Do this instead of typing in unpaid invoices** under Starting balances.  One you've already typed in isn't doubled.
 - **Payments:** QuickBooks doesn't say which invoice each one paid, so Smart Ledger works it out, and marks any that could go more than one way.  Each customer's total is right either way.
 - **Bills** count on the day you paid them.  Ones you hadn't paid are left out, so record them when you pay.

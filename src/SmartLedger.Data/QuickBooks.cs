@@ -68,7 +68,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
     };
 
     /// <summary>Words that suggest a balance and not income or a cost, so the user is asked.</summary>
-    [GeneratedRegex(@"distribut|\bdraw|equity|earnings|\bloan|note payable|payable|receivable|\basset|equipment|furniture|vehicle|accumulated|prepaid|\bstock\b|capital|\bdeposits?\b|due (to|from)|line of credit|undeposited|clearing", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"distribut|\bdraw|equity|earnings|\bloan|note payable|payable|receivable|\basset|equipment|furniture|vehicle|accumulated|prepaid|\bstock\b|capital|\bdeposits?\b|due (to|from)|line of credit|credit card payment|transfer|undeposited|clearing", RegexOptions.IgnoreCase)]
     private static partial Regex BalanceWords();
     [GeneratedRegex(@"^\s*(?<number>[0-9][0-9.\-]*)\s*[·\-–:]\s*(?<name>.+)$")]
     private static partial Regex Numbered();
@@ -183,6 +183,8 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             var (_, leaf) = Clean(name);
             if (accounts.FirstOrDefault(a => string.Equals(a.Name, leaf, StringComparison.OrdinalIgnoreCase)) is { } same)
                 return IsValid(blank with { AccountId = same.Id }) ? blank with { AccountId = same.Id } : use == HistoryUse.Costs && !AccountRules.IsProfitAndLoss(same.Type) ? blank with { Leave = true } : blank;
+            // Taxes held back from pay, and the like.  They're owed, so paying them isn't a cost.
+            if (use == HistoryUse.Costs && name.Contains("liabilities", StringComparison.OrdinalIgnoreCase)) return blank with { Leave = true };
             if (BalanceWords().IsMatch(name)) return blank;
             return blank with { NewType = use == HistoryUse.Sales || cents < 0 ? AccountType.Income : AccountType.Expense };
         }
@@ -194,6 +196,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         var (rows, items) = (new Dictionary<OldEntry, Row>(), new List<Item>());
         var (invoices, bills) = (new Dictionary<string, Owed>(), new Dictionary<string, Owed>());
         var (received, paidBills) = (new List<Paid>(), new List<Paid>());
+        var straight = new List<(OldEntry From, Paid Paid, long Cents)>();
         var (fromInvoice, fromReceived, fromBill, fromPaid) = (new Dictionary<string, OldEntry>(), new Dictionary<string, OldEntry>(), new Dictionary<string, OldEntry>(), new Dictionary<string, OldEntry>());
         var existingInvoices = new Dictionary<string, int>();
         var typed = new Dictionary<string, string>();
@@ -227,7 +230,27 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             if (e.Date > asOf) { row.Skip($"It's dated after {asOf:MMMM d, yyyy}, when these books take over.  Enter it here, or bring it in from your bank."); continue; }
             var customer = Customer(e.Name);
             var ar = On(e, receivable);
-            if (ar != 0) oldOwed[customer] = oldOwed.GetValueOrDefault(customer) + ar;
+            // Money recorded on the deposit itself, as what a customer owed, instead of with Receive Payments.  One deposit can be from several customers.
+            var direct = type == "deposit" && ar < 0 ? e.Lines.Where(l => receivable.Contains(l.Account)).GroupBy(l => Customer(l.Name != "" ? l.Name : e.Name), StringComparer.OrdinalIgnoreCase).Select(g => (Customer: g.Key, Cents: -g.Sum(l => l.Cents))).Where(g => g.Cents > 0).ToList() : [];
+            if (direct.Count > 0) foreach (var (name, cents) in direct) oldOwed[name] = oldOwed.GetValueOrDefault(name) - cents;
+            else if (ar != 0) oldOwed[customer] = oldOwed.GetValueOrDefault(customer) + ar;
+            if (direct.Count > 0 && input.Sections.Contains(HistorySection.Sales))
+            {
+                row = rows[e] = new(e, HistorySection.Sales, direct.Sum(x => x.Cents));
+                if (direct.Any(x => have.ContainsKey($"{e.Key} from {x.Customer}"))) row.Notes.Add("Already imported.");
+                foreach (var (name, cents) in direct)
+                {
+                    if (name is "" or { Length: > 200 }) { row.Notes.Add("It has no customer name."); row.NeedsLook = true; }
+                    else if (!have.ContainsKey($"{e.Key} from {name}")) straight.Add((e, new(e.Key, name, name, e.Date, e.Memo, cents), cents));
+                }
+                var rest = e.Lines.Where(l => !receivable.Contains(l.Account) && !payable.Contains(l.Account) && !own.Contains(l.Account)).Select(l => new Line(l.Account, HistoryUse.Costs, l.Cents, l.Memo)).ToList();
+                if (rest.Count > 0 && !have.ContainsKey(e.Key))
+                {
+                    if (input.Sections.Contains(HistorySection.Other)) items.Add(new(Kind.Journal, e.Key, e, e.Date) { Number = e.Number, Lines = rest });
+                    else row.Notes.Add($"Part of it was for {string.Join(", ", rest.Select(l => l.Account).Distinct())}, which you chose to leave out.");
+                }
+                continue;
+            }
             if (section is null || (section != HistorySection.Sales && e.Lines.All(l => own.Contains(l.Account)))) { row.Skip("It moves money between your own accounts, so your starting balances cover it."); continue; }
             if (section is { } s && !input.Sections.Contains(s)) { row.Skip("You chose to leave these out."); continue; }
 
@@ -340,6 +363,20 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                 row.NeedsLook = true;
             }
         }
+        // Many people also record the payment itself, so the deposit is a second copy.  It counts only toward invoices that no payment covered.
+        var (usual, second) = (rows.Keys.Where(e => TypeOf(e) == "payment").Select(e => (Party: Customer(e.Name), e.Date, Cents: -On(e, receivable))).ToList(), OldBooks.Match(invoices.Values, straight.Select(x => x.Paid)).ToLookup(p => p.Paid));
+        foreach (var (e, paid, cents) in straight)
+        {
+            var (row, parts2) = (rows[e], second[paid].ToList());
+            if (parts2.Count > 0) items.Add(new(Kind.Payment, $"{e.Key} from {paid.Party}", e, e.Date) { Party = paid.Party, Number = e.Number, Cents = cents - paid.Left, Pays = [.. parts2.Select(p => (p.Owed.Key, p.Cents))] });
+            if (paid.Left == 0) { row.Notes.Add($"Paid {(parts2.Count == 1 ? "invoice" : "invoices")} {string.Join(", ", parts2.Select(p => p.Owed.Number))}."); continue; }
+            var copy = usual.Any(p => p.Cents == cents && Math.Abs(p.Date.DayNumber - e.Date.DayNumber) <= 45 && string.Equals(p.Party, paid.Party, StringComparison.OrdinalIgnoreCase));
+            row.Notes.Add(parts2.Count == 0 && copy ? "There's also a payment for the same amount, so this is a second copy, and it isn't counted twice."
+                : $"{Money.Format(paid.Left)} isn't included, because every invoice from {paid.Party} up to then is already paid.  It may be in the old books twice.");
+            if (parts2.Count > 0 || !copy) row.NeedsLook = true;
+        }
+        foreach (var row in rows.Values.Where(r => r.Section == HistorySection.Sales && TypeOf(r.Entry) == "deposit" && items.All(i => i.From != r.Entry)).ToList()) row.Skip(string.Join("  ", row.Notes.Distinct()));
+
         foreach (var item in items.Where(i => i.Kind is Kind.Payment or Kind.CreditMemo).ToList())
         {
             var row = rows[item.From];

@@ -5,6 +5,7 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 ## 0.4.0
 
 - Move from QuickBooks with a dated checklist that compares both sets of totals.
+- Importing QuickBooks history leaves out payroll taxes you owe, and counts a customer's payment once when QuickBooks has it twice.
 - Starting balances say which way each account's amount goes, and ask about any that look backward.
 - Keep a checked copy of your backups on another drive or in OneDrive, locked with a password if you like.
 - Drop in receipts, and Smart Ledger suggests the charge each one belongs to.

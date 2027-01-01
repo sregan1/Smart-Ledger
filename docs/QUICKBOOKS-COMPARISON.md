@@ -87,7 +87,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | QuickBooks feature | Smart Ledger | Notes |
 |---|---|---|
 | Customer, vendor, and service list import | Yes | |
-| Opening balances and history import | Yes | From QuickBooks Desktop.  Not yet tried with a real export |
+| Opening balances and history import | Yes | From QuickBooks Desktop.  Tried with real books, and each year's profit matched apart from accounts left out on purpose |
 | Guided move from QuickBooks | Yes | A dated checklist that compares the two sets of totals |
 | Backup, restore, and verify | Yes | |
 | Scheduled backups to another drive or OneDrive | Yes | Checked after each copy, and can be locked with a password |
@@ -140,7 +140,7 @@ Any of these can move up if there's a good reason.
 | Email marketing and sales pipelines | Good tools already exist | |
 | Paid bookkeepers and tax experts | A service, not software | Your accountant |
 | AI that changes the books without asking | Accuracy comes first | Suggestions that you confirm |
-| Reading a QuickBooks company file directly | It's a closed format that only QuickBooks opens | Import its reports |
+| Reading a QuickBooks company file (.QBW) or backup (.QBB) directly | It's a closed format that only QuickBooks opens.  A portable file (.QBM) can be read, so that's planned | Import its reports |
 
 ## About the QuickBooks side
 

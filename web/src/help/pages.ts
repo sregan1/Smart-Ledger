@@ -28,6 +28,7 @@ export const pageHelp = {
     'It brings in what you earned and spent before these books began, so reports can compare years, budgets can start from last year, and each customer shows their past invoices.',
     'Your starting balances already include what those transactions did to the bank, cards, and loans.  One balancing entry keeps them from counting twice, so your balances stay the same.',
     'QuickBooks reports don\'t say which invoice a payment went to.  It\'s matched by the same amount first, then an invoice number in the memo, then the oldest invoice.  What each customer owes comes out right either way.',
+    'Some people record a customer\'s money on the deposit as well as with Receive Payments, so it\'s in QuickBooks twice.  Smart Ledger counts it once, and says so next to that deposit.',
     'Importing a newer export of the same report adds only what\'s new.',
     'Keep using QuickBooks\' own reports for the taxes of those older years.',
   ] },

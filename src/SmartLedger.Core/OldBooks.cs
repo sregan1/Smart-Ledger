@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace SmartLedger.Core;
 
 /// <param name="Cents">Positive for a debit.</param>
-public record OldLine(string Account, long Cents, string Memo);
+public record OldLine(string Account, long Cents, string Memo, string Name = "");
 /// <param name="Key">Stays the same each time the report is exported, so nothing comes in twice.</param>
 /// <param name="Problem">Why it can't be read, or empty.</param>
 public record OldEntry(string Key, string Type, DateOnly Date, string Number, string Name, string Memo, DateOnly? Due, IReadOnlyList<OldLine> Lines, string Problem);
@@ -111,7 +111,7 @@ public static partial class OldBooks
             var key = Any("trans") is { Length: > 0 } trans ? $"#{trans}" : $"{type}|{Any("date")}|{number}|{Any("name")}|{cents.Where(c => c > 0).Sum()}";
             var times = repeats[key] = repeats.GetValueOrDefault(key) + 1;
             entries.Add(new(times == 1 ? key : $"{key}|{times}", type, date ?? default, number, Any("name"), Of(group[0], "memo"), BankFiles.ReadDate(Any("due")),
-                [.. group.Select((r, i) => new OldLine(Of(r, "account"), cents[i] ?? 0, Of(r, "memo"))).Where(l => l.Cents != 0)], problem));
+                [.. group.Select((r, i) => new OldLine(Of(r, "account"), cents[i] ?? 0, Of(r, "memo"), Of(r, "name"))).Where(l => l.Cents != 0)], problem));
         }
     }
 

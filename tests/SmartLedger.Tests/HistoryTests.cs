@@ -515,4 +515,90 @@ public class HistoryTests
         if (parts[^1].StartsWith("\"TOTAL", StringComparison.Ordinal)) parts.RemoveAt(parts.Count - 1);
         return parts;
     }
+
+    /// <summary>Customer payments recorded on the deposit itself, some of them a second copy of a payment.</summary>
+    private const string Deposits =
+        """
+        "","Trans #","Type","Date","Num","Adj","Name","Memo","Account","Debit","Credit"
+        "","1","Invoice","02/01/2025","1","","Acme","","Accounts Receivable","1,000.00",""
+        "","","","","","","Acme","","Consulting Revenue","","1,000.00"
+        "","2","Payment","03/01/2025","","","Acme","","Undeposited Funds","1,000.00",""
+        "","","","","","","Acme","","Accounts Receivable","","1,000.00"
+        "","3","Deposit","03/03/2025","copy","","Acme","","Checking","1,000.00",""
+        "","","","","","","Acme","","Accounts Receivable","","1,000.00"
+        "","4","Invoice","04/01/2025","2","","Beta","","Accounts Receivable","600.00",""
+        "","","","","","","Beta","","Consulting Revenue","","600.00"
+        "","5","Invoice","04/02/2025","3","","Gamma","","Accounts Receivable","250.00",""
+        "","","","","","","Gamma","","Consulting Revenue","","250.00"
+        "","6","Deposit","05/01/2025","both","","","","Checking","840.00",""
+        "","","","","","","Beta","","Accounts Receivable","","600.00"
+        "","","","","","","Gamma","","Accounts Receivable","","250.00"
+        "","","","","","","Bank","Wire fee","Bank Fees","10.00",""
+        "","7","Invoice","06/01/2025","4","","Delta","","Accounts Receivable","300.00",""
+        "","","","","","","Delta","","Consulting Revenue","","300.00"
+        "","8","Deposit","06/20/2025","over","","Delta","","Checking","450.00",""
+        "","","","","","","Delta","","Accounts Receivable","","450.00"
+        "","9","Invoice","11/01/2025","5","","Acme","","Accounts Receivable","75.00",""
+        "","","","","","","Acme","","Consulting Revenue","","75.00"
+        """;
+
+    [Fact]
+    public async Task A_deposit_recorded_straight_to_receivables_pays_only_what_no_payment_covered()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        foreach (var apply in new[] { false, true })
+        {
+            var r = await RunAsync(b, Deposits, apply, choices: []);
+            Assert.False(Row(r, "Deposit", "copy").WillImport);
+            Assert.Contains("second copy", Row(r, "Deposit", "copy").Note);
+            Assert.Contains("Paid invoice 2.", Row(r, "Deposit", "both").Note);
+            Assert.Contains("Paid invoice 3.", Row(r, "Deposit", "both").Note);
+            Assert.Contains("Bank Fees, which you chose to leave out", Row(r, "Deposit", "both").Note);
+            Assert.True(Row(r, "Deposit", "over").NeedsLook);
+            Assert.Contains("150.00 isn't included", Row(r, "Deposit", "over").Note);
+            // Cash-basis income: everything but the last invoice, each dollar once.
+            if (apply) Assert.Equal(2150m, r.Years.Single().Profit);
+        }
+        await VerifyAsync(b);
+
+        // The extra 150.00 doesn't become credit, and only Acme's last invoice is still owed.
+        Assert.Equal(75m, (await b.BalancesAsync("2026-01-01", false))["Accounts Receivable"]);
+        await using var db = b.Open();
+        var paid = await db.Applications.GroupBy(a => a.InvoiceId).Select(g => new { g.Key, Cents = g.Sum(a => a.Cents) }).ToListAsync();
+        Assert.Equal(["5"], (await db.Sales.Include(s => s.Transaction).Where(s => s.Transaction.Type == TransactionType.Invoice).ToListAsync()).Where(s => s.TotalCents != (paid.SingleOrDefault(p => p.Key == s.Id)?.Cents ?? 0)).Select(s => s.Transaction.Number));
+    }
+
+    [Fact]
+    public async Task Deposits_like_that_come_in_once_and_keep_their_other_lines_when_asked()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        HistorySection[] all = [HistorySection.Sales, HistorySection.Expenses, HistorySection.Other];
+        Assert.Equal(2140m, (await RunAsync(b, Deposits, true, all, [])).Years.Single().Profit);
+        var again = await RunAsync(b, Deposits, false, all, []);
+        Assert.All(again.Rows, r => Assert.False(r.WillImport));
+        Assert.Contains("second copy", Row(again, "Deposit", "copy").Note);
+        Assert.Equal("Already imported.", Row(again, "Deposit", "both").Note);
+        Assert.Equal("Already imported.", Row(again, "Deposit", "over").Note);
+        await VerifyAsync(b);
+    }
+
+    [Fact]
+    public async Task Payroll_taxes_are_left_out_and_odd_card_accounts_are_asked_about()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        var r = await RunAsync(b,
+            """
+            "","Trans #","Type","Date","Num","Adj","Name","Memo","Account","Debit","Credit"
+            "","1","Check","03/05/2025","1","","IRS","","Checking","","400.00"
+            "","","","","","","IRS","","Payroll Liabilities:Federal Taxes","400.00",""
+            "","2","Check","03/06/2025","2","","Insurer","","Checking","","90.00"
+            "","","","","","","Insurer","","Insurance:Professional Liability","90.00",""
+            "","3","Check","03/07/2025","3","","Visa","","Checking","","70.00"
+            "","","","","","","Visa","","Credit Card Payments","70.00",""
+            """, false, choices: []);
+        HistoryChoice Of(string name) => r.Accounts.Single(a => a.Name.EndsWith(name, StringComparison.Ordinal)).Choice;
+        Assert.True(Of("Federal Taxes").Leave);
+        Assert.Equal(AccountType.Expense, Of("Professional Liability").NewType);
+        Assert.Equal((false, null, null), (Of("Credit Card Payments").Leave, Of("Credit Card Payments").NewType, Of("Credit Card Payments").AccountId));
+    }
 }

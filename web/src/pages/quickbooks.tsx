@@ -82,7 +82,7 @@ export function QuickBooks() {
                 <span><span className="font-medium">{s.label}</span><span className="block text-slate-600 dark:text-slate-400">{s.about}</span></span>
               </label>
             ))}</div>
-            <p><b>Never brought in:</b> bank and card ledgers, deposits, transfers, and card payments.  Your <Link to="/start" className="underline underline-offset-2">starting balances</Link> cover those, and importing history doesn't change them.</p>
+            <p><b>Never brought in:</b> bank and card ledgers, transfers, and card payments.  A deposit comes in only if it paid an invoice or has income on it.  Your <Link to="/start" className="underline underline-offset-2">starting balances</Link> cover those, and importing history doesn't change them.</p>
             <label className="block font-medium">QuickBooks file (CSV)
               <input type="file" accept=".csv,text/csv" disabled={run.isPending} className="mt-1 block font-normal" onChange={async (e) => {
                 const f = e.target.files?.[0]

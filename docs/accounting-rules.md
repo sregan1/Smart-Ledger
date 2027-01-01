@@ -52,7 +52,7 @@
 47. **Imported invoices, payments, and expenses are ordinary entries.**  A stand-in bank account, "Paid in the old books," takes the place of the old bank accounts and cards.
 48. **One balancing entry,** dated the last day of the old books, reverses what history did to every balance except receivables, with the other side in Retained Earnings.  From the first day of the new books, cash-basis balances are the same with or without the import.  Verify Books checks this.
 49. **Sales tax on the unpaid part of an invoice isn't reversed.**  On the cash basis, it's owed once the customer pays.
-50. **Payments are matched to invoices** by equal amount, then an invoice number in the memo, then the oldest first.  Payments the file can't match become credit.
+50. **Payments are matched to invoices** by equal amount, then an invoice number in the memo, then the oldest first.  Payments the file can't match become credit.  A deposit recorded straight to Accounts Receivable counts only toward invoices that no payment covered, because it's often a second copy of a payment.  Any part left over is reported, and never becomes credit.
 51. **Bills become expenses on the day they were paid.**  Partial payments split each line in proportion, and add up to the whole bill to the cent.
 52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.
 53. **Removing an import deletes its entries**, the one exception to voiding.  It's refused if anything entered later depends on them.

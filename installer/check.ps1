@@ -47,7 +47,7 @@ function Test-BackupFolder {
     New-Item $mine -ItemType Directory -Force | Out-Null
     icacls $mine /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" | Out-Null
     $reply = 'it was let in'
-    try { Send-Json PUT '/api/backup-copy' @{ folder = "$mine\Direct"; isLocked = $false } | Out-Null } catch { $reply = "$($_.Exception.Message)  $($_.ErrorDetails)" }
+    try { Send-Json PUT '/api/backup-copy' @{ folder = "$mine\Direct"; isLocked = $false; password = $null } | Out-Null } catch { $reply = "$($_.Exception.Message)  $($_.ErrorDetails)" }
     Confirm-That "the service can't open your folders by itself ($reply)" ($reply -match 'allowed')
     $folder = powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "$app\backup-folder.ps1" -Folder $mine
     Confirm-That "the folder script works ($folder)" ($LASTEXITCODE -eq 0 -and (Test-Path $folder))
