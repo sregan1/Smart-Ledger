@@ -142,7 +142,7 @@ public static class SalesApi
     private static IQueryable<SalesDocument> Documents(LedgerDb db, TransactionType type) => db.Sales.AsNoTracking().AsSplitQuery().Where(s => s.Transaction.Type == type)
         .Include(s => s.Transaction).Include(s => s.Customer).Include(s => s.Estimate).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Transaction).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Account).Include(s => s.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).Include(s => s.Lines).ThenInclude(l => l.Project).Include(s => s.Lines).ThenInclude(l => l.Tag);
 
-    private static async Task<List<SaleSummary>> ListAsync(LedgerDb db, TransactionType type, int? customerId)
+    public static async Task<List<SaleSummary>> ListAsync(LedgerDb db, TransactionType type, int? customerId)
     {
         var rows = await db.Sales.Where(s => s.Transaction.Type == type && (customerId == null || s.CustomerId == customerId))
             .OrderByDescending(s => s.Transaction.Date).ThenByDescending(s => s.Id)

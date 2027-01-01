@@ -74,7 +74,7 @@ function Look({ choice, what, onClose, onEmail }: { choice: Choice; what: What; 
       <ErrorNote error={statement.error} />
       {statement.isPending && <Loading />}
       {s && <div className="space-y-4 text-sm">
-        <div className="overflow-x-auto"><table className="w-full" aria-label="Statement">
+        <div className="relative overflow-x-auto"><table className="w-full" aria-label="Statement">
           <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Date</th><th>{activity ? 'What happened' : 'Unpaid'}</th><th>Due</th><th className="text-right">{activity ? 'Amount' : 'Original'}</th><th className="text-right">{activity ? 'Balance' : 'Still owed'}</th></tr></thead>
           <tbody>
             {activity && <tr className="border-b border-slate-100 dark:border-slate-800"><td className="py-2">{formatDate(what.from!)}</td><td colSpan={3}>Balance before this</td><td className="text-right tabular-nums">{formatMoney(s.opening)}</td></tr>}

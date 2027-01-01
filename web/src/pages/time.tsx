@@ -77,7 +77,7 @@ function Week({ projects, services }: { projects: Project[]; services: Service[]
         {start !== weekStart(today()) && <Button variant="ghost" onClick={() => setStart(weekStart(today()))}>This week</Button>}
         <p className="ml-auto text-sm text-slate-600 dark:text-slate-400">Type 1:30, 1.5, or 90m.  It saves as you go.</p>
       </div>
-      {shown.length > 0 && <div className="overflow-x-auto">
+      {shown.length > 0 && <div className="relative overflow-x-auto">
         <table className="w-full min-w-3xl text-sm" aria-label="Timesheet">
           <thead className="border-b border-slate-200 dark:border-slate-800"><tr><th className="py-2 text-left">Project</th>{days.map((d) => <th key={d} className={`w-20 px-1 text-right ${d === today() ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>{dayName(d)}</th>)}<th className="w-16 pl-2 text-right">Total</th></tr></thead>
           <tbody>{shown.map((r) => {

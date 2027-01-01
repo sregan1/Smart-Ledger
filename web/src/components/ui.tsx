@@ -15,11 +15,13 @@ export function Button({ variant = 'secondary', className = '', type = 'button',
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: (id: string) => ReactNode }) {
   const id = useId()
+  // So a screen reader reads the hint along with the field.
+  useEffect(() => { const field = document.getElementById(id); if (hint) field?.setAttribute('aria-describedby', `${id}-hint`); else field?.removeAttribute('aria-describedby') })
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       {children(id)}
-      {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
     </div>
   )
 }

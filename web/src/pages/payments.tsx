@@ -142,7 +142,7 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
         {form.customerId !== 0 && <section className="card space-y-3" aria-label="Invoices">
           <h2 className="font-semibold">Which invoices is it for?</h2>
           {open.length === 0 ? <p className="text-sm">This customer has no unpaid invoices.  The money will be saved as credit for a future one.</p> : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm" aria-label="Unpaid invoices">
                 <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Invoice</th><th className="px-2">Due</th><th className="px-2 text-right">Owed</th><th className="w-36 text-right">Pay</th></tr></thead>
                 <tbody>{open.map((i) => (

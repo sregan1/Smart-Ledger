@@ -204,7 +204,7 @@ export function LoanView({ id }: { id: number }) {
       </div>
       {missing.length > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{missing.length === 1 ? 'One payment has' : `${missing.length} payments have`} no interest, so your costs are too low and the loan looks smaller than it is.  They're marked below.  Edit each one and split it, or compare your books with the statement to fix them all at once.</p>}
       {entries.length > 0 && (
-        <section className="card overflow-x-auto p-0 text-sm" aria-label="Payments and other changes">
+        <section className="card relative overflow-x-auto p-0 text-sm" aria-label="Payments and other changes">
           <table className="w-full">
             <thead><tr className={`border-b border-slate-200 text-left dark:border-slate-800 ${muted}`}><th className="px-4 py-2 font-medium">Date</th><th className="px-4 py-2 font-medium">What</th><th className="px-4 py-2 text-right font-medium">Interest</th><th className="px-4 py-2 text-right font-medium">Change to what you owe</th><th className="px-4 py-2 text-right font-medium">You owe</th></tr></thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{[...entries].reverse().map((e) => (

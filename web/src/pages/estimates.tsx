@@ -141,7 +141,7 @@ function Details({ e, onDraft }: { e: EstimateInfo; onDraft: (d: SaleStart) => v
             {e.answeredOn && s.status !== 'Declined' && <><dt className={muted}>Accepted</dt><dd>{formatDate(e.answeredOn)}</dd></>}
           </dl>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm" aria-label="Lines">
             <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Description</th><th className="px-3 text-right">Quantity</th><th className="px-3 text-right">Rate</th><th className="text-right">Amount</th>{e.invoices.length > 0 && <th className="pl-3 text-right">Invoiced</th>}</tr></thead>
             <tbody>{e.lines.map((l, i) => (

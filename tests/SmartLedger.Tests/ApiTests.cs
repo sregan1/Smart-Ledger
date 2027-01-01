@@ -137,6 +137,33 @@ public class ApiTests
         Assert.Equal(0, (await owner.GetAsync("/api/journal")).GetArrayLength());
     }
 
+    /// <summary>Read from the API's own description, so a new address can't be forgotten.</summary>
+    [Fact]
+    public async Task Every_change_needs_the_security_token_and_this_computers_name()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        owner.Token = null;
+        var api = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(FindRoot(), "web", "api", "openapi.json")));
+        var count = 0;
+        foreach (var path in api.RootElement.GetProperty("paths").EnumerateObject())
+            foreach (var method in path.Value.EnumerateObject().Where(m => m.Name != "get"))
+            {
+                var url = path.Name.Replace("{id}", "1").Replace("{name}", "x").Replace("{kind}", "Customers");
+                using var response = await owner.SendAsync(new HttpMethod(method.Name.ToUpperInvariant()), url, new { });
+                var text = await response.Content.ReadAsStringAsync();
+                Assert.True(response.StatusCode == HttpStatusCode.BadRequest && text.Contains("stale-session"), $"{method.Name} {path.Name} returned {(int)response.StatusCode} {text}");
+                count++;
+            }
+        Assert.True(count > 100);
+
+        // Another website can point its own name at this computer.  It's turned away before anything is read.
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/session");
+        request.Headers.Host = "evil.example";
+        using var refused = await server.CreateClient().SendAsync(request);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
     [Fact]
     public async Task Setup_works_only_once()
     {

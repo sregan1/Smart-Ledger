@@ -87,6 +87,9 @@ public static class Api
         api.MapUsers();
     }
 
+    /// <summary>A date the calendar can still add years to.</summary>
+    internal static DateOnly? Near(DateOnly? date) => date is { Year: < 1900 or > 2200 } ? throw new LedgerException("That date is too far away.") : date;
+
     internal static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static void MapSession(RouteGroupBuilder api)
@@ -394,7 +397,7 @@ public static class Api
         });
         api.MapGet("/overview", async (DateOnly? today, ReportService reports, BackupCopier copier) =>
         {
-            var overview = await reports.OverviewAsync(today ?? DateOnly.FromDateTime(DateTime.Today));
+            var overview = await reports.OverviewAsync(Near(today) ?? DateOnly.FromDateTime(DateTime.Today));
             return await copier.TaskAsync() is { Count: > 0 } task && (await copier.GetAsync()).Folder != "" ? overview with { Tasks = [.. overview.Tasks, task] } : overview;
         });
         api.MapGet("/month-end/{year:int}/{month:int}", async (int year, int month, ReportService reports, BackupCopier copier) =>

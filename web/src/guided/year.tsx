@@ -79,7 +79,7 @@ function Work({ latest, first, begins }: { latest: number; first: number; begins
         {!r && !report.error && <Loading />}
         {r && <>
           <table className="w-full text-sm" aria-label="Profit & Loss">
-            <thead><tr className="text-left"><th className="py-1" /><th className="py-1 text-right">{name}</th><th className="py-1 text-right">Year before</th></tr></thead>
+            <thead><tr className="text-left"><th className="py-1"><span className="sr-only">Line</span></th><th className="py-1 text-right">{name}</th><th className="py-1 text-right">Year before</th></tr></thead>
             <tbody>{r.rows.map((x, i) => <tr key={i} className={x.kind === 'Line' ? '' : 'font-semibold'}><td className="py-1" style={{ paddingLeft: `${x.level}rem` }}>{x.texts[0]}</td>{[0, 1].map((n) => <td key={n} className="py-1 text-right tabular-nums">{x.values[n] === null ? '' : formatMoney(x.values[n])}</td>)}</tr>)}</tbody>
           </table>
           <p className="text-sm text-slate-600 dark:text-slate-400">{r.basis}</p>

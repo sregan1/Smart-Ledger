@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { KindChoice } from '../components/kind'
@@ -8,6 +8,7 @@ import { rememberWhoSignedIn } from '../guided/saved'
 import { sessionQuery } from '../queries'
 
 function Frame({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+  useEffect(() => { document.title = `${title.replace(/\..*/, '')} - Smart Ledger` }, [title])
   return (
     <main className="mx-auto max-w-md px-4 py-10">
       <p className="mb-2 text-center text-xl font-bold text-emerald-700 dark:text-emerald-400">Smart Ledger</p>

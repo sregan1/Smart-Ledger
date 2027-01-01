@@ -7,6 +7,9 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Move from QuickBooks Online with the file it exports: lists, starting balances, and history.  It's checked against QuickBooks' own Balance Sheet to the cent.  This is new, so look it over before importing.
 - Smart Ledger now fits sole proprietors, partnerships, and C corporations too, with the right accounts and tax form for each.  Setup asks which you are, and you can change it in Settings.
 - Give other people on your computer their own sign-in, under Settings, then Users.  History shows who changed what.
+- Easier with a keyboard or a screen reader.  Each page says its name as it opens, and every column and hint is read out.
+- Each new version is now tested by opening books made by every version ever published, and comparing every balance.
+- The whole app was checked the way an attacker would look at it.  What was checked is in SECURITY.md.
 
 ## 0.8.0
 

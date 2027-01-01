@@ -122,7 +122,7 @@ function Compared({ report, onSaved }: { report: Report; onSaved: (d: Info) => v
   const ok = main.every((f) => f.oldBooks === f.here)
   const table = (label: string, figures: Figure[]) => (
     <table className="w-full max-w-2xl" aria-label={label}>
-      <thead className="text-left"><tr><th className="py-1" /><th className="py-1 text-right">Here</th><th className="py-1 pl-4 text-right">In QuickBooks</th><th className="py-1 pl-4">Same?</th></tr></thead>
+      <thead className="text-left"><tr><th className="py-1"><span className="sr-only">Line</span></th><th className="py-1 text-right">Here</th><th className="py-1 pl-4 text-right">In QuickBooks</th><th className="py-1 pl-4">Same?</th></tr></thead>
       <tbody>{figures.map((f) => <Line key={f.key} figure={f} onSaved={onSaved} />)}</tbody>
     </table>
   )
@@ -131,7 +131,7 @@ function Compared({ report, onSaved }: { report: Report; onSaved: (d: Info) => v
       <h3 className="font-semibold">{text.title(report)} <Tip label="Where is this in QuickBooks?">{text.where}</Tip></h3>
       {table(text.title(report), main)}
       {ok && <SuccessNote>It matches.</SuccessNote>}
-      {rest.length > 0 && <details open={!ok && main.some((f) => f.oldBooks !== null)}><summary className="cursor-pointer">Line by line</summary><div className="overflow-x-auto pt-2">{table(`${text.title(report)}, line by line`, rest)}</div></details>}
+      {rest.length > 0 && <details open={!ok && main.some((f) => f.oldBooks !== null)}><summary className="cursor-pointer">Line by line</summary><div className="relative overflow-x-auto pt-2">{table(`${text.title(report)}, line by line`, rest)}</div></details>}
     </section>
   )
 }

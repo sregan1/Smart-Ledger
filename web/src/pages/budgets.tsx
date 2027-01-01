@@ -87,7 +87,7 @@ function Editor({ year, name, budget, onDirty }: { year: number; name: string; b
   const grid = 'grid grid-cols-[1fr_8rem] items-center gap-x-3 sm:grid-cols-[1fr_8rem_9rem]'
   const profit = total(groups[0][1]) - total(groups[1][1])
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+    <form className="space-y-4 [&_button]:scroll-mb-40 [&_input]:scroll-mb-40" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       {(budget.hasLastYear || budget.hasLastBudget) && <details className="card text-sm"><summary className="cursor-pointer font-medium">Fill it in from last year</summary><div className="space-y-3 pt-3"><p>This replaces everything below.  You can still change it before saving.</p>{fill}<ErrorNote error={suggest.error} /></div></details>}
       {groups.map(([title, rows]) => (
         <section key={title} className="card p-0 text-sm">

@@ -71,7 +71,7 @@ export function CloseGuide() {
         {r && (r.rows.length === 0 ? <p className="text-sm">There was no income or spending in {name} or the month before.</p> : <>
           {missing.length > 0 && <Caution>In {r.columns[1].label} but not in {name}: {missing.map((x) => `${x.texts[0]} (${formatMoney(x.values[1]!)})`).join(', ')}.  Is something missing?</Caution>}
           <table className="w-full text-sm" aria-label="Profit & Loss">
-            <thead><tr className="text-left"><th className="py-1" /><th className="py-1 text-right">{r.columns[0].label}</th><th className="py-1 text-right">{r.columns[1].label}</th></tr></thead>
+            <thead><tr className="text-left"><th className="py-1"><span className="sr-only">Line</span></th><th className="py-1 text-right">{r.columns[0].label}</th><th className="py-1 text-right">{r.columns[1].label}</th></tr></thead>
             <tbody>{r.rows.map((x, i) => (
               <tr key={i} className={x.kind === 'Line' ? '' : 'font-semibold'}><td className="py-1" style={{ paddingLeft: `${x.level}rem` }}>{x.texts[0]}</td>{[0, 1].map((n) => <td key={n} className="py-1 text-right tabular-nums">{x.values[n] === null ? '' : formatMoney(x.values[n])}</td>)}</tr>
             ))}</tbody>

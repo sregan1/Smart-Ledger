@@ -21,3 +21,13 @@ dotnet build
 dotnet test --solution SmartLedger.slnx
 cd web && npm run typecheck && npm run lint && npm run build
 ```
+
+## After a release
+
+Save that version's made-up books, so every later version is tested against them:
+
+```
+node tests/SmartLedger.Tests/OldVersions/add.mjs 0.9.0
+```
+
+It runs the published version once, and keeps its books along with the totals its own reports showed.  `OldVersionTests` then opens them with the newest code, and every balance has to match to the cent.

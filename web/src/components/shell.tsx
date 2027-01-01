@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, CalendarSync, FileClock, HandCoins, Laptop, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Paperclip, Percent, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { BackToGuide } from '../guided/list'
@@ -109,6 +109,7 @@ export function Shell() {
         </div>
       </nav>
       <div className="min-w-0 flex-1">
+        <header>
         {session.data?.isPractice && <PracticeBanner />}
         <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 print:hidden dark:border-slate-800 dark:bg-slate-900">
           <Search />
@@ -121,10 +122,35 @@ export function Shell() {
           {!session.data?.isPractice && <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>}
         </div>
         <BackToGuide />
-        <main id="main" className="mx-auto max-w-5xl space-y-5 p-4 md:p-6"><Outlet /></main>
+        </header>
+        <PageNews />
+        <main id="main" tabIndex={-1} className="mx-auto outline-none max-w-5xl space-y-5 p-4 md:p-6"><Outlet /></main>
       </div>
     </div>
   )
+}
+
+/** Names the browser tab after the page, and tells people who can't see it that the page changed. */
+function PageNews() {
+  const { pathname } = useLocation()
+  const [title, setTitle] = useState('')
+  const last = useRef(pathname)
+  useEffect(() => {
+    const main = document.getElementById('main')!
+    const read = () => { const h = main.querySelector('h1'), name = [...(h?.childNodes ?? [])].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim(); if (name) { setTitle(name); document.title = `${name} - Smart Ledger` } }
+    read()
+    const watch = new MutationObserver(read)
+    watch.observe(main, { childList: true, subtree: true, characterData: true })
+    return () => watch.disconnect()
+  }, [])
+  useEffect(() => {
+    if (last.current === pathname) return
+    last.current = pathname
+    // From the menu, carry on in the page.  A page that already put you in a field is left alone.
+    const main = document.getElementById('main')!
+    if (!main.contains(document.activeElement) && !document.querySelector('dialog[open]')) main.focus({ preventScroll: true })
+  }, [pathname])
+  return <p role="status" className="sr-only">{title}</p>
 }
 
 function PracticeBanner() {

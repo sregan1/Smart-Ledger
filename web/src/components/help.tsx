@@ -12,7 +12,7 @@ export function Tip({ children, label = 'What is this?' }: { children: ReactNode
   if (tips === 'off') return null
   return (
     <span className="relative inline-block align-middle" onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={label} aria-expanded={open} aria-controls={id} className="ml-1 text-slate-400 hover:text-emerald-700"
+      <button type="button" aria-label={label} aria-expanded={open} aria-describedby={open ? id : undefined} className="ml-1 text-slate-400 hover:text-emerald-700"
         onMouseEnter={() => setOpen(true)} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)}
         onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); setOpen(false) } }}>
         <CircleHelp size={15} />

@@ -33,7 +33,7 @@ public static class RecurringApi
         });
         group.MapPost("/run", async (RecurringService service, ClaimsPrincipal user) => new RecurringDone(await service.RunAsync(Today, user.UserName())));
         // For the form, so you can see the dates before you save.
-        group.MapGet("/dates", (DateOnly first, Every every, DateOnly? last) => Schedules.Dates(first, every, last, first, first.AddYears(5)).Take(4));
+        group.MapGet("/dates", (DateOnly first, Every every, DateOnly? last) => Schedules.Dates(Api.Near(first)!.Value, every, last, first, first.AddYears(5)).Take(4));
     }
 
     private static async Task<RecurringInfo> SaveAsync(int? id, RecurringInput input, RecurringService service, LedgerDb db, ClaimsPrincipal user)

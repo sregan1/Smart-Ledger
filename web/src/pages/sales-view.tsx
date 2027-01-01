@@ -129,7 +129,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
             <OwnFacts on="Invoice" value={s.own} />
           </dl>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm" aria-label="Lines">
             <thead className="border-b border-slate-200 text-left dark:border-slate-800"><tr><th className="py-2">Description</th><th className="px-3 text-right">Quantity</th><th className="px-3 text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
             <tbody>{s.lines.map((l, i) => (

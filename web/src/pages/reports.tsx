@@ -251,11 +251,11 @@ function ReportTable({ report: r, dim }: { report: Report; dim?: boolean }) {
   if (r.rows.length === 0 && r.kind === 'Budget') return <p className="card text-sm">You don't have a budget for these dates.  <Link to="/budgets" className="font-medium underline underline-offset-2">Make one</Link></p>
   if (r.rows.length === 0) return <p className="card text-sm text-slate-600 dark:text-slate-400">Nothing to show for these dates.{r.cashBasis && '  Unpaid invoices and bills are left out on the cash basis; switch to accrual to see them.'}</p>
   return (
-    <section className={`card overflow-x-auto p-0 print:border-0 print:shadow-none ${dim ? 'opacity-60' : ''}`} aria-busy={dim}>
+    <section className={`card relative overflow-x-auto p-0 print:border-0 print:shadow-none ${dim ? 'opacity-60' : ''}`} aria-busy={dim}>
       <div className="px-4 pt-4 pb-2 text-center"><p className="text-sm">{r.company}</p><h2 className="text-lg font-semibold">{r.title}</h2><p className="text-sm text-slate-600 dark:text-slate-400">{[r.period, r.basis].filter(Boolean).join(' · ')}</p></div>
       <table className="w-full text-sm" aria-label={r.title}>
         {headings && <thead className="border-b border-slate-300 text-left align-bottom dark:border-slate-700"><tr>
-          {r.textColumns.map((t, i) => <th key={i} className="px-4 py-2">{t}</th>)}{r.columns.map((c, i) => <th key={i} className="px-4 py-2 text-right">{c.label}</th>)}
+          {r.textColumns.map((t, i) => <th key={i} className="px-4 py-2">{t || <span className="sr-only">Line</span>}</th>)}{r.columns.map((c, i) => <th key={i} className="px-4 py-2 text-right">{c.label}</th>)}
         </tr></thead>}
         <tbody>{r.rows.map((row, n) => {
           const strong = row.kind === 'Section' || row.kind === 'Subtotal' || row.kind === 'Total'
