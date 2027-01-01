@@ -33,7 +33,7 @@ public static partial class EmailTemplates
         EmailKind.Statement => new("Statement from {CompanyName}",
             "Hello {ContactName},\n\nYour statement as of {Date} is attached.  The balance is {Balance}.\n\nIf you've already sent payment, thank you, and please ignore this.\n\n{CompanyName}"),
         EmailKind.Accountant => new("{CompanyName}: reports for the year ended {YearEnd}",
-            "Hello,\n\nOur reports for the year ended {YearEnd} are attached, each as a PDF and an Excel file.\n\nIf anything needs an adjusting entry, please send me the date, accounts, and amounts, and I'll enter it.  Let me know what else you need.\n\nThank you,\n\n{CompanyName}"),
+            "Hello,\n\nOur reports for the year ended {YearEnd} are attached, each as a PDF and an Excel file.\n\nIf anything needs an adjusting entry, please fill in the workbook named \"Changes to send back\" and return it.  There's a sheet in it for questions too.\n\nThank you,\n\n{CompanyName}"),
         EmailKind.SalesReceipt => new("Receipt {Number} from {CompanyName}",
             "Hello {ContactName},\n\nReceipt {Number} for {Total} is attached.  It's paid in full, so there's nothing more to do.\n\nThank you for your business.\n\n{CompanyName}"),
         EmailKind.Reminder => Reminders[0].Text,

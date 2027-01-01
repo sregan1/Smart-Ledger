@@ -84,7 +84,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Tax line mapping | Yes | Form 1120-S only |
 | Saved (memorized) reports | Yes | Dates that move along, your choice of columns, and sets that download together |
 | PDF and Excel export | Yes | |
-| Accountant's copy | Partly | One file with the year's reports.  The accountant can't send changes back |
+| Accountant's copy | Yes | One file with the year's reports and a workbook for changes.  You approve each change they send back, and can keep working meanwhile |
 | Report customization | Partly | Dates, basis, comparisons, and columns.  Few filters, and no reports of your own design |
 
 ### Setup and safety
@@ -111,7 +111,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Feature | Priority | Why, and what it takes |
 |---|---|---|
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
-| Accountant sign-in | Later | View only at first.  Needs access from another computer |
+| Accountant sign-in | If asked | Sending a file both ways does the job for now |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
 | More users and permissions | If asked | Needs access from another computer |

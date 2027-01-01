@@ -78,6 +78,12 @@ export const pageHelp = {
     'Marking something as fine never changes your books.  If its amount changes later, it\'s listed again.',
     'For a year you\'ve already filed taxes for, ask your accountant before changing anything.',
   ] },
+  accountant: { title: 'How your accountant\'s changes work', points: [
+    'The file you send has a workbook for changes.  It opens in Excel, so your accountant doesn\'t need Smart Ledger.',
+    'Each change is shown in plain words first.  Add the ones you agree with, and skip or ask about the rest.  They\'re saved as adjusting journal entries.',
+    'Choosing the same file again is safe.  What you\'ve already added is marked, and isn\'t offered twice.',
+    'If your books changed after you sent the file, you\'re told which accounts moved, because your accountant worked from the older numbers.',
+  ] },
   salesReceipts: { title: 'How sales receipts work', points: [
     'Use one when a customer pays on the spot, so there\'s never anything to owe.  It\'s an invoice and its payment in one step.',
     'It counts as income, and as money received, on the same day on every report.',

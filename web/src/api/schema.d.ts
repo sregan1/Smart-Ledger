@@ -10554,6 +10554,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/year-end/{year}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    year: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/year-end/{year}/sent": {
         parameters: {
             query?: never;
@@ -10686,6 +10721,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accountant/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountantChanges"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accountant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountantQuestionInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accountant/questions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AnswerInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountantQuestionInfo"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10697,6 +10843,36 @@ export interface components {
             /** Format: int32 */
             done: number;
             problems: string[];
+        };
+        AccountantChange: {
+            name: string;
+            state: components["schemas"]["ChangeState"];
+            /** Format: date */
+            date: string;
+            memo: string;
+            lines: components["schemas"]["ChangeLine"][];
+            effect: components["schemas"]["EffectLine"][];
+            problem: string;
+            isLocked: boolean;
+        };
+        AccountantChanges: {
+            /** Format: date */
+            yearEnd: string;
+            /** Format: date-time */
+            madeAt: string;
+            otherCompany: string;
+            since: components["schemas"]["BalanceChange"][];
+            entries: components["schemas"]["AccountantChange"][];
+            /** Format: int32 */
+            newQuestions: number;
+        };
+        AccountantQuestionInfo: {
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            yearEnd: string;
+            text: string;
+            answer: string;
         };
         AccountInfo: {
             /** Format: int32 */
@@ -10752,6 +10928,9 @@ export interface components {
         };
         AmountAnswer: {
             fromNowOn: boolean;
+        };
+        AnswerInput: {
+            answer: string;
         };
         AppliedInfo: {
             /** Format: int32 */
@@ -10831,6 +11010,13 @@ export interface components {
         };
         /** @enum {unknown} */
         BackupKind: "Automatic" | "Manual" | "BeforeRestore" | "BeforeUpdate" | "BeforeImport";
+        BalanceChange: {
+            account: string;
+            /** Format: double */
+            then: number;
+            /** Format: double */
+            now: number;
+        };
         BankAccountInfo: {
             /** Format: int32 */
             id: number;
@@ -11146,6 +11332,17 @@ export interface components {
             /** Format: double */
             balance: number;
         };
+        ChangeLine: {
+            /** Format: int32 */
+            accountId: number;
+            /** Format: double */
+            debit: number;
+            /** Format: double */
+            credit: number;
+            memo: string;
+        };
+        /** @enum {unknown} */
+        ChangeState: "Ready" | "Added" | "Problem";
         CleanUpGroup: {
             kind: components["schemas"]["CleanUpKind"];
             title: string;
@@ -13301,7 +13498,7 @@ export interface components {
             isActive: boolean;
         };
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp" | "AccountantAsked";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {

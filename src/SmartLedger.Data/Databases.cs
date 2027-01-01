@@ -93,6 +93,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<PayRun> PayRuns => Set<PayRun>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<RecurringExpenseRun> RecurringExpenseRuns => Set<RecurringExpenseRun>();
+    public DbSet<AccountantQuestion> AccountantQuestions => Set<AccountantQuestion>();
     public DbSet<CleanUpFine> CleanUpFine => Set<CleanUpFine>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<ReminderStage> ReminderStages => Set<ReminderStage>();
@@ -424,6 +425,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("CK_Lines_NotZero", "Cents <> 0"));
         });
+        model.Entity<AccountantQuestion>().HasIndex(q => new { q.YearEnd, q.Text }).IsUnique();
         model.Entity<CleanUpFine>(e =>
         {
             e.HasKey(f => new { f.Kind, f.RecordId });

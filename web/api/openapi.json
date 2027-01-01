@@ -9347,6 +9347,29 @@
         }
       }
     },
+    "/api/year-end/{year}/changes": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/year-end/{year}/sent": {
       "post": {
         "tags": [
@@ -9463,6 +9486,90 @@
           }
         }
       }
+    },
+    "/api/accountant/changes": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountantChanges"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accountant/questions": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountantQuestionInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accountant/questions/{id}": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountantQuestionInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9498,6 +9605,117 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AccountantChange": {
+        "required": [
+          "name",
+          "state",
+          "date",
+          "memo",
+          "lines",
+          "effect",
+          "problem",
+          "isLocked"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ChangeState"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "memo": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeLine"
+            }
+          },
+          "effect": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectLine"
+            }
+          },
+          "problem": {
+            "type": "string"
+          },
+          "isLocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AccountantChanges": {
+        "required": [
+          "yearEnd",
+          "madeAt",
+          "otherCompany",
+          "since",
+          "entries",
+          "newQuestions"
+        ],
+        "type": "object",
+        "properties": {
+          "yearEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "otherCompany": {
+            "type": "string"
+          },
+          "since": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceChange"
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountantChange"
+            }
+          },
+          "newQuestions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AccountantQuestionInfo": {
+        "required": [
+          "id",
+          "yearEnd",
+          "text",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yearEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "text": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
           }
         }
       },
@@ -9740,6 +9958,17 @@
         "properties": {
           "fromNowOn": {
             "type": "boolean"
+          }
+        }
+      },
+      "AnswerInput": {
+        "required": [
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string"
           }
         }
       },
@@ -10009,6 +10238,27 @@
           "BeforeUpdate",
           "BeforeImport"
         ]
+      },
+      "BalanceChange": {
+        "required": [
+          "account",
+          "then",
+          "now"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "then": {
+            "type": "number",
+            "format": "double"
+          },
+          "now": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "BankAccountInfo": {
         "required": [
@@ -11104,6 +11354,39 @@
             "format": "double"
           }
         }
+      },
+      "ChangeLine": {
+        "required": [
+          "accountId",
+          "debit",
+          "credit",
+          "memo"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "debit": {
+            "type": "number",
+            "format": "double"
+          },
+          "credit": {
+            "type": "number",
+            "format": "double"
+          },
+          "memo": {
+            "type": "string"
+          }
+        }
+      },
+      "ChangeState": {
+        "enum": [
+          "Ready",
+          "Added",
+          "Problem"
+        ]
       },
       "CleanUpGroup": {
         "required": [
@@ -18552,7 +18835,8 @@
           "BackupCopy",
           "Receipts",
           "MissingReceipts",
-          "CleanUp"
+          "CleanUp",
+          "AccountantAsked"
         ]
       },
       "TaxLine": {

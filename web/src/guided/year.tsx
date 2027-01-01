@@ -13,7 +13,7 @@ import { Caution, Finished, Step } from './frame'
 import { refresh, useAnswers } from './saved'
 
 const guide = 'Send my accountant the year'
-const contents = ['Profit & Loss, with the year before beside it', 'Balance Sheet, with the year before beside it', 'Trial Balance', 'General Ledger, with every entry', 'Tax Summary, by line of Form 1120-S', 'Unpaid Invoices by Age']
+const contents = ['Profit & Loss, with the year before beside it', 'Balance Sheet, with the year before beside it', 'Trial Balance', 'General Ledger, with every entry', 'Tax Summary, by line of Form 1120-S', 'Unpaid Invoices by Age', 'A workbook for their changes and questions']
 
 export function YearGuide() {
   const company = useQuery(companyQuery)
@@ -39,10 +39,10 @@ function Work({ latest, first, begins }: { latest: number; first: number; begins
   const lock = useMutation({ mutationFn: () => unwrap(api.PUT('/api/company/closing-date', { body: { closingDate: d!.to } })), onSuccess: () => finish(true) })
 
   if (done) return (
-    <Finished title={`Your reports for ${done.name} are sent`} actions={<Link to="/journal" search={{ new: true, adjusting: true }}><Button>Enter an adjusting entry</Button></Link>}>
+    <Finished title={`Your reports for ${done.name} are sent`} actions={<><Link to="/accountant"><Button>Open what they send back</Button></Link><Link to="/journal" search={{ new: true, adjusting: true }}><Button>Enter an adjusting entry</Button></Link></>}>
       {done.locked && <SuccessNote>The year is locked, so its numbers can't change by accident.</SuccessNote>}
-      <p><b>If your accountant sends back changes,</b> enter each one as a journal entry, and tick "This is a year-end adjustment from my accountant."  Reports can then show what changed.{done.locked && '  You\'ll be asked for a reason, because the year is locked.'}</p>
-      <p>After entering them, you can send the year again.</p>
+      <p><b>If your accountant sends back changes,</b> choose their file under <b>Changes from your accountant</b>.  You see what each one does before adding it.  If they send a list some other way, enter each one as a journal entry, and tick "This is a year-end adjustment from my accountant."</p>
+      <p>Afterward, you can send the year again.</p>
     </Finished>
   )
   const frame = { guide, of: 5, at: a.step, onStartOver: startOver, error: state.error }
@@ -89,7 +89,7 @@ function Work({ latest, first, begins }: { latest: number; first: number; begins
   }
 
   if (a.step === 3) return (
-    <Step {...frame} error={sent.error} question={`Send ${name}`} onBack={() => change({ step: 2 })} why="It's one file, with each report as a PDF to read and an Excel file to work with."
+    <Step {...frame} error={sent.error} question={`Send ${name}`} onBack={() => change({ step: 2 })} why="It's one file, with each report as a PDF to read and an Excel file to work with, and a workbook for their changes and questions."
       next={a.downloaded ? { label: 'I\'ve sent it', run: () => sent.mutate(), busy: sent.isPending } : undefined}
       outside={emailing && <SendDialog title={`Email the reports for ${name}`} about={['year', year]} load={async () => ({ email: await unwrap(api.GET('/api/year-end/{year}/email', { params: path })) })} send={(body) => unwrap(api.POST('/api/year-end/{year}/email', { params: path, body }))} onClose={() => setEmailing(false)} onSent={() => { setEmailing(false); change({ step: 4 }) }} />}>
       {left > 0 && <Caution>{left === 1 ? 'One thing on the checklist isn\'t' : `${left} things on the checklist aren't`} finished yet.  It's better to finish first, because these can change your numbers.</Caution>}

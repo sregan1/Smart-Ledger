@@ -66,6 +66,34 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("SmartLedger.Data.AccountantQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("AskedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("YearEnd")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YearEnd", "Text")
+                        .IsUnique();
+
+                    b.ToTable("AccountantQuestions");
+                });
+
             modelBuilder.Entity("SmartLedger.Data.Application", b =>
                 {
                     b.Property<int>("Id")

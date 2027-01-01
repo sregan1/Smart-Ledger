@@ -79,6 +79,7 @@
 65. **The bank connection** brings in the same kind of lines as a bank file, and posts nothing by itself.  A line is known by the bank's own ID, so asking about the same days again adds nothing.  A line from a file and a line from the connection are the same one when the account, date, and amount match, and each can be paired only once: two equal charges on one day stay two.  Lines that are close but not the same are marked as possible duplicates.  Charges still pending at the bank are left out until they're final.
 66. **A write-off** is a credit memo for what an invoice still owes.  It mirrors the unpaid share of every line and of the sales tax, split the same way the cash basis splits a payment, and it's applied on its own date.  So on the cash basis every account nets to zero, and on the accrual basis income goes down on that date.  It can't be changed, and its invoice is locked, until it's voided.  Verify Books checks that each one clears exactly its own invoice.
 67. **Clean up** only reads the books.  Marking something as fine is kept with its amount, so it's listed again if the amount changes.
+68. **Changes from an accountant** are ordinary adjusting entries, added one at a time and only by you.  Debits must equal credits to the cent, and nothing in the file is guessed.  An entry counts as already added when an adjusting entry has the same date and the same total for each account.
 
 ## Practice company
 

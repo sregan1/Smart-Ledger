@@ -203,7 +203,7 @@ public class YearEndTests
 
         string[] Names(byte[] bytes) { using var zip = new ZipArchive(new MemoryStream(bytes)); return [.. zip.Entries.Where(e => e.Length > 1000).Select(e => e.FullName)]; }
         string[] reports = ["1 Profit and Loss 2025-01-01 to 2025-12-31", "2 Balance Sheet 2025-12-31", "3 Trial Balance with Adjustments 2025-12-31", "4 General Ledger 2025-01-01 to 2025-12-31", "5 Tax Summary 2025-01-01 to 2025-12-31", "6 Unpaid Invoices by Age 2025-12-31"];
-        var expected = reports.SelectMany(r => new[] { $"PDF/{r}.pdf", $"Excel/{r}.xlsx" }).ToArray();
+        string[] expected = ["Changes to send back.xlsx", .. reports.SelectMany(r => new[] { $"PDF/{r}.pdf", $"Excel/{r}.xlsx" })];
         Assert.Equal(expected, Names(await owner.BytesAsync("/api/year-end/2025/package")));
 
         await owner.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Put, "/api/email/smtp", new { fromName = "Acme", fromAddress = "me@acme.test", copyToSelf = false, host = "127.0.0.1", port = smtp.Port, user = "me", password = "secret" });

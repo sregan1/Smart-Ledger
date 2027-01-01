@@ -2,6 +2,11 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.8.0
+
+- Your accountant can send changes back.  The year's file now has a workbook they fill in with Excel, and you approve each change before it's added.
+- They can ask questions in it too, and your answers go back with the next file.
+
 ## 0.7.0
 
 - Connect your bank, and new bank and card activity arrives by itself each day.  It's optional, read only, and nothing reaches your books until you approve it.

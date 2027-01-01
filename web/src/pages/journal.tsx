@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { GlossaryTip, PageHeader } from '../components/help'
@@ -28,7 +28,7 @@ export function Journal() {
   return (
     <>
       <PageHeader title="Journal entries" term="Journal entry" plain="Record money moving directly between accounts." help={pageHelp.journal}
-        actions={<Button variant="primary" onClick={newEntry}>New entry</Button>} />
+        actions={<><Link to="/accountant"><Button>From your accountant's file</Button></Link><Button variant="primary" onClick={newEntry}>New entry</Button></>} />
       <ErrorNote error={entries.error} />
       {entries.isPending && <Loading />}
       {entries.data?.length === 0 && skip === 0 && (

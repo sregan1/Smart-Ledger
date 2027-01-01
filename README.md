@@ -56,10 +56,11 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Profit by project, with what you earn for each hour
 - Tags that split your profit by parts of your business, as classes do in QuickBooks
 - A yearly budget, with budget vs. actual and a warning when a category goes over
-- A tax summary by line of Form 1120-S, and one file with the year's reports for your accountant
+- A tax summary by line of Form 1120-S
 - Profit & Loss, Balance Sheet, cash flow, aging, income by customer, expenses by vendor, trial balance, and general ledger, with cash or accrual figures, comparisons, drill-down, and PDF or Excel export
 - Saved reports whose dates move along by themselves, and sets of them that download together
 - A list of likely mistakes in your old books, to fix or mark as fine one at a time
+- A year-end file for your accountant, who can send changes and questions back in Excel
 - A guided move from QuickBooks, with a dated checklist that compares both sets of totals
 - Daily and on-demand backups, a checked copy on another drive or OneDrive, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books

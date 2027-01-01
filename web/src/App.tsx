@@ -34,6 +34,7 @@ import { LedgerView, ReportPage, Reports } from './pages/reports'
 import { Receipts } from './pages/receipts'
 import { Reconcile, ReconcileWork } from './pages/reconcile'
 import { InvoiceNew, SaleEditor } from './pages/sales-editor'
+import { Accountant } from './pages/accountant'
 import { CleanUp } from './pages/clean-up'
 import { SalesList } from './pages/sales-list'
 import { SaleView } from './pages/sales-view'
@@ -116,6 +117,7 @@ const router = createRouter({
     page('/bank', Bank),
     page('/bank/rules', BankRules),
     page('/clean-up', CleanUp),
+    page('/accountant', Accountant),
     page('/bank/connection', BankConnection),
     page('/month-end', MonthEnd),
     page('/reconcile', Reconcile),

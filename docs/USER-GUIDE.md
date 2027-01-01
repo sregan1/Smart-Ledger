@@ -793,14 +793,31 @@ Choose **New**, then **Walk me through it…**, then **Send my accountant the ye
 
 1. Choose the year, and finish anything on the checklist.
 2. Look over your Profit & Loss beside the year before.
-3. **Email it**, or **Save the file** and send it yourself.  It's one ZIP file with a PDF and an Excel copy of each report: Profit & Loss, Balance Sheet, Trial Balance, General Ledger, Tax Summary, and Unpaid Invoices by Age.
+3. **Email it**, or **Save the file** and send it yourself.  It's one ZIP file with a PDF and an Excel copy of each report: Profit & Loss, Balance Sheet, Trial Balance, General Ledger, Tax Summary, and Unpaid Invoices by Age.  It also has a workbook for their changes and questions.
 4. Lock the year.
 
 The file holds your full financial records.  If your accountant has a secure upload page, use that instead of email.
 
 ### When your accountant sends back changes
 
-Enter each change as a journal entry, and tick **This is a year-end adjustment from my accountant**.  If the year is locked, give a reason.  To see them apart from everything else, open **Trial Balance** and tick **Show adjusting entries separately**.  You can then send the year again.
+The file you send has a workbook named **Changes to send back**.  Your accountant fills it in with Excel, so they don't need Smart Ledger.
+
+![A change from an accountant, with what it would do and buttons to add or skip it](images/accountant.png)
+
+1. Open **Journal entries**, and choose **From your accountant's file**.
+2. Choose the workbook they returned.  Nothing changes yet.
+3. Look over each entry.  It says in plain words what it would do.
+4. Choose **Add to my books**, or **Skip** it and ask.
+5. Answer any questions at the bottom.  Your answers go in the workbook the next time you send that year.
+
+Good to know:
+
+- **It's safe to choose the same file again.**  What you've added is marked, and isn't offered twice.
+- **If your books changed after you sent the file,** you see which accounts moved.  Ask whether it matters before adding anything.
+- **An entry that doesn't add up** or names an account you don't have can't be added.  The reason is shown, with its row in the file.
+- **If the year is locked,** the reason "Change from our accountant" is kept in History.
+
+If they send a list some other way, enter each change as a journal entry, and tick **This is a year-end adjustment from my accountant**.  To see adjustments apart from everything else, open **Trial Balance** and tick **Show adjusting entries separately**.
 
 ## Backups
 
