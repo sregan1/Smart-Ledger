@@ -33,7 +33,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Emailing invoices | Yes | Microsoft 365 or any SMTP server |
 | Sales tax | Partly | One rate per invoice.  No rates by place, and no report for filing |
 | Sales receipts | Yes | The work and the payment on one form |
-| Invoice design | Partly | One clean layout with your logo and message |
+| Invoice design | Yes | Three layouts, your own color and logo, and a choice of columns.  No drag-and-drop designer |
 
 ### Money out
 

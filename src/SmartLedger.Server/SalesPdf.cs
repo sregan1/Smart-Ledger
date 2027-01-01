@@ -37,6 +37,23 @@ public static class SalesPdf
         throw new LedgerException("That image can't be used on invoices.  Save it again as a regular PNG or JPEG and retry.");
     }
 
+    /// <summary>What the company chose, worked out into colors.  Without a color, everything is black and gray.</summary>
+    private sealed class Look(CompanySettings c)
+    {
+        private readonly Rgb? chosen = c.LookColor == "" ? null : Looks.Parse(c.LookColor);
+        public DocumentLayout Layout => c.LookLayout;
+        public bool Tight => c.LookLayout == DocumentLayout.Compact;
+        public bool ShowQuantity => c.ShowQuantity;
+        public bool ShowRate => c.ShowRate;
+        public string QuantityName => c.QuantityName;
+        /// <summary>Behind the title in the modern layout.</summary>
+        public Color Band => Of(chosen ?? new(51, 65, 85));
+        public Color OnBand => Of(Looks.On(chosen ?? new(51, 65, 85)));
+        public Color Ink => chosen is { } color ? Of(Looks.Ink(color)) : Colors.Black;
+        public Color Shade => chosen is { } color ? Of(Looks.Tint(color)) : SalesPdf.Shade;
+        private static Color Of(Rgb x) => Color.FromRgb(x.R, x.G, x.B);
+    }
+
     private sealed record Item(string Text, long QuantityE4, long RateE4, long Cents);
     private sealed record Figure(string Label, long Cents, bool Strong = false);
 
@@ -53,26 +70,28 @@ public static class SalesPdf
         if (receipt is not null) facts.Add(("Paid by", $"{(receipt.Method == PaymentMethod.Ach ? "ACH" : receipt.Method.ToString())} {receipt.Transaction.Number}".Trim()));
         else if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
         facts.Insert(2, ("Your PO", sale.PoNumber));
-        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 && !writtenOff ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
-        Items(section, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
+        var look = new Look(company);
+        var (document, section) = Start(company, look, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 && !writtenOff ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
+        Items(section, look, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents)];
         // The total and what's owed are the same until something is paid, so only one of them is shown.
         var same = applied == 0 && !sale.Transaction.IsVoid;
         if (!same || !invoice) figures.Add(new("Total", sale.TotalCents, same));
         if (applied != 0) figures.Add(new(receipt is not null ? "Paid" : invoice ? "Payments and credits" : "Used", -applied));
         if (invoice || !same) figures.Add(new(invoice ? "Amount due" : "Credit left", owed, true));
-        Totals(section, figures);
+        Totals(section, look, figures);
         PayOnline(section, SalesApi.PayUrl(sale, company.PayLink, applied));
         Message(section, sale.Message);
-        if (time.Count > 0) TimePage(section, $"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}", time);
+        if (time.Count > 0) TimePage(section, look, $"Time billed on {title.ToLowerInvariant()} {sale.Transaction.Number}", time);
         return Finish(document, section, company, $"{title} {sale.Transaction.Number}");
     }
 
     public static byte[] Estimate(CompanySettings company, Estimate estimate)
     {
-        var (document, section) = Start(company, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Your PO", estimate.PoNumber), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
-        Items(section, estimate.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
-        Totals(section, [.. Tax(estimate.TaxName, estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents), new("Total", estimate.TotalCents, true)]);
+        var look = new Look(company);
+        var (document, section) = Start(company, look, "Estimate", estimate.Number, [("Number", estimate.Number), ("Date", Date(estimate.Date)), ("Your PO", estimate.PoNumber), ("Good through", Date(estimate.ExpiresOn))], "", "Prepared for", estimate.BillTo);
+        Items(section, look, estimate.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
+        Totals(section, look, [.. Tax(estimate.TaxName, estimate.TaxPercentE4, estimate.TaxCents, estimate.TotalCents), new("Total", estimate.TotalCents, true)]);
         Message(section, estimate.Message);
         var sign = section.AddParagraph("To accept, sign and return this page, or reply to the email it came with.");
         sign.Format.SpaceBefore = 24;
@@ -99,8 +118,9 @@ public static class SalesPdf
     {
         var activity = s.Kind == StatementKind.Activity;
         var to = string.Join("\n", new[] { customer.CompanyName != "" ? customer.CompanyName : customer.Name, customer.ContactName, customer.BillingAddress }.Where(t => t != "").Distinct());
-        var (document, section) = Start(company, "Statement", "", activity ? [("From", Date(s.From!.Value)), ("To", Date(s.To))] : [("As of", Date(s.To))], "", "To", to);
-        var list = List(section, [1.1, 2.4, 1.1, 1.2, 1.2], ["Date", activity ? "What happened" : "Unpaid", "Due", activity ? "Amount" : "Original amount", activity ? "Balance" : "Still owed"], rightFrom: 3);
+        var look = new Look(company);
+        var (document, section) = Start(company, look, "Statement", "", activity ? [("From", Date(s.From!.Value)), ("To", Date(s.To))] : [("As of", Date(s.To))], "", "To", to);
+        var list = List(section, look, [1.1, 2.4, 1.1, 1.2, 1.2], ["Date", activity ? "What happened" : "Unpaid", "Due", activity ? "Amount" : "Original amount", activity ? "Balance" : "Still owed"], rightFrom: 3);
         void Add(string date, string text, string due, string amount, decimal balance, bool late = false)
         {
             var r = list.AddRow();
@@ -119,7 +139,7 @@ public static class SalesPdf
         List<Figure> figures = [];
         if (s.Overdue > 0) figures.Add(new("Of this, past due", Money.ToCents(s.Overdue)));
         figures.Insert(0, new(s.Balance < 0 ? "Your credit" : "Balance due", Money.ToCents(Math.Abs(s.Balance)), true));
-        Totals(section, figures);
+        Totals(section, look, figures);
         return Finish(document, section, company, $"Statement for {customer.Name}");
 
         static string Text(decimal amount) => Money.Format(Money.ToCents(amount));
@@ -129,7 +149,7 @@ public static class SalesPdf
         tax == 0 ? [] : [new("Subtotal", total - tax), new($"{name} ({Money.FromE4(percentE4):0.####}%)", tax)];
 
     /// <summary>Starts a page with the company, the title, and who it's for.</summary>
-    private static (Document, Section) Start(CompanySettings company, string title, string number, IReadOnlyList<(string Label, string Value)> facts, string stampText, string toLabel, string to)
+    private static (Document, Section) Start(CompanySettings company, Look look, string title, string number, IReadOnlyList<(string Label, string Value)> facts, string stampText, string toLabel, string to)
     {
         var document = new Document { Info = { Title = $"{title} {number}".Trim(), Author = company.Name } };
         var normal = document.Styles[StyleNames.Normal]!;
@@ -144,75 +164,130 @@ public static class SalesPdf
         section.PageSetup.LeftMargin = section.PageSetup.RightMargin = section.PageSetup.TopMargin = Unit.FromInch(0.75);
         section.PageSetup.BottomMargin = Unit.FromInch(0.85);
 
-        var top = Columns(section, 3.8, 3.2);
-        var row = top.AddRow();
-        if (company.Logo is not null)
+        if (look.Layout == DocumentLayout.Modern)
         {
-            var logo = row.Cells[0].AddParagraph().AddImage("base64:" + Convert.ToBase64String(company.Logo));
-            logo.LockAspectRatio = true;
-            // Fit inside 2.6 by 0.9 inches, whatever the shape.
-            using var stream = new MemoryStream(company.Logo);
-            using var image = XImage.FromStream(stream);
-            if ((double)image.PixelWidth / image.PixelHeight > 2.6 / 0.9) logo.Width = Unit.FromInch(2.6); else logo.Height = Unit.FromInch(0.9);
+            var band = Columns(section, 3.8, 3.2);
+            band.LeftPadding = band.RightPadding = 10;
+            band.Rows.LeftIndent = -4; // lines up with the tables below
+            band.TopPadding = band.BottomPadding = 9;
+            var across = band.AddRow();
+            across.VerticalAlignment = VerticalAlignment.Center;
+            across.Shading.Color = look.Band;
+            across.Format.Font.Color = look.OnBand;
+            across.Cells[0].AddParagraph().AddFormattedText(company.Name, TextFormat.Bold).Size = 14;
+            Heading(across.Cells[1], 18, 0);
+            section.AddParagraph().Format.SpaceAfter = 2;
         }
-        var name = row.Cells[0].AddParagraph();
-        name.Format.SpaceBefore = company.Logo is null ? 0 : 6;
-        name.AddFormattedText(company.Name, TextFormat.Bold).Size = 12;
-        Lines(row.Cells[0], string.Join("\n", new[] { company.Address, company.Phone, company.Email, company.Website }.Where(t => t != "")), Muted);
-
-        var heading = row.Cells[1].AddParagraph(title.ToUpperInvariant());
-        heading.Format.Alignment = ParagraphAlignment.Right;
-        heading.Format.Font.Size = 20;
-        heading.Format.Font.Bold = true;
-        heading.Format.SpaceAfter = 6;
-        foreach (var (label, value) in facts.Where(f => f.Value != ""))
+        if (look.Tight)
         {
-            // Tab stops line the labels and the values up in two columns.
-            var p = row.Cells[1].AddParagraph();
-            p.Format.AddTabStop(Unit.FromInch(1.75), TabAlignment.Right);
-            p.Format.AddTabStop(Unit.FromInch(3.05), TabAlignment.Right);
-            p.AddTab();
-            p.AddFormattedText(label).Color = Muted;
-            p.AddTab();
-            var strong = label is "Amount due" or "Balance due";
-            p.AddFormattedText(value, strong ? TextFormat.Bold : TextFormat.NotBold).Size = strong ? 11 : 9.5;
+            normal.Font.Size = 8.5;
+            var (sides, r) = Row(2.6, 2.1, 2.3);
+            Name(r.Cells[0], 1.8, 0.55, 10.5);
+            r.Cells[1].AddParagraph(toLabel).Format.Font.Color = Muted;
+            Lines(r.Cells[1], to, null);
+            Heading(r.Cells[2], 14, 3);
+            Facts(r.Cells[2], 1.15, 2.15, 10);
+            Stamp(r.Cells[2], 13);
+            sides.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
+            sides.BottomPadding = 6;
         }
-        if (stampText != "")
+        else
         {
-            var stamp = row.Cells[1].AddParagraph(stampText);
-            stamp.Format.Alignment = ParagraphAlignment.Right;
-            stamp.Format.Font = new Font { Size = 18, Bold = true, Color = stampText == "PAID" ? Colors.SeaGreen : Colors.Firebrick };
+            var (_, r) = Row(3.8, 3.2);
+            // The modern layout already has the name across the top.
+            Name(r.Cells[0], 2.6, 0.9, look.Layout == DocumentLayout.Modern ? 0 : 12);
+            if (look.Layout == DocumentLayout.Classic) Heading(r.Cells[1], 20, 6);
+            Facts(r.Cells[1], 1.75, 3.05, 11);
+            Stamp(r.Cells[1], 18);
+            var billTo = section.AddParagraph(toLabel);
+            billTo.Format.SpaceBefore = 16;
+            billTo.Format.Font.Color = Muted;
+            Lines(section, to, null);
         }
-
-        var billTo = section.AddParagraph(toLabel);
-        billTo.Format.SpaceBefore = 16;
-        billTo.Format.Font.Color = Muted;
-        Lines(section, to, null);
         section.AddParagraph().Format.SpaceAfter = 4;
         return (document, section);
+
+        (Table, Row) Row(params double[] inches) { var table = Columns(section, inches); return (table, table.AddRow()); }
+
+        void Name(Cell cell, double wide, double tall, double size)
+        {
+            if (company.Logo is not null)
+            {
+                var logo = cell.AddParagraph().AddImage("base64:" + Convert.ToBase64String(company.Logo));
+                logo.LockAspectRatio = true;
+                // Fit inside the space, whatever the shape.
+                using var stream = new MemoryStream(company.Logo);
+                using var image = XImage.FromStream(stream);
+                if ((double)image.PixelWidth / image.PixelHeight > wide / tall) logo.Width = Unit.FromInch(wide); else logo.Height = Unit.FromInch(tall);
+            }
+            if (size > 0)
+            {
+                var name = cell.AddParagraph();
+                name.Format.SpaceBefore = company.Logo is null ? 0 : 6;
+                name.AddFormattedText(company.Name, TextFormat.Bold).Size = size;
+            }
+            Lines(cell, string.Join("\n", new[] { company.Address, company.Phone, company.Email, company.Website }.Where(t => t != "")), Muted);
+        }
+
+        void Heading(Cell cell, double size, double after)
+        {
+            var heading = cell.AddParagraph(title.ToUpperInvariant());
+            heading.Format.Alignment = ParagraphAlignment.Right;
+            heading.Format.Font.Size = size;
+            heading.Format.Font.Bold = true;
+            heading.Format.SpaceAfter = after;
+            if (look.Layout != DocumentLayout.Modern) heading.Format.Font.Color = look.Ink;
+        }
+
+        void Facts(Cell cell, double labelEnd, double valueEnd, double strongSize)
+        {
+            foreach (var (label, value) in facts.Where(f => f.Value != ""))
+            {
+                // Tab stops line the labels and the values up in two columns.
+                var p = cell.AddParagraph();
+                p.Format.AddTabStop(Unit.FromInch(labelEnd), TabAlignment.Right);
+                p.Format.AddTabStop(Unit.FromInch(valueEnd), TabAlignment.Right);
+                p.AddTab();
+                p.AddFormattedText(label).Color = Muted;
+                p.AddTab();
+                var strong = label is "Amount due" or "Balance due";
+                p.AddFormattedText(value, strong ? TextFormat.Bold : TextFormat.NotBold).Size = strong ? strongSize : normal.Font.Size;
+            }
+        }
+
+        void Stamp(Cell cell, double size)
+        {
+            if (stampText == "") return;
+            var stamp = cell.AddParagraph(stampText);
+            stamp.Format.Alignment = ParagraphAlignment.Right;
+            stamp.Format.Font = new Font { Size = size, Bold = true, Color = stampText == "PAID" ? Colors.SeaGreen : Colors.Firebrick };
+        }
     }
 
-    private static void Items(Section section, IEnumerable<Item> items)
+    private static void Items(Section section, Look look, IEnumerable<Item> items)
     {
-        var table = Columns(section, 3.9, 0.8, 1.1, 1.2);
-        table.TopPadding = table.BottomPadding = 4;
+        // What's hidden gives its room to the description.  The amount always shows.
+        List<(string Name, double Inches, Func<Item, string> Text)> columns = [("Amount", 1.2, l => Money.Format(l.Cents))];
+        if (look.ShowRate) columns.Insert(0, ("Rate", 1.1, l => Rate(l.RateE4)));
+        if (look.ShowQuantity) columns.Insert(0, (look.QuantityName, Math.Max(0.8, 0.09 * look.QuantityName.Length), l => Money.FromE4(l.QuantityE4).ToString("#,##0.####", CultureInfo.InvariantCulture)));
+        var table = Columns(section, [7 - columns.Sum(c => c.Inches), .. columns.Select(c => c.Inches)]);
+        table.TopPadding = table.BottomPadding = look.Tight ? 2 : 4;
         table.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
         var header = table.AddRow();
         header.HeadingFormat = true; // repeats on every page
-        header.Shading.Color = Shade;
+        header.Shading.Color = look.Shade;
         header.Format.Font.Bold = true;
-        foreach (var (text, i) in new[] { "Description", "Quantity", "Rate", "Amount" }.Select((t, i) => (t, i))) Cell(header.Cells[i], text, i > 0);
+        Cell(header.Cells[0], "Description", false);
+        for (var i = 0; i < columns.Count; i++) Cell(header.Cells[i + 1], columns[i].Name, true);
         foreach (var line in items)
         {
             var r = table.AddRow();
             Lines(r.Cells[0], line.Text, null);
-            Cell(r.Cells[1], Money.FromE4(line.QuantityE4).ToString("#,##0.####", CultureInfo.InvariantCulture), true);
-            Cell(r.Cells[2], Rate(line.RateE4), true);
-            Cell(r.Cells[3], Money.Format(line.Cents), true);
+            for (var i = 0; i < columns.Count; i++) Cell(r.Cells[i + 1], columns[i].Text(line), true);
         }
     }
 
-    private static void Totals(Section section, IEnumerable<Figure> figures)
+    private static void Totals(Section section, Look look, IEnumerable<Figure> figures)
     {
         var totals = Columns(section, 4.2, 1.6, 1.2);
         totals.TopPadding = totals.BottomPadding = 3;
@@ -224,7 +299,7 @@ public static class SalesPdf
             if (before is not null) before.KeepWith = 1;
             before = r;
             r.Format.Font.Bold = strong;
-            if (strong) { r.Format.Font.Size = 11.5; r.Cells[1].Shading.Color = r.Cells[2].Shading.Color = Shade; }
+            if (strong) { r.Format.Font.Size = 11.5; r.Cells[1].Shading.Color = r.Cells[2].Shading.Color = look.Shade; }
             Cell(r.Cells[1], label, true);
             Cell(r.Cells[2], Money.Format(cents), true);
         }
@@ -250,14 +325,14 @@ public static class SalesPdf
         Lines(section, message, null);
     }
 
-    private static void TimePage(Section section, string title, IReadOnlyList<TimeEntry> time)
+    private static void TimePage(Section section, Look look, string title, IReadOnlyList<TimeEntry> time)
     {
         section.AddPageBreak();
         var top = section.AddParagraph(title);
         top.Format.Font.Size = 14;
         top.Format.Font.Bold = true;
         top.Format.SpaceAfter = 8;
-        var list = List(section, [1.1, 1.8, 3.2, 0.9], ["Date", "Project", "Work", "Hours"], rightFrom: 3);
+        var list = List(section, look, [1.1, 1.8, 3.2, 0.9], ["Date", "Project", "Work", "Hours"], rightFrom: 3);
         foreach (var t in time)
         {
             var r = list.AddRow();
@@ -273,14 +348,14 @@ public static class SalesPdf
     }
 
     /// <summary>A plain ruled list with a shaded heading that repeats on every page.</summary>
-    private static Table List(Section section, double[] inches, string[] headings, int rightFrom)
+    private static Table List(Section section, Look look, double[] inches, string[] headings, int rightFrom)
     {
         var list = Columns(section, inches);
         list.TopPadding = list.BottomPadding = 3;
         list.Borders.Bottom = new Border { Color = Rule, Width = 0.5 };
         var head = list.AddRow();
         head.HeadingFormat = true;
-        head.Shading.Color = Shade;
+        head.Shading.Color = look.Shade;
         head.Format.Font.Bold = true;
         for (var i = 0; i < headings.Length; i++) Cell(head.Cells[i], headings[i], i >= rightFrom);
         return list;

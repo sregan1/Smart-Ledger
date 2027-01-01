@@ -47,6 +47,7 @@ import { Budgets } from './pages/budgets'
 import { QuickBooks } from './pages/quickbooks'
 import { TaxLines } from './pages/tax-lines'
 import { Journal } from './pages/journal'
+import { LookPage } from './pages/look'
 import { Settings } from './pages/settings'
 import { Start } from './pages/start'
 import { Time } from './pages/time'
@@ -166,6 +167,7 @@ const router = createRouter({
     page('/move', Move),
     page('/settings', Settings),
     page('/settings/email', EmailSettings),
+    page('/settings/look', LookPage),
     page('/email-connected', EmailConnected),
   ]),
 })

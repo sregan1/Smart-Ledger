@@ -292,6 +292,18 @@ To fix an invoice, choose **Edit**.  To cancel it, choose **More**, then **Void*
 
 Did your customer give you a purchase order number?  Choose **Add a purchase order number** on the invoice or estimate.  It's printed near the top, so their office can match it up, and you can search for it.
 
+### Choose how they look
+
+Under **Settings**, choose **Change the look**.  An example beside your choices shows what customers will get, and nothing changes until you save.
+
+- **Layout:** Classic, Modern with a band of color, or Compact for long invoices.
+- **Color:** pick one that matches your logo.  Light colors are darkened where they're used for words.
+- **Columns:** hide hours or rates when a customer only needs the amounts, or rename **Quantity** to something like **Hours**.
+
+The same look is used for credit memos, sales receipts, estimates, and statements.  It applies to older invoices too, when you open or send them again.  Amounts never change.
+
+![Choosing a layout and color, with an example invoice beside it](images/look.png)
+
 ### A link to pay online
 
 You can give customers a link to pay by card or bank transfer.

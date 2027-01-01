@@ -360,6 +360,13 @@ export const pageHelp = {
     'Restoring replaces your books with the backup.  Your current books are saved first, so you can go back.',
     'Your sign-in is not part of a backup and is unaffected by restoring.',
   ] },
+  look: { title: 'About the look of your invoices', points: [
+    'One look is used for invoices, credit memos, sales receipts, estimates, and statements.',
+    'It changes only how they look.  Amounts, and your books, stay the same.',
+    'It also applies to older invoices when you open or send them again.  Copies you already sent don\'t change.',
+    'Hide hours or rates when a customer only needs to see the amounts.  A time report you choose to attach still lists its hours.',
+    'To change your logo or address, go back to Settings.',
+  ] },
   settings: { title: 'About settings', points: [
     'Company details and your logo will appear on invoices.',
     'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',

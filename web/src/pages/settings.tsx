@@ -23,6 +23,13 @@ export function Settings() {
       {company.data ? <>
         <CompanyForm company={company.data} />
         <Invoicing company={company.data} />
+        <section className="card flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Look of your invoices</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">Layout, color, and whether hours and rates show.  See it before you save.</p>
+          </div>
+          <Link to="/settings/look"><Button>Change the look</Button></Link>
+        </section>
         {!isPractice && <EmailCard />}
         <Logo hasLogo={company.data.hasLogo} />
         <ClosingDate closingDate={company.data.closingDate} />

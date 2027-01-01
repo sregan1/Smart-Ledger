@@ -75,6 +75,7 @@ public static class Api
         api.MapBudgets();
         api.MapYearEnd();
         api.MapAccountant();
+        api.MapLook();
         api.MapGet("/pdf-previews/{id:guid}", (Guid id, PdfPreviews previews, HttpContext http) => PdfPreviews.Show(http, previews.Get(id), "Preview.pdf"));
         PracticeSite.Map(api);
         api.MapEmail();

@@ -144,6 +144,13 @@ public class CompanySettings
     public string InvoiceMessage { get; set; } = "";
     /// <summary>Where customers can pay online.  Shown on invoices and in their emails.</summary>
     public string PayLink { get; set; } = "";
+    /// <summary>How documents for customers look.  None of it changes an amount.</summary>
+    public DocumentLayout LookLayout { get; set; }
+    /// <summary>Such as #047857.  Blank is plain black and gray.</summary>
+    public string LookColor { get; set; } = "";
+    public bool ShowQuantity { get; set; } = true;
+    public bool ShowRate { get; set; } = true;
+    public string QuantityName { get; set; } = "Quantity";
     /// <summary>Kept in the database so that a backup is always one complete file.</summary>
     public byte[]? Logo { get; set; }
     public string? LogoContentType { get; set; }

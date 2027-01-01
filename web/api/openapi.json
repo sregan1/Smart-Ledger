@@ -9570,6 +9570,74 @@
           }
         }
       }
+    },
+    "/api/company/look": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentLook"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentLook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/company/look/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentLook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfPreview"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12147,6 +12215,40 @@
           "gain": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "DocumentLayout": {
+        "enum": [
+          "Classic",
+          "Modern",
+          "Compact"
+        ]
+      },
+      "DocumentLook": {
+        "required": [
+          "layout",
+          "color",
+          "showQuantity",
+          "showRate",
+          "quantityName"
+        ],
+        "type": "object",
+        "properties": {
+          "layout": {
+            "$ref": "#/components/schemas/DocumentLayout"
+          },
+          "color": {
+            "type": "string"
+          },
+          "showQuantity": {
+            "type": "boolean"
+          },
+          "showRate": {
+            "type": "boolean"
+          },
+          "quantityName": {
+            "type": "string"
           }
         }
       },

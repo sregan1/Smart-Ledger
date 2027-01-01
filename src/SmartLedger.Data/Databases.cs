@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using SmartLedger.Core;
 
 namespace SmartLedger.Data;
 
@@ -517,6 +518,10 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         model.Entity<CompanySettings>(e =>
         {
             e.Property(c => c.Id).ValueGeneratedNever();
+            e.Property(c => c.LookLayout).HasConversion<string>().HasDefaultValue(DocumentLayout.Classic).HasSentinel(DocumentLayout.Classic);
+            e.Property(c => c.ShowQuantity).HasDefaultValue(true).HasSentinel(true);
+            e.Property(c => c.ShowRate).HasDefaultValue(true).HasSentinel(true);
+            e.Property(c => c.QuantityName).HasDefaultValue("Quantity");
             e.ToTable(t => t.HasCheckConstraint("CK_Company_Single", "Id = 1"));
         });
     }

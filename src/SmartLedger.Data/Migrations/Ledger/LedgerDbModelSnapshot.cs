@@ -646,6 +646,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<string>("LogoContentType")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("LookColor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LookLayout")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Classic");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -658,6 +668,12 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("QuantityName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Quantity");
+
                     b.Property<long>("ReceiptLeastCents")
                         .HasColumnType("INTEGER");
 
@@ -669,6 +685,16 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.Property<long>("SalesTaxPercentE4")
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("ShowRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("TimeRounding")
                         .HasColumnType("INTEGER");
