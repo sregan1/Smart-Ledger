@@ -206,6 +206,53 @@ public class PortableTests
     }
 
     [Fact]
+    public async Task An_unused_payment_still_comes_first_when_the_deposit_is_months_later()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        var m = new Made();
+        m.File.Add(7, "2025-07-01", "88", m.Website, new(m.Drawer, 325.83m) { Customer = m.Website }, new(m.Owed, -325.83m) { Customer = m.Website });
+        m.File.Add(2, "2025-10-15", "", "", new(m.Checking, 325.83m), new(m.Owed, -325.83m) { Customer = m.Website });
+
+        await ImportAsync(b, m.File);
+
+        await using var db = b.Open();
+        Assert.Equal(("88", new DateOnly(2025, 7, 1)), await db.Applications.Where(a => a.Invoice!.Transaction.Number == "1003").Select(a => new ValueTuple<string, DateOnly>(a.Source.Number, a.Date)).SingleAsync());
+        await VerifyAsync(b);
+    }
+
+    [Fact]
+    public void A_link_never_uses_more_than_is_left_on_either_side()
+    {
+        var (small, large) = (new Owed("i1", "Acme", "", new(2025, 1, 1), "1", 6000), new Owed("i2", "Acme", "", new(2025, 1, 1), "2", 90000));
+        var paid = new Paid("p", "Acme", "", new(2025, 2, 1), "", 10000);
+
+        var parts = OldBooks.Match(new Dictionary<string, Owed> { ["i1"] = small, ["i2"] = large }, [paid], new OldLink[] { new("p", "i1", 99999), new("p", "i2", 99999) }.ToLookup(l => l.PaidKey));
+
+        Assert.Equal([6000L, 4000], parts.Select(p => p.Cents));
+        Assert.Equal((0L, 86000, 0), (small.Left, large.Left, paid.Left));
+    }
+
+    [Fact]
+    public void A_quantity_that_does_not_come_to_the_amount_is_left_out()
+    {
+        var m = new Made();
+        m.File.Add(4, "2025-08-01", "1005", m.Acme, new(m.Owed, 50) { Customer = m.Acme }, new(m.Revenue, -50) { Customer = m.Acme, Quantity = "-10", Price = "50" });
+
+        Assert.Contains(OldCompany.Read(m.File.Bytes()).Entries.Single(e => e.Number == "1005").Lines, l => l is { Cents: -5000, Quantity: null, Rate: null });
+    }
+
+    [Fact]
+    public async Task A_file_that_points_back_at_itself_is_refused_quickly()
+    {
+        var bytes = new Made().File.Bytes();
+        // The map of sectors comes last.  Make the first sector follow itself.
+        var map = (int)(1 + BitConverter.ToUInt32(bytes, 76)) * 512;
+        BitConverter.GetBytes(0u).CopyTo(bytes, map);
+
+        await Assert.ThrowsAsync<LedgerException>(() => Task.Run(() => OldCompany.Read(bytes)).WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task A_payment_QuickBooks_never_used_stays_as_credit()
     {
         await using var b = await TestBooks.CreateAsync();
