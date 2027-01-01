@@ -2,6 +2,13 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.4.1
+
+- Smart Ledger is open to everyone on GitHub, so anyone can download it, and the notice about newer versions works.
+- The user guide explains how to find your way around, including search, help, and history.
+- There's now a private way to report a security problem, and a simple form for other problems and ideas.
+- Nothing about your books or how they're added up has changed.
+
 ## 0.4.0
 
 - Move from QuickBooks with a dated checklist that compares both sets of totals.

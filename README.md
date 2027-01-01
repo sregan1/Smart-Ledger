@@ -2,9 +2,13 @@
 
 Open source accounting for small consulting businesses.  It runs on your own computer, opens in your browser, and explains what it's doing in plain language.
 
+Screenshots, guides, and help are at [vivityapps.com](https://vivityapps.com/?utm_source=github&utm_medium=referral&utm_campaign=readme).
+
 ### [Download Smart Ledger for Windows](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe)
 
 Open the file and approve the Windows prompt.  It installs, starts, and opens in your browser.  To update or reinstall later, do the same again.  Your books stay where they are.
+
+The installer isn't signed yet, so Windows may warn you about it.  If you downloaded it from the link above, choose **More info**, and **Run anyway**.  It needs 64-bit Windows, and an administrator to approve it.
 
 > **Early development.**  Keep your current accounting software running beside it until you've compared the two.
 
@@ -40,6 +44,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Older invoices and expenses from QuickBooks Desktop: choose what to bring in, preview it, and take it out again
 - Reconciling against bank statements
 - Guided steps for common jobs: bill a customer, record a payment, sort bank activity, pay a credit card, close the month, send your accountant the year
+- Search for any invoice, estimate, customer, project, vendor, account, or page
 - A Home page with cash, unpaid invoices, profit, and what needs attention, plus a month-end checklist
 - Email with the PDF attached, through Microsoft 365 or any SMTP server, with your own wording
 - Customers, services, and payment terms, with list import from QuickBooks Desktop
@@ -56,7 +61,11 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - A Windows installer that updates in place and leaves your books alone when removed
 - Company details and logo, sign-in, light and dark themes
 
-See the [user guide](docs/USER-GUIDE.md) and the [accounting rules](docs/accounting-rules.md).
+See the [user guide](docs/USER-GUIDE.md), the [accounting rules](docs/accounting-rules.md), and [how it compares with QuickBooks](docs/QUICKBOOKS-COMPARISON.md).
+
+## Your data
+
+Your books stay on your computer, and only that computer can open Smart Ledger.  There's no account, tracking, or advertising.  It goes online only to look for a new version, which you can turn off, and to send email you've set up.  To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Build the installer
 
@@ -87,3 +96,7 @@ After changing the server's API, run `dotnet build`, then `npm run api:types` in
 ## License
 
 [AGPL-3.0](LICENSE).  If you run a modified version as a service, you must offer its source to the people using it.  See [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.
+
+Smart Ledger comes with no warranty, and nothing in it is accounting, tax, or legal advice.  Check your numbers with your accountant.
+
+Smart Ledger isn't connected with or endorsed by Intuit.  QuickBooks is a trademark of Intuit Inc.

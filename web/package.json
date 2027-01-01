@@ -1,7 +1,7 @@
 {
   "name": "smart-ledger-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.4.1",
   "type": "module",
   "license": "AGPL-3.0-only",
   "engines": {
@@ -11,7 +11,7 @@
     "dev": "vite",
     "api:types": "openapi-typescript api/openapi.json -o src/api/schema.d.ts",
     "typecheck": "tsc -b --noEmit",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "build": "vite build",
     "screenshots": "vite build && dotnet build ../SmartLedger.slnx && node screenshots/take.mjs"
   },

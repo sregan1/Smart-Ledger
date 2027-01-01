@@ -21,6 +21,7 @@ data/
 *.qbo
 *.qbw
 *.qbb
+*.qbm
 *.iif
 *.csv
 

@@ -1,7 +1,15 @@
 name: Build
 on:
+  # Documents alone don't change what's built.  A tag is checked by release.yml.
   push:
+    branches: ['**']
+    paths-ignore: ['docs/**', '*.md']
   pull_request:
+    paths-ignore: ['docs/**', '*.md']
+# A newer push takes over from one that's still running.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -24,6 +32,18 @@ jobs:
       - run: npm run api:types
         working-directory: web
       - run: git diff --exit-code -- web/api web/src/api/schema.d.ts
+
+  web:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
       - run: npm run typecheck
         working-directory: web
       - run: npm run lint

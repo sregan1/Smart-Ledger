@@ -5,6 +5,7 @@ on:
     tags: ['v*.*.*']
 permissions:
   contents: write
+  actions: read
 jobs:
   release:
     runs-on: windows-latest
@@ -16,17 +17,36 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match version $version" }
           if (!(Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))\s*$")) { throw "CHANGELOG.md doesn't say what's new in $version" }
+      # The same commit was already tested and installed for real when it was pushed.  That exact installer is the one to release.
+      - name: Get the installer that passed
+        id: tested
+        shell: bash
+        run: |
+          look() { gh run list --workflow build.yml --event push --commit "$GITHUB_SHA" --limit 1 --json databaseId,status,conclusion --jq ".[0].$1 // empty"; }
+          run=$(look databaseId)
+          while [ -n "$run" ] && [ "$(look status)" != completed ]; do sleep 15; done
+          result=$(look conclusion)
+          if [ "$result" = failure ]; then echo "::error::The checks failed for this commit."; exit 1; fi
+          if [ "$result" = success ] && gh run download "$run" --name installer --dir installer/Output; then echo "found=true" >> "$GITHUB_OUTPUT"
+          else echo "There's no tested installer for this commit, so everything is checked now."; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/setup-dotnet@v4
+        if: steps.tested.outputs.found != 'true'
         with:
           dotnet-version: 10.0.x
       - run: dotnet test --solution SmartLedger.slnx -c Release
+        if: steps.tested.outputs.found != 'true'
       - uses: actions/setup-node@v4
+        if: steps.tested.outputs.found != 'true'
         with:
           node-version-file: .nvmrc
       - name: Build the installer
+        if: steps.tested.outputs.found != 'true'
         shell: pwsh
         run: installer/build.ps1 -Compiler (installer/get-inno.ps1 "$env:RUNNER_TEMP/inno")
       - name: Install, update, and remove it
+        if: steps.tested.outputs.found != 'true'
         shell: pwsh
         run: |
           gh release download --pattern SmartLedger-Setup.exe --dir "$env:RUNNER_TEMP/previous"

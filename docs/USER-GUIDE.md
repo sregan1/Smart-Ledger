@@ -1,6 +1,8 @@
 # Smart Ledger User Guide
 
-This version covers your invoices, payments, deposits, credit memos, expenses, transfers, bank imports, reconciling, customers, vendors, services, accounts, journal entries, reports, and backups.  Every page also has a help panel, and the Glossary explains accounting words.
+For version 0.4.1.  Yours is at the top of the menu, under your company name.
+
+New here?  Start with [Installing and updating](#installing-and-updating), then [try the practice company](#try-the-practice-company-first).  Coming from QuickBooks?  See [Move from QuickBooks](#move-from-quickbooks).
 
 ## Installing and updating
 
@@ -41,6 +43,15 @@ Choose **Practice company** at the bottom of the menu.  It opens in its own tab 
 - Nothing there touches your real books, and it can't send email.
 - It has no sign-in, so don't enter anything private.
 - **Start over** in the yellow bar brings back fresh sample data.
+
+## Find your way around
+
+- **Menu:** everything is listed on the left, grouped by what it's for.
+- **New**, above the menu, starts an invoice, expense, or anything else you add.
+- **Search**, at the top, finds invoices and estimates by number, and customers, projects, vendors, accounts, and pages by name.
+- **The green box** near the top of each page explains how it works.  Choose it to open it.  The **Glossary** explains accounting words.
+- **History** shows the 200 newest changes to your books: what changed, when, and who did it.
+- **The sun or moon**, at the top, switches between light and dark.
 
 ## Move from QuickBooks
 
@@ -232,7 +243,7 @@ The invoice page starts with what's owed and when it's due.  The green button is
 
 An invoice counts as soon as it's saved.  On cash-basis reports, its income waits until you're paid.
 
-Set your usual message and sales tax rate in **Settings**.
+Set your logo, usual message, and sales tax rate in **Settings**.
 
 To fix an invoice, choose **Edit**.  To cancel it, choose **More**, then **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
 
