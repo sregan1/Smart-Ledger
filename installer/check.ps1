@@ -53,7 +53,7 @@ function Test-BackupFolder {
     Confirm-That "the folder script works ($folder)" ($LASTEXITCODE -eq 0 -and (Test-Path $folder))
     Send-Json PUT '/api/backup-copy' @{ folder = "$folder"; isLocked = $true; password = 'four quiet words here' } | Out-Null
     Confirm-That 'backups are copied there and checked' (@(Get-ChildItem $folder -Filter '*.locked.slbackup').Count -eq 1 -and (Invoke-RestMethod "$url/api/backup-copy" -WebSession $session).lastError -eq '')
-    Confirm-That 'the page can open the folder window' ((Get-ItemProperty 'Registry::HKEY_LOCAL_MACHINE\Software\Classes\smartledger-folder\shell\open\command').'(default)' -match 'backup-folder\.ps1')
+    Confirm-That 'the page can open the folder window' ((Get-ItemProperty 'Registry::HKEY_LOCAL_MACHINE\Software\Classes\smartledger-folder\shell\open\command').'(default)' -like "*powershell.exe`" * -File `"$app\backup-folder.ps1`"")
 }
 
 # Reading a photo uses a part of Windows that the service has to be able to start.

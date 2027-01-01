@@ -6,7 +6,8 @@
 #define Id "{6D0B8C52-6E0B-4E0E-9C1C-6B8E3B7F5A11}"
 #define Service "SmartLedger"
 #define Url "http://localhost:5185"
-#define PickFolder "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File ""{app}\backup-folder.ps1"""
+; Its quotes are doubled twice: once for this line, and once for the quoted values it goes into.
+#define PickFolder "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File """"{app}\backup-folder.ps1"""""
 
 [Setup]
 AppId={{#Id}
