@@ -145,6 +145,8 @@ public class LoanTests
         await CompareAsync(b, id, "2027-03-31", 9090m);
         await FixAsync();
         Assert.Equal((-9090m, 90m), (await BalanceAsync(b, "Van loan"), await BalanceAsync(b, "Interest Expense")));
+        // It lowers what's owed a day before a due date, and still isn't the payment for it.
+        Assert.Equal(D("2027-04-01"), (await GetAsync(b, id)).Summary.NextDue);
         await SoundAsync(b);
     }
 

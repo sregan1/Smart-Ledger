@@ -1,6 +1,6 @@
 # Smart Ledger and QuickBooks, feature by feature
 
-**Last updated:** January 1, 2027, at version 0.7.0
+**Last updated:** January 1, 2027, at version 0.8.0
 
 What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
 

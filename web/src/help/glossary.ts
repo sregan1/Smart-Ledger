@@ -27,6 +27,7 @@ export const glossary: Term[] = [
   { term: 'Liability', plain: 'Money the business owes', detail: 'Credit card balances, loans, and taxes not yet paid.' },
   { term: 'Matching', plain: 'Linking a bank line to what you already recorded', detail: 'It tells Smart Ledger they are the same money, so it is counted once.' },
   { term: 'Payment terms', plain: 'How long a customer has to pay', detail: '"Net 30" means payment is due 30 days after the invoice date.' },
+  { term: 'Principal', plain: 'The part of a loan you still have to pay back', detail: 'In each payment, whatever isn\'t interest is principal.  Paying it back isn\'t a cost, because borrowing it wasn\'t income.' },
   { term: 'Profit & Loss', plain: 'What you earned and spent over a period', detail: 'Income minus expenses.  Also called an income statement.' },
   { term: 'Reconcile', plain: 'Check your books against the bank statement', detail: 'You tick off each item on the statement until your books and the bank agree to the penny.' },
   { term: 'Retained Earnings', plain: 'Profit kept from earlier years', detail: 'Smart Ledger moves it here automatically each new year.  You never need a closing entry.' },

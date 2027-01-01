@@ -11,6 +11,7 @@ import { guides } from '../guided/saved'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
 import { backupsQuery, companyQuery, customersQuery, servicesQuery, sessionQuery } from '../queries'
+import { loansQuery } from '../loans'
 import { salesQuery } from '../sales'
 import { taskText } from '../tasks'
 import { moveNextQuery, stepNames } from './move'
@@ -111,6 +112,7 @@ function GettingStarted() {
 function Exercises() {
   const practice = useQuery({ queryKey: ['practice'], queryFn: () => unwrap(api.GET('/api/practice')) })
   const invoices = useQuery(salesQuery('Invoice'))
+  const loans = useQuery(loansQuery)
   const p = practice.data
   if (!p) return <ErrorNote error={practice.error} />
   return (
@@ -125,13 +127,14 @@ function Exercises() {
         { done: p.isEstimateAnswered, label: 'Answer an estimate', to: '/estimates', why: 'Riverside Arts Alliance said yes to the volunteer program.  Mark it as accepted, then set up its project.' },
         { done: p.isBudgetFixed, label: 'Fix the budget', to: '/budgets', why: 'Software costs $120.00 a month, but only $100.00 was planned.  Open Computer and Software, and change each month that has a budget.' },
         { done: p.isBillPaid, label: 'Pay a bill', to: '/bills', why: 'Tidewater Printing is owed $450.00 for brochures.  Open the bill, choose Pay this bill, and compare Profit & Loss on both bases before and after.' },
+        { done: !!loans.data?.loans.length, label: 'Take out a loan', to: '/loans', why: 'Say you borrowed $10,000.00 at 6%, to pay back $500.00 a month.  Add it, with the money going to Checking, then record a payment.  Only $50.00 of it is a cost.' },
         { done: p.isWrittenOff, label: 'Record depreciation', to: '/equipment', why: 'The office furniture is used up a little each year.  Choose Record it beside the year that\'s over.' },
       ]} />
     </section>
   )
 }
 
-function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/move' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets' | '/bills' | '/equipment'; why: string }[] }) {
+function Steps({ steps }: { steps: readonly { done: boolean; label: string; to: '/settings' | '/accounts' | '/move' | '/customers' | '/services' | '/invoices/new' | '/backups' | '/bank' | '/reconcile' | '/payments/new' | '/invoices' | '/unbilled' | '/estimates' | '/budgets' | '/bills' | '/equipment' | '/loans'; why: string }[] }) {
   return (
     <ul className="space-y-3">
       {steps.map((s) => (
