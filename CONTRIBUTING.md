@@ -22,6 +22,10 @@ dotnet test --solution SmartLedger.slnx
 cd web && npm run typecheck && npm run lint && npm run build
 ```
 
+## The website
+
+It's one page, `docs/index.html`, which uses the pictures in `docs/images`.  Open the file to see it.  When GitHub Pages is on for the `docs` folder of `main`, every push to `main` updates it.
+
 ## After a release
 
 Save that version's made-up books, so every later version is tested against them:

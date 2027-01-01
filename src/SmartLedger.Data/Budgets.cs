@@ -154,13 +154,14 @@ public partial class ReportService
         return new("Budget vs. Actual", [""], columns, rows);
     }
 
-    /// <summary>Categories that have used up more than planned from the start of the year through this month.</summary>
+    /// <summary>Categories that have used up more than planned this year through this month.  Months before the budget begins had no plan, so they don't count.</summary>
     public async Task<List<OverBudget>> OverBudgetAsync(DateOnly today)
     {
         var company = await db.Company.AsNoTracking().Select(c => new { c.CashBasis, c.FiscalYearStartMonth }).SingleAsync();
         var (from, to) = WholeMonths(FiscalYearStart(today, company.FiscalYearStartMonth), today);
         var budget = await BudgetedAsync(from, to);
         if (budget.Count == 0) return [];
+        from = await db.Budgets.Where(b => b.Month >= from && b.Cents != 0).MinAsync(b => (DateOnly?)b.Month) ?? from;
         var actual = await SumBetweenAsync(from, to, company.CashBasis);
         return [.. (await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ThenBy(a => a.Name).ToListAsync()).Where(a => AccountRules.ClassOf(a.Type) == AccountClass.Expense && budget.TryGetValue(a.Id, out var b) && actual.GetValueOrDefault(a.Id) > b)
             .Select(a => new OverBudget(a.Name, Money.FromCents(actual[a.Id]), Money.FromCents(budget[a.Id])))];

@@ -1,6 +1,6 @@
 # Smart Ledger User Guide
 
-For version 0.8.0.  Yours is at the top of the menu, under your company name.
+For version 0.9.0.  Yours is at the top of the menu, under your company name.
 
 New here?  Start with [Installing and updating](#installing-and-updating), then [try the practice company](#try-the-practice-company-first).  Coming from QuickBooks?  See [Move from QuickBooks](#move-from-quickbooks).
 

@@ -52,6 +52,22 @@ public class UserTests
     }
 
     [Fact]
+    public async Task Nobody_becomes_the_owner_by_chance()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        await owner.ExpectAsync(HttpStatusCode.NoContent, HttpMethod.Post, "/api/users", new { userName = "sam", password = First });
+
+        // With two people and no record of who set up the books, there's no telling.
+        await using var scope = server.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        var first = (await UsersApi.OwnerAsync(users))!;
+        await users.RemoveClaimsAsync(first, await users.GetClaimsAsync(first));
+
+        Assert.Null(await UsersApi.OwnerAsync(users));
+    }
+
+    [Fact]
     public async Task Only_the_owner_manages_users()
     {
         await using var server = new TestServer();

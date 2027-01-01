@@ -153,6 +153,40 @@ public class OnlineTests
     }
 
     [Fact]
+    public void Lists_say_who_gets_a_1099_and_what_is_a_service()
+    {
+        var made = new Made();
+        made.Files["Vendors.xlsx"] = [["Vendor", "Phone", "1099 Tracking"], ["Landlord", null, "Yes"], ["Printer", null, "No"], ["Airline", null, null]];
+        made.Files["Products.xlsx"] = [["Product/Service Name", "Type", "Sales Price", "Income Account"], ["Planning", "Service", 150m, "Consulting"], ["Widget", "Inventory", 9m, "Consulting"], ["Starter set", "Bundle", 99m, "Consulting"]];
+
+        var c = made.Read();
+
+        Assert.Equal(["Landlord"], c.Vendors.Where(v => v.Is1099).Select(v => v.Name));
+        Assert.Equal([("Planning", 150m, "Consulting")], c.Services.Select(s => (s.Name, s.Rate, s.Account)));
+    }
+
+    [Fact]
+    public void A_deposit_goes_with_the_customer_it_names()
+    {
+        // Beta's payment of the same amount came first, and it's still waiting.
+        var made = new Made();
+        made.Add("01/05/2026", "Invoice", "1005", "Gamma", ("Accounts Receivable (A/R)", 200m), ("Consulting", -200m));
+        made.Add("01/06/2026", "Payment", "88", "Gamma", ("Undeposited Funds", 200m), ("Accounts Receivable (A/R)", -200m));
+        made.Add("01/15/2026", "Deposit", "", "Gamma", ("Checking", 200m), ("Undeposited Funds", -200m));
+        // Using a credit on an invoice is a payment of nothing.
+        made.Add("02/02/2026", "Payment", "", "Acme", ("Accounts Receivable (A/R)", 50m), ("Accounts Receivable (A/R)", -50m));
+        made.Set(made.Balance, "Checking", 10090.01m);
+        made.Set(made.Balance, "Net Income", 190m);
+        made.Set(made.Profit, "Consulting", 1650m);
+
+        var c = made.Read();
+
+        Assert.Equal(17, c.Entries.Count);
+        Assert.Equal(new DateOnly(2026, 1, 15), c.Deposited[c.Entries.Single(e => e.Number == "88").Key]);
+        Assert.DoesNotContain(c.Entries.Single(e => e.Number == "77").Key, c.Deposited.Keys);
+    }
+
+    [Fact]
     public async Task History_comes_in_and_each_year_matches_to_the_cent()
     {
         await using var b = await TestBooks.CreateAsync();

@@ -165,6 +165,18 @@ public class ApiTests
     }
 
     [Fact]
+    public async Task A_date_at_the_end_of_time_is_refused_plainly()
+    {
+        await using var server = new TestServer();
+        var owner = await server.SetUpAsync();
+        foreach (var url in new[] { "/api/overview?today=9999-12-31", "/api/overview?today=0001-01-01", "/api/recurring/dates?first=9999-12-31&every=Month" })
+        {
+            using var response = await owner.SendAsync(HttpMethod.Get, url);
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{url} returned {(int)response.StatusCode}");
+        }
+    }
+
+    [Fact]
     public async Task Setup_works_only_once()
     {
         await using var server = new TestServer();

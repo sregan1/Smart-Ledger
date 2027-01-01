@@ -44,7 +44,10 @@ try {
   const year = last.slice(0, 4), month = `${last.slice(0, 7)}-01`
   const months = (n) => { const d = new Date(`${month}T00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10) }
 
+  // Early in January there's no profit this year to show yet, so Home is taken as it looked when last month ended.
+  const early = new Date().getMonth() === 0 && await p.evaluateOnNewDocument((day) => { const Real = Date, back = Real.now() - new Real(`${day}T12:00`).getTime(); window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() - back) } static now() { return Real.now() - back } } }, last)
   await go('/', 'Things to try'); await see('Last six months'); await p.evaluate(() => [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Things to try').closest('section').remove()); await take('home')
+  if (early) await p.removeScriptToEvaluateOnNewDocument(early.identifier)
 
   const invoices = await get('/api/invoices')
   const invoice = invoices.find((i) => i.customerName === 'Summit Dental Group')

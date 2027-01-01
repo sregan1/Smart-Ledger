@@ -110,10 +110,11 @@ public class YearEndTests
         await using var server = new TestServer();
         var owner = await server.SetUpAsync();
         Assert.Equal(("SCorporation", "Form 1120-S"), ((await owner.GetAsync("/api/company")).GetProperty("kind").GetString(), (await owner.GetAsync("/api/company")).GetProperty("taxForm").GetString()));
-        var before = (await owner.GetAsync("/api/accounts")).GetArrayLength();
+        var (before, text) = ((await owner.GetAsync("/api/accounts")).GetArrayLength(), (await owner.GetAsync("/api/accounts")).GetRawText());
 
         // Looking first changes nothing.
         var look = await owner.ExpectAsync(HttpStatusCode.OK, HttpMethod.Put, "/api/company/kind", new { kind = "SoleProprietor", apply = false });
+        Assert.Equal(text, (await owner.GetAsync("/api/accounts")).GetRawText());
         Assert.Equal(["Owner's Investment", "Owner's Draws", "Car and Truck"], look.GetProperty("adds").EnumerateArray().Select(a => a.GetString()));
         Assert.Equal(["Officer Compensation"], look.GetProperty("unsure").EnumerateArray().Select(a => a.GetString()));
         Assert.Equal((before, "Form 1120-S"), ((await owner.GetAsync("/api/accounts")).GetArrayLength(), (await owner.GetAsync("/api/company")).GetProperty("taxForm").GetString()));
@@ -194,6 +195,19 @@ public class YearEndTests
     public void Raising_a_budget_rounds_to_whole_dollars() =>
         Assert.Equal([105_00, 105_00, 10_00, 0, 0, 100_00], new[] { BudgetRules.Raise(100_00, 50_000), BudgetRules.Raise(99_60, 50_000), BudgetRules.Raise(9_50, 0), BudgetRules.Raise(-500, 50_000), BudgetRules.Raise(100_00, -1_000_000), BudgetRules.Raise(100_49, 0) });
 
+    [Fact]
+    public async Task A_cost_on_another_forms_line_is_listed_instead_of_lost()
+    {
+        await using var b = await TestBooks.CreateAsync();
+        await Cost(b, "2027-03-10", "Travel", 75m);
+        // Only Schedule C has a line for travel, and these books are an S corporation's.
+        await using (var db = b.Open()) { (await db.Accounts.SingleAsync(a => a.Name == "Travel")).TaxLine = TaxLine.Travel; await db.SaveChangesAsync(); }
+
+        var r = await RunAsync(b, ReportKind.TaxSummary, "2027-01-01", "2027-12-31");
+
+        Assert.Equal((-75m, -75m), (Amount(r, "Not on a tax line yet"), Amount(r, "Net income (profit)")));
+    }
+
     /// <summary>Worked out by hand, for a year that starts in July.</summary>
     [Fact]
     public async Task Budgets_compare_with_what_happened_and_never_touch_the_books()
@@ -237,6 +251,11 @@ public class YearEndTests
         Assert.Equal([new OverBudget("Rent", 340m, 300m)], await DoAsync(b, (x, _) => x.OverBudgetAsync(new(2027, 8, 3))));
         Assert.Empty(await DoAsync(b, (x, _) => x.OverBudgetAsync(new(2027, 9, 3)))); // September's budget covers it
         Assert.Equal((1, 40m), (await DoAsync(b, (x, _) => x.OverviewAsync(new(2027, 8, 3)))).Tasks.Where(t => t.Kind == TaskKind.OverBudget).Select(t => (t.Count, t.Amount)).Single());
+
+        // July's rent came before this budget began, so only August's 90 counts.
+        await DoAsync(b, async (_, x) => { await x.SaveAsync(2027, Plan(b, ("Rent", [0m, 80m])), "t"); return 0; });
+        Assert.Equal([new OverBudget("Rent", 90m, 80m)], await DoAsync(b, (x, _) => x.OverBudgetAsync(new(2027, 8, 3))));
+        await DoAsync(b, async (_, x) => { await x.SaveAsync(2027, Plan(b, ("Rent", [100m, 200m, 300m])), "t"); return 0; });
 
         Assert.Equal(before, await b.BalancesAsync("2028-06-30"));
         await Assert.ThrowsAsync<LedgerException>(() => DoAsync(b, async (_, x) => { await x.SaveAsync(2027, Plan(b, ("Rent", [-1m])), "t"); return 0; }));

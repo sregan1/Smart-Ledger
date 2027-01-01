@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- The website.  GitHub serves this folder as it is, so there's nothing to build.  The pictures come from "npm run screenshots". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Ledger: free accounting for small consulting businesses</title>
+<meta name="description" content="Invoices, expenses, bank activity, and tax-time reports, in plain language.  Free, open source, and kept on your own Windows computer.">
+<meta property="og:title" content="Smart Ledger">
+<meta property="og:description" content="Free accounting for small consulting businesses.  Your books stay on your own computer.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sregan1.github.io/Smart-Ledger/images/home.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23047857'/%3E%3Cpath d='M9 9h14M9 16h14M9 23h8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light dark; --page: #fff; --band: #f1f6f3; --ink: #10231b; --soft: #4b5f56; --rule: #d3e0d9; --brand: #047857; --on-brand: #fff; --link: #04694d; }
+  @media (prefers-color-scheme: dark) { :root { --page: #0d1512; --band: #13201b; --ink: #e7f0ec; --soft: #a5b8af; --rule: #284036; --brand: #34d399; --on-brand: #05261b; --link: #6ee7b7; } }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .wide { max-width: 70rem; margin: 0 auto; padding: 0 1.5rem; }
+  h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.25rem, 6vw, 3.75rem); font-weight: 650; letter-spacing: -.025em; max-width: 15em; }
+  h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 650; letter-spacing: -.015em; }
+  h3 { font-size: 1.0625rem; }
+  p { margin: .75rem 0 0; max-width: 38em; text-wrap: pretty; }
+  a { color: var(--link); text-underline-offset: .2em; }
+  a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 2px; }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--page); padding: .5rem 1rem; z-index: 1; }
+
+  header .wide { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; align-items: center; padding-block: 1.25rem; }
+  .name { display: flex; gap: .6rem; align-items: center; font-weight: 650; font-size: 1.125rem; margin-right: auto; }
+  nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; } nav a { color: var(--ink); text-decoration: none; padding: .25rem 0; } nav a:hover { text-decoration: underline; }
+
+  .top { padding-block: clamp(2.5rem, 7vw, 5rem) 0; }
+  .lead { font-size: 1.25rem; color: var(--soft); max-width: 34em; margin-top: 1.25rem; }
+  .get { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 2rem; }
+  .button { display: inline-block; background: var(--brand); color: var(--on-brand); font-weight: 600; text-decoration: none; padding: .85rem 1.5rem; border-radius: .5rem; } .button:hover { filter: brightness(1.1); }
+  .quiet { color: var(--soft); font-size: .9375rem; }
+
+  img { display: block; width: 100%; height: auto; }
+  .shot { border: 1px solid var(--rule); border-radius: .75rem; overflow: hidden; background: #f8fafc; margin: 0; }
+  .top .shot { margin-top: 3rem; border-bottom: 0; border-radius: .75rem .75rem 0 0; aspect-ratio: 1920 / 1000; }
+  /* Leaves out the app's menu and top bar, so the words stay big enough to read. */
+  .close { aspect-ratio: 1530 / 880; } .close img { width: 123.5%; margin: -5.4% 0 0 -23.5%; max-width: none; }
+
+  .row { display: grid; grid-template-columns: 5fr 8fr; gap: 1.5rem 3.5rem; align-items: center; padding-block: clamp(2rem, 5vw, 3.5rem); }
+  .row:nth-child(even) { grid-template-columns: 8fr 5fr; } .row:nth-child(even) > div { order: 2; }
+  @media (max-width: 52rem) { .row, .row:nth-child(even) { grid-template-columns: 1fr; } .row:nth-child(even) > div { order: 0; } }
+  .band { background: var(--band); border-block: 1px solid var(--rule); }
+  section.part { padding-block: clamp(3rem, 7vw, 5rem); }
+
+  dl { margin: 2rem 0 0; border-top: 2px solid var(--brand); }
+  dl div { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem 2rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); } dt { font-weight: 600; } dd { margin: 0; color: var(--soft); max-width: 46em; }
+  @media (max-width: 40rem) { dl div { grid-template-columns: 1fr; } }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem 4rem; }
+  ul, ol { margin: 1rem 0 0; padding-left: 1.25rem; } li { margin-top: .5rem; max-width: 38em; } li::marker { color: var(--brand); }
+  footer { border-top: 1px solid var(--rule); padding-block: 2rem 3rem; } footer p { font-size: .9375rem; color: var(--soft); max-width: 46em; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wide">
+  <span class="name"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#047857"/><path d="M9 9h14M9 16h14M9 23h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Smart Ledger</span>
+  <nav aria-label="Main"><a href="#does">What it does</a><a href="#data">Your data</a><a href="#install">Installing</a><a href="https://github.com/sregan1/Smart-Ledger/blob/main/docs/USER-GUIDE.md">User guide</a><a href="https://github.com/sregan1/Smart-Ledger">GitHub</a></nav>
+</div></header>
+
+<main id="main">
+<section class="wide top">
+  <h1>Do your own books, in plain language</h1>
+  <p class="lead">Smart Ledger is free accounting for small consulting businesses.  It runs on your own computer, so there's no subscription and nobody else holds your records.</p>
+  <div class="get"><a class="button" href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Download for Windows</a><span class="quiet">Free and open source.  Needs 64-bit Windows.<br>It's early, so <a href="#install">read this first</a>.</span></div>
+  <figure class="shot"><img src="images/home.png" width="1920" height="1200" alt="The Home page, with cash in the bank, what customers owe, profit this year, and a list of what needs attention"></figure>
+</section>
+
+<div class="band" id="does"><div class="wide">
+  <section class="row"><div><h2>Bill for your work</h2><p>Track time with a timer, then turn it into an invoice.  Or bill a fixed fee, a monthly retainer, or an estimate in stages.  Nothing gets billed twice, and late reminders are written for you.</p></div>
+    <figure class="shot close"><img loading="lazy" src="images/invoice.png" width="1920" height="1200" alt="An unpaid invoice, with a button to receive its payment"></figure></section>
+  <section class="row"><div><h2>Sort what the bank says</h2><p>Bring in a file from your bank, or connect it.  Smart Ledger spots the payment that matches an invoice and the charge you already entered.  Nothing is added until you say so, except by rules you set up yourself.</p></div>
+    <figure class="shot close"><img loading="lazy" src="images/bank.png" width="1920" height="1200" alt="Three bank lines to review.  One has the same amount as an unpaid invoice"></figure></section>
+  <section class="row"><div><h2>Get walked through it</h2><p>You don't need to know debits from credits.  Guided steps ask one question at a time for the common jobs, and every page explains itself.</p></div>
+    <figure class="shot close"><img loading="lazy" src="images/guide.png" width="1920" height="1200" alt="A guided step asking what you are billing for"></figure></section>
+  <section class="row"><div><h2>See how you're doing</h2><p>Profit &amp; Loss, Balance Sheet, cash flow, and profit by project.  Compare any dates, choose any number to see what's behind it, and export to PDF or Excel.</p></div>
+    <figure class="shot close"><img loading="lazy" src="images/profit-and-loss.png" width="1920" height="1200" alt="Profit and Loss for three months, compared with the same months a year earlier"></figure></section>
+</div></div>
+
+<section class="wide part">
+  <h2>What else is in it</h2>
+  <dl>
+    <div><dt>Money in</dt><dd>Recurring invoices, partial payments, credits, refunds, deposits, statements, late fees, and a link to pay online.</dd></div>
+    <div><dt>Money out</dt><dd>Expenses, bills, credit cards, loans, equipment, recurring charges, and payroll totals from your provider.  Receipts are read on your own computer and matched to their charges.</dd></div>
+    <div><dt>Staying right</dt><dd>Bank reconciliation, a month-end checklist, a closing date, a full history of changes, and a health check for your books.</dd></div>
+    <div><dt>Tax time</dt><dd>Totals for each line of Schedule C, Form 1065, 1120-S, or 1120, and for 1099s.  Your accountant gets one file, and can send changes back for you to approve.</dd></div>
+    <div><dt>Planning</dt><dd>A yearly budget, tags for parts of your business, and reports you design yourself.</dd></div>
+  </dl>
+</section>
+
+<div class="band"><section class="wide part two">
+  <div><h2>Coming from QuickBooks?</h2><p>Bring your lists, starting balances, and history from QuickBooks Desktop or QuickBooks Online.  Each year is compared with your old reports, to the cent.</p><p>The move from QuickBooks Online is new, so look it over before you import.</p><p><a href="https://github.com/sregan1/Smart-Ledger/blob/main/docs/QUICKBOOKS-COMPARISON.md">Compare them feature by feature</a></p></div>
+  <div><h2>What it doesn't do</h2><ul><li>Run payroll or file taxes.</li><li>Track inventory, or use more than one currency.</li><li>Open from a phone or another computer.</li><li>Run on a Mac, for now.</li></ul></div>
+</section></div>
+
+<section class="wide part two" id="data">
+  <div><h2>Your books stay with you</h2><p>They're kept on your computer, and only that computer can open them.  There's no account to make, no tracking, and no advertising.</p><p>It goes online only to look for a new version, to send email you set up, and to get bank activity if you connect your bank.  Each one can be turned off.</p></div>
+  <div><h2>Backed up and checked</h2><p>A backup is made every day, and you can keep a second copy on another drive or in OneDrive, locked with a password.</p><p>Every new version is tested with books from every version before it, and each balance has to match.  <a href="https://github.com/sregan1/Smart-Ledger/blob/main/SECURITY.md">See what else is checked</a></p></div>
+</section>
+
+<div class="band" id="install"><section class="wide part">
+  <h2>Before you install</h2>
+  <p><strong>It's still early.</strong>  Keep your current accounting software running beside it until you've compared the two.</p>
+  <ol>
+    <li><a href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Download the installer</a>, and open it.</li>
+    <li>Windows may warn you, because the installer isn't signed yet.  If you downloaded it from this page, choose <strong>More info</strong>, and <strong>Run anyway</strong>.</li>
+    <li>Approve the Windows prompt.  Smart Ledger opens in your browser when it's ready.</li>
+  </ol>
+  <p>Want to look around first?  It comes with a practice company full of made-up records, kept apart from your own.</p>
+</section></div>
+</main>
+
+<footer class="wide">
+  <p>The pictures show the practice company.  Smart Ledger comes with no warranty, and nothing in it is accounting, tax, or legal advice.  Check your numbers with your accountant.</p>
+  <p>It isn't connected with or endorsed by Intuit.  QuickBooks is a trademark of Intuit Inc.</p>
+  <p><a href="https://github.com/sregan1/Smart-Ledger/blob/main/LICENSE">License (AGPL-3.0)</a> &nbsp; <a href="https://github.com/sregan1/Smart-Ledger/issues">Report a problem</a> &nbsp; <a href="https://vivityapps.com/">vivityapps.com</a></p>
+</footer>
+</body>
+</html>

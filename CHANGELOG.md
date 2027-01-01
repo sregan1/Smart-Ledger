@@ -10,6 +10,7 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Easier with a keyboard or a screen reader.  Each page says its name as it opens, and every column and hint is read out.
 - Each new version is now tested by opening books made by every version ever published, and comparing every balance.
 - The whole app was checked the way an attacker would look at it.  What was checked is in SECURITY.md.
+- A budget you start partway through the year no longer counts what you spent before it began.
 
 ## 0.8.0
 
