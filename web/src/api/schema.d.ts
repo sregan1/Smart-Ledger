@@ -5653,6 +5653,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quickbooks/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query: {
+                    name: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortableInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quickbooks/file/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortableInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quickbooks/file/{id}/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PortableListsInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortableInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quickbooks/file/{id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PortableBalancesInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortableBalances"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quickbooks/{id}": {
         parameters: {
             query?: never;
@@ -10842,6 +10998,24 @@ export interface components {
             /** @default false */
             leave: boolean;
         };
+        HistoryCompare: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: double */
+            quickBooks: number;
+            /** Format: double */
+            here: number;
+            differences: components["schemas"]["HistoryDifference"][];
+        };
+        HistoryDifference: {
+            account: string;
+            /** Format: double */
+            quickBooks: number;
+            /** Format: double */
+            here: number;
+        };
         HistoryImportInfo: {
             /** Format: int32 */
             id: number;
@@ -10873,6 +11047,7 @@ export interface components {
             /** @default false */
             apply: boolean;
             overrideReason?: null | string;
+            fileId?: null | string;
         };
         HistoryResult: {
             headers: string[];
@@ -10895,6 +11070,7 @@ export interface components {
             owed: components["schemas"]["HistoryOwed"][];
             years: components["schemas"]["HistoryYear"][];
             applied: boolean;
+            compare: components["schemas"]["HistoryCompare"][];
         };
         HistoryRow: {
             /** Format: date */
@@ -11352,6 +11528,83 @@ export interface components {
         };
         PdfPreview: {
             url: string;
+        };
+        PortableBalance: {
+            name: string;
+            type: components["schemas"]["AccountType"];
+            /** Format: double */
+            amount: number;
+            choice: components["schemas"]["PortableBalanceChoice"];
+        };
+        PortableBalanceChoice: {
+            name: string;
+            /** Format: int32 */
+            accountId?: null | number;
+            newType?: null | components["schemas"]["AccountType"];
+            /** @default false */
+            leave: boolean;
+        };
+        PortableBalances: {
+            /** Format: date */
+            asOf: string;
+            accounts: components["schemas"]["PortableBalance"][];
+            /** Format: double */
+            retainedEarnings: number;
+            notes: string[];
+            fill: null | components["schemas"]["StartingInput"];
+        };
+        PortableBalancesInput: {
+            choices: components["schemas"]["PortableBalanceChoice"][];
+            /** @default false */
+            apply: boolean;
+        };
+        PortableConcern: {
+            title: string;
+            why: string;
+            fix: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            amount: number;
+            lines: components["schemas"]["PortableConcernLine"][];
+        };
+        PortableConcernLine: {
+            /** Format: date */
+            date: null | string;
+            type: string;
+            number: string;
+            name: string;
+            /** Format: double */
+            amount: number;
+        };
+        PortableInfo: {
+            id: string;
+            fileName: string;
+            /** Format: int32 */
+            transactions: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            accounts: number;
+            /** Format: date */
+            asOf: string;
+            /** Format: int32 */
+            later: number;
+            lists: components["schemas"]["PortableList"][];
+            concerns: components["schemas"]["PortableConcern"][];
+        };
+        PortableList: {
+            kind: components["schemas"]["ImportKind"];
+            new: string[];
+            /** Format: int32 */
+            same: number;
+            /** Format: int32 */
+            inactive: number;
+        };
+        PortableListsInput: {
+            kinds: components["schemas"]["ImportKind"][];
         };
         PracticeInfo: {
             /** Format: date */

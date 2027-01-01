@@ -35,16 +35,22 @@ public enum HistoryUse { Sales, Costs }
 /// <param name="NewType">Set to add a new account with this name.</param>
 /// <param name="Leave">It's your own bank account, card, or loan, or some other balance that starting balances cover.</param>
 public record HistoryChoice(string Name, HistoryUse Use, int? AccountId = null, AccountType? NewType = null, bool Leave = false);
-public record HistoryRequest(string FileName, string Csv, IReadOnlyDictionary<string, int>? Columns, IReadOnlyList<HistorySection> Sections, IReadOnlyList<HistoryChoice> Choices, bool Apply = false, string? OverrideReason = null);
+/// <param name="FileId">A portable file already opened, in place of a report.</param>
+public record HistoryRequest(string FileName, string Csv, IReadOnlyDictionary<string, int>? Columns, IReadOnlyList<HistorySection> Sections, IReadOnlyList<HistoryChoice> Choices, bool Apply = false, string? OverrideReason = null, string? FileId = null);
 /// <param name="NeedsChoice">Nothing is imported until this is settled.</param>
 public record HistoryAccount(string Name, HistoryUse Use, int Lines, decimal Amount, HistoryChoice Choice, bool NeedsChoice);
 /// <param name="Section">Empty for something that only moves money between your own accounts.</param>
 public record HistoryRow(DateOnly Date, string Type, string Number, string Name, decimal Amount, HistorySection? Section, bool WillImport, string Note, bool NeedsLook);
 public record HistoryOwed(string Customer, decimal OldBooks, decimal Here);
 public record HistoryYear(DateOnly From, DateOnly To, decimal Income, decimal Costs, decimal Profit);
+public record HistoryDifference(string Account, decimal QuickBooks, decimal Here);
+/// <summary>One year's profit, counted when invoices and bills are dated, in both programs.</summary>
+/// <param name="Differences">Empty when every account is the same.</param>
+public record HistoryCompare(DateOnly From, DateOnly To, decimal QuickBooks, decimal Here, IReadOnlyList<HistoryDifference> Differences);
+/// <param name="Compare">Only after importing a portable file, because a report doesn't say what QuickBooks' own totals are.</param>
 public record HistoryResult(IReadOnlyList<string> Headers, IReadOnlyDictionary<string, int> Columns, IReadOnlyList<OldColumn> Fields, bool CanRead, DateOnly AsOf,
     IReadOnlyList<HistoryAccount> Accounts, IReadOnlyList<string> OwnAccounts, IReadOnlyList<HistoryRow> Rows, int Importing, int Skipping, IReadOnlyList<string> NewCustomers, IReadOnlyList<string> NewVendors,
-    IReadOnlyList<HistoryOwed> Owed, IReadOnlyList<HistoryYear> Years, bool Applied);
+    IReadOnlyList<HistoryOwed> Owed, IReadOnlyList<HistoryYear> Years, bool Applied, IReadOnlyList<HistoryCompare> Compare);
 public record HistoryImportInfo(int Id, DateTime At, string FileName, int Entries, DateOnly From, DateOnly To);
 
 /// <summary>
@@ -52,7 +58,7 @@ public record HistoryImportInfo(int Id, DateTime At, string FileName, int Entrie
 /// Starting balances already include what these did to the bank and everything else, so one balancing entry on the last
 /// day of the old books takes that part out again.  Only income, costs, and what customers still owe remain.
 /// </summary>
-public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesService sales, PaymentService payments, SpendingService spending)
+public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesService sales, PaymentService payments, SpendingService spending, OldCompanyStore files)
 {
     public const string BalancingMemo = "Imported history, already counted in the starting balances";
     private const string PlaceName = "Paid in the old books";
@@ -77,7 +83,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
     private static partial Regex BillPart();
 
     private enum Kind { Invoice, CreditMemo, Payment, Expense, Journal }
-    private sealed record Line(string Account, HistoryUse Use, long Cents, string Memo);
+    private sealed record Line(string Account, HistoryUse Use, long Cents, string Memo, decimal? Quantity = null, decimal? Rate = null);
     /// <summary>One transaction to make here.  Several can come from one in the old books, such as a bill paid in two parts.</summary>
     private sealed class Item(Kind kind, string key, OldEntry from, DateOnly date)
     {
@@ -108,32 +114,37 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         var asOf = company.BooksBegin.AddDays(-1);
         if (ReportService.FiscalYearStart(company.BooksBegin, company.FiscalYearStartMonth) != company.BooksBegin)
             throw new LedgerException("Your books begin partway through a year, so your starting balances already include this year's income and costs, and importing them would count them twice.  If you haven't entered starting balances yet, change the date your books begin to the first day of a year.");
-        var file = OldBooks.Read(input.Csv, input.Columns);
-        if (file.Entries.Count == 0) return new(file.Headers, file.Columns, OldBooks.Fields, false, asOf, [], [], [], 0, 0, [], [], [], [], false);
+        var old = input.FileId is { } fileId ? files.Get(fileId).Company : null;
+        var file = old is not null ? new([], new Dictionary<string, int>(), old.Entries) : OldBooks.Read(input.Csv, input.Columns);
+        if (file.Entries.Count == 0) return new(file.Headers, file.Columns, OldBooks.Fields, false, asOf, [], [], [], 0, 0, [], [], [], [], false, []);
 
-        var plan = await PlanAsync(file.Entries, input, asOf);
+        var plan = await PlanAsync(file.Entries, input, asOf, old);
         var waiting = plan.Accounts.Where(a => a.NeedsChoice).ToList();
         if (input.Apply && waiting.Count > 0) throw new LedgerException($"Choose where {waiting[0].Name} belongs before importing.");
         if (input.Apply && plan.Items.Count == 0) throw new LedgerException("There's nothing to import.");
-        IReadOnlyList<HistoryYear> years = [];
+        var (years, compare) = (new List<HistoryYear>(), new List<HistoryCompare>());
         if (input.Apply)
         {
-            await ApplyAsync(plan, input, asOf, user);
+            var accounts = await ApplyAsync(plan, input, asOf, user, old);
             years = await new ReportService(db).HistoryYearsAsync(plan.Items.Min(i => i.Date), asOf);
+            if (old is not null) compare = await CompareAsync(old, accounts, asOf, company.FiscalYearStartMonth);
         }
         return new(file.Headers, file.Columns, OldBooks.Fields, true, asOf, plan.Accounts, plan.OwnAccounts,
             [.. plan.Rows.OrderBy(r => r.Entry.Date).Select(r => new HistoryRow(r.Entry.Date, r.Entry.Type, r.Entry.Number, r.Entry.Name, Money.FromCents(r.Cents), r.Section, r.Reason == "", r.Reason == "" ? string.Join("  ", r.Notes) : r.Reason, r.NeedsLook))],
-            plan.Rows.Count(r => r.Reason == ""), plan.Rows.Count(r => r.Reason != ""), plan.NewCustomers, plan.NewVendors, plan.Owed, years, input.Apply);
+            plan.Rows.Count(r => r.Reason == ""), plan.Rows.Count(r => r.Reason != ""), plan.NewCustomers, plan.NewVendors, plan.Owed, years, input.Apply, compare);
     });
 
     private sealed record Plan(List<Item> Items, List<Row> Rows, List<HistoryAccount> Accounts, List<string> NewCustomers, List<string> NewVendors, List<HistoryOwed> Owed, Dictionary<string, int> ExistingInvoices, List<string> OwnAccounts);
 
-    private async Task<Plan> PlanAsync(IReadOnlyList<OldEntry> entries, HistoryRequest input, DateOnly asOf)
+    private async Task<Plan> PlanAsync(IReadOnlyList<OldEntry> entries, HistoryRequest input, DateOnly asOf, OldCompany? old)
     {
         var accounts = await db.Accounts.AsNoTracking().ToListAsync();
         var customers = (await db.Customers.AsNoTracking().Select(c => c.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var vendors = (await db.Vendors.AsNoTracking().Select(v => v.Name).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var have = await db.ImportedEntries.AsNoTracking().Select(e => new { e.Key, e.Id }).ToDictionaryAsync(e => e.Key, e => e.Id);
+        // The two kinds of file number their transactions differently, so the same ones could come in twice.
+        if (have.Keys.Any(k => k[0] == OldCompany.KeyStart != old is not null))
+            throw new LedgerException($"You've already imported history from a {(old is null ? "portable file" : "report")}, and this is a {(old is null ? "report" : "portable file")}.  The same transactions could come in twice, so take the earlier import out first, at the bottom of this page.");
         // Parts of bills that are already here: which bill, which payment, and how much.
         var haveBills = have.Keys.Select(k => BillPart().Match(k)).Where(m => m.Success).Select(m => (Bill: m.Groups["bill"].Value, Payment: m.Groups["payment"].Value, Cents: long.Parse(m.Groups["cents"].Value, CultureInfo.InvariantCulture))).ToList();
 
@@ -141,18 +152,21 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         static string TypeOf(OldEntry e) => OldBooks.TypeOf(e.Type);
         var good = entries.Where(e => e.Problem == "" && e.Lines.Count > 0).ToList();
         HashSet<string> receivable = new(StringComparer.OrdinalIgnoreCase), payable = new(StringComparer.OrdinalIgnoreCase), own = new(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in good.SelectMany(e => e.Lines).Select(l => l.Account).Distinct(StringComparer.OrdinalIgnoreCase))
+        var known = old?.Accounts.ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase);
+        if (known is not null)
+            foreach (var a in known.Values) (a.Type switch { AccountType.AccountsReceivable => receivable, AccountType.AccountsPayable => payable, AccountType.Bank or AccountType.CreditCard => own, _ => a.Role == SystemRole.UndepositedFunds ? own : null })?.Add(a.Name);
+        else foreach (var name in good.SelectMany(e => e.Lines).Select(l => l.Account).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (name.Contains("accounts receivable", StringComparison.OrdinalIgnoreCase)) receivable.Add(name);
             if (name.Contains("accounts payable", StringComparison.OrdinalIgnoreCase)) payable.Add(name);
             if (name.Contains("undeposited funds", StringComparison.OrdinalIgnoreCase)) own.Add(name);
         }
-        foreach (var e in good)
+        foreach (var e in known is null ? good : [])
         {
             if (TypeOf(e) is "invoice" or "creditmemo" && !e.Lines.Any(l => receivable.Contains(l.Account))) receivable.Add(e.Lines[0].Account);
             if (TypeOf(e) is "bill" && !e.Lines.Any(l => payable.Contains(l.Account))) payable.Add(e.Lines[0].Account);
         }
-        foreach (var e in good)
+        foreach (var e in known is null ? good : [])
         {
             // Money in raises a bank account, and money out lowers it or raises a card.  If it's the other way around, the report isn't laid out as expected, so nothing is assumed.
             var (first, type) = (e.Lines[0], TypeOf(e));
@@ -180,6 +194,17 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         {
             var blank = new HistoryChoice(name, use);
             if (use == HistoryUse.Costs && (own.Contains(name) || receivable.Contains(name) || payable.Contains(name))) return blank with { Leave = true };
+            // The old books say what kind of account it is, so there's nothing to guess.
+            if (known?.GetValueOrDefault(name) is { } told)
+            {
+                if (!AccountRules.IsProfitAndLoss(told.Type)) return use == HistoryUse.Costs ? blank with { Leave = true } : blank;
+                var title = name.Split(':')[^1];
+                if (accounts.FirstOrDefault(a => string.Equals(a.Name, title, StringComparison.OrdinalIgnoreCase) && AccountRules.ClassOf(a.Type) == AccountRules.ClassOf(told.Type)) is { } twin && IsValid(blank with { AccountId = twin.Id })) return blank with { AccountId = twin.Id };
+                if (use == HistoryUse.Costs) return blank with { NewType = told.Type };
+                if (AccountRules.ClassOf(told.Type) == AccountClass.Income) return blank with { NewType = AccountType.Income };
+                // A cost passed on to a customer.  QuickBooks can take it off the cost account; here it's always income.
+                return accounts.FirstOrDefault(a => a.Name == "Reimbursed Expense Income" && IsValid(blank with { AccountId = a.Id })) is { } passed ? blank with { AccountId = passed.Id } : blank;
+            }
             var (_, leaf) = Clean(name);
             if (accounts.FirstOrDefault(a => string.Equals(a.Name, leaf, StringComparison.OrdinalIgnoreCase)) is { } same)
                 return IsValid(blank with { AccountId = same.Id }) ? blank with { AccountId = same.Id } : use == HistoryUse.Costs && !AccountRules.IsProfitAndLoss(same.Type) ? blank with { Leave = true } : blank;
@@ -267,7 +292,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                     var item = new Item(type == "creditmemo" ? Kind.CreditMemo : Kind.Invoice, e.Key, e, e.Date)
                     {
                         Party = party, Tax = sold.Where(l => IsTax(l.Account)).Sum(l => sign * l.Cents),
-                        Lines = [.. sold.Where(l => !IsTax(l.Account)).Select(l => new Line(l.Account, HistoryUse.Sales, sign * l.Cents, l.Memo))],
+                        Lines = [.. sold.Where(l => !IsTax(l.Account)).Select(l => new Line(l.Account, HistoryUse.Sales, sign * l.Cents, l.Memo, l.Quantity, l.Rate))],
                     };
                     item.Cents = item.Lines.Sum(l => l.Cents) + item.Tax;
                     row.Cents = item.Cents;
@@ -285,7 +310,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                         invoices[e.Key] = new(e.Key, party, e.Name, e.Date, e.Number, item.Cents);
                         break;
                     }
-                    item.Number = Unique(item.Kind, (type == "salesreceipt" ? "SR-" : "") + (e.Number != "" ? e.Number : "QB-" + e.Key.TrimStart('#')).Split('|')[0], row);
+                    item.Number = Unique(item.Kind, (type == "salesreceipt" ? "SR-" : "") + (e.Number != "" ? e.Number : "QB-" + e.Key.TrimStart('#', OldCompany.KeyStart)).Split('|')[0], row);
                     if (item.Number.Length > 40) { row.Skip("Its number is too long.", true); break; }
                     items.Add(item);
                     if (type == "invoice") { invoices[e.Key] = new(e.Key, party, e.Name, e.Date, e.Number, item.Cents); fromInvoice[e.Key] = e; }
@@ -308,7 +333,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                     if (discount > 0)
                     {
                         // A discount given with the payment is a credit of its own.
-                        items.Add(new(Kind.CreditMemo, e.Key + (total > discount ? " discount" : ""), e, e.Date) { Party = party, Cents = discount, Number = Unique(Kind.CreditMemo, $"DISC-{(e.Number != "" ? e.Number : e.Key.TrimStart('#').Split('|')[0])}", row), Lines = [.. extras.Select(l => new Line(l.Account, HistoryUse.Sales, l.Cents, l.Memo == "" ? "Discount" : l.Memo))] });
+                        items.Add(new(Kind.CreditMemo, e.Key + (total > discount ? " discount" : ""), e, e.Date) { Party = party, Cents = discount, Number = Unique(Kind.CreditMemo, $"DISC-{(e.Number != "" ? e.Number : e.Key.TrimStart('#', OldCompany.KeyStart).Split('|')[0])}", row), Lines = [.. extras.Select(l => new Line(l.Account, HistoryUse.Sales, l.Cents, l.Memo == "" ? "Discount" : l.Memo))] });
                         row.Notes.Add($"Includes a discount of {Money.Format(discount)}, which comes in as a credit memo.");
                     }
                     break;
@@ -342,7 +367,14 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         }
 
         // Which payment went to which invoice.
-        var parts = OldBooks.Match(invoices.Values, received);
+        var links = old?.Links.ToLookup(l => l.PaidKey);
+        var parts = links is null ? OldBooks.Match(invoices.Values, received) : OldBooks.Match(invoices, received, links);
+        // Where a deposit repeats the same money, the deposit would take the invoice and leave the real payment as extra credit.  So an unused payment goes first.
+        if (links is not null)
+        {
+            var twice = straight.Select(x => x.Paid.Party).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            parts.AddRange(OldBooks.Match(invoices.Values, received.Where(p => p.Left > 0 && twice.Contains(p.Party))));
+        }
         foreach (var group in parts.GroupBy(p => p.Paid.Key))
         {
             var mine = items.Where(i => i.From.Key == group.Key && i.Kind is Kind.Payment or Kind.CreditMemo).OrderByDescending(i => i.Kind == Kind.Payment).ToList();
@@ -361,6 +393,19 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             {
                 row.Notes.Add($"Used on {(group.Count() == 1 ? "invoice" : "invoices")} {string.Join(", ", group.Select(p => p.Owed.Number))}.  More than one answer was possible, so check it if it matters.");
                 row.NeedsLook = true;
+            }
+        }
+        // A payment that never went to the bank, and then a deposit of the same amount straight from the customer, is the same money for certain.
+        if (old is not null)
+        {
+            var never = received.Where(p => !old.Deposited.ContainsKey(p.Key) && TypeOf(fromReceived[p.Key]) == "payment").Select(p => (p.Party, p.Date, Cents: -On(fromReceived[p.Key], receivable))).ToList();
+            foreach (var one in straight.OrderBy(x => x.Paid.Date).ToList())
+            {
+                var near = never.Where(p => p.Cents == one.Cents && Math.Abs(p.Date.DayNumber - one.From.Date.DayNumber) <= OldConcerns.LateDays && string.Equals(p.Party, one.Paid.Party, StringComparison.OrdinalIgnoreCase)).OrderBy(p => Math.Abs(p.Date.DayNumber - one.From.Date.DayNumber)).ToList();
+                if (near.Count == 0) continue;
+                never.Remove(near[0]);
+                straight.Remove(one);
+                rows[one.From].Notes.Add("There's also a payment for the same amount, so this is a second copy, and it isn't counted twice.");
             }
         }
         // Many people also record the payment itself, so the deposit is a second copy.  It counts only toward invoices that no payment covered.
@@ -392,7 +437,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             }
             item.Pays.RemoveAll(p => typed.ContainsKey(p.InvoiceKey));
             var unused = item.Cents - item.Pays.Sum(p => p.Cents);
-            if (unused > 0) { row.Notes.Add($"{Money.Format(unused)} doesn't match an invoice in the file, so it becomes credit the customer can use.  If the invoice is older, export the report again for all dates."); row.NeedsLook = true; }
+            if (unused > 0) { row.Notes.Add($"{Money.Format(unused)} {(links is null ? "doesn't match an invoice in the file, so it becomes credit the customer can use.  If the invoice is older, export the report again for all dates." : "wasn't used on an invoice in QuickBooks, so it becomes credit the customer can use.")}"); row.NeedsLook = true; }
         }
 
         // A bill counts when it was paid, like any other cost here.
@@ -401,7 +446,8 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             if (bills.TryGetValue(bill, out var owed)) owed.Left -= cents;
             if (paidBills.FirstOrDefault(p => p.Key == payment) is { } paid) paid.Left -= cents;
         }
-        var billParts = OldBooks.Match(bills.Values, paidBills);
+        // Every bill payment in QuickBooks is for particular bills, so without any links they're worked out as for a report.
+        var billParts = links is not null && paidBills.Any(p => links.Contains(p.Key)) ? OldBooks.Match(bills, paidBills, links) : OldBooks.Match(bills.Values, paidBills);
         foreach (var (key, bill) in bills)
         {
             var (e, row) = (fromBill[key], rows[fromBill[key]]);
@@ -429,7 +475,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         foreach (var paid in paidBills.Where(p => p.Left > 0 && !TypeOf(fromPaid[p.Key]).EndsWith("credit", StringComparison.Ordinal)))
         {
             var row = rows[fromPaid[paid.Key]];
-            var note = $"{Money.Format(paid.Left)} of it paid a bill that isn't in the file, so there's no telling what it was for.  Export the report again for all dates.";
+            var note = $"{Money.Format(paid.Left)} of it paid a bill that isn't in the file, so there's no telling what it was for.{(links is null ? "  Export the report again for all dates." : "")}";
             if (row.Reason != "") row.Skip(note, true); else { row.Notes.Add(note); row.NeedsLook = true; }
         }
 
@@ -480,7 +526,8 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         return match.Success ? (match.Groups["number"].Value, match.Groups["name"].Value.Trim()) : ("", leaf);
     }
 
-    private async Task ApplyAsync(Plan plan, HistoryRequest input, DateOnly asOf, string user)
+    /// <returns>Where each of the old accounts went.</returns>
+    private async Task<Dictionary<(string, HistoryUse), int>> ApplyAsync(Plan plan, HistoryRequest input, DateOnly asOf, string user, OldCompany? old)
     {
         var reason = await ledger.CheckPeriodAsync(input.OverrideReason, [asOf, .. plan.Items.Select(i => i.Date)]) ?? input.OverrideReason;
         var batch = new HistoryImport { At = DateTime.UtcNow, User = user, FileName = input.FileName.Trim() is { Length: > 200 } name ? name[..200] : input.FileName.Trim() };
@@ -492,20 +539,16 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         foreach (var a in plan.Accounts.Where(a => !a.Choice.Leave))
         {
             if (a.Choice.AccountId is { } id) { accounts[(a.Name.ToLowerInvariant(), a.Use)] = id; continue; }
-            var (number, leaf) = Clean(a.Name);
+            var (number, leaf) = old?.Accounts.FirstOrDefault(o => string.Equals(o.Name, a.Name, StringComparison.OrdinalIgnoreCase)) is { } told ? (told.Number, a.Name.Split(':')[^1]) : Clean(a.Name);
             if (!added.TryGetValue((a.Name.ToLowerInvariant(), a.Choice.NewType!.Value), out var account))
             {
-                var title = leaf;
-                foreach (var tryName in new[] { leaf, a.Name, $"{leaf} (QuickBooks)", $"{leaf} (QuickBooks {a.Choice.NewType})" }) { title = tryName; if (!await db.Accounts.AnyAsync(x => x.Name == tryName)) break; }
-                account = added[(a.Name.ToLowerInvariant(), a.Choice.NewType.Value)] = new Account { Name = title, Number = number != "" && !await db.Accounts.AnyAsync(x => x.Number == number) ? number : "", Type = a.Choice.NewType.Value, Description = "Added from QuickBooks" };
-                db.Accounts.Add(account);
-                await db.SaveChangesAsync();
-                Log(user, "Created", "Account", account.Id, $"Account {account.Name} (active)", null);
+                account = added[(a.Name.ToLowerInvariant(), a.Choice.NewType.Value)] = await AddAccountAsync(db, leaf, a.Name, number, a.Choice.NewType.Value, user);
             }
             accounts[(a.Name.ToLowerInvariant(), a.Use)] = account.Id;
         }
-        foreach (var customer in plan.NewCustomers) db.Customers.Add(new Customer { Name = customer });
-        foreach (var vendor in plan.NewVendors) db.Vendors.Add(new Vendor { Name = vendor });
+        var lists = new OldLists(db);
+        foreach (var customer in plan.NewCustomers) await lists.AddCustomerAsync(old?.Customers.FirstOrDefault(x => string.Equals(x.Name, customer, StringComparison.OrdinalIgnoreCase)) is { } c ? c with { IsHidden = false } : OldLists.OnlyName(customer));
+        foreach (var vendor in plan.NewVendors) lists.AddVendor(old?.Vendors.FirstOrDefault(x => string.Equals(x.Name, vendor, StringComparison.OrdinalIgnoreCase)) is { } v ? v with { IsHidden = false } : OldLists.OnlyName(vendor));
         var place = await db.Accounts.SingleOrDefaultAsync(a => a.Role == SystemRole.OldBooks);
         if (place is null) db.Accounts.Add(place = new Account { Name = await db.Accounts.AnyAsync(a => a.Name == PlaceName) ? PlaceName + " (QuickBooks)" : PlaceName, Type = AccountType.Bank, Role = SystemRole.OldBooks, Description = "Stands in for the bank accounts and cards your old books used.  Its balance is always zero from the day these books begin." });
         place.IsActive = true;
@@ -534,7 +577,7 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
                     var sold = item.Lines.Sum(l => l.Cents);
                     var due = IsReceipt(item) ? item.Date : item.From.Due is { } d && d >= item.Date ? d : item.Date.AddDays(c.Term?.DueDays ?? DefaultDays);
                     id = await sales.CreateAsync(type, new(c.Id, item.Number, item.Date, due, "", c.BillingAddress == "" ? c.Name : $"{c.Name}\n{c.BillingAddress}", "", item.Tax == 0 ? 0 : decimal.Round(item.Tax * 100m / sold, 4),
-                        [.. item.Lines.Select(l => new SalesLineInput(null, l.Memo != "" ? l.Memo : Clean(l.Account).Name, 1, Money.FromCents(l.Cents), AccountOf(l), item.Tax != 0))], 0, reason, Tax: Money.FromCents(item.Tax)), user);
+                        [.. item.Lines.Select(l => new SalesLineInput(null, l.Memo != "" ? l.Memo : Clean(l.Account).Name, l.Quantity is { } q && l.Cents > 0 ? q : 1, l.Quantity is not null && l.Cents > 0 ? l.Rate!.Value : Money.FromCents(l.Cents), AccountOf(l), item.Tax != 0))], 0, reason, Tax: Money.FromCents(item.Tax)), user);
                     if (await db.Sales.Where(s => s.Id == id).Select(s => s.TotalCents).SingleAsync() != item.Cents) throw new LedgerException($"{item.From.Type} {item.Number} can't be copied exactly, so nothing was imported.  Leave invoices out, or enter that one by hand.");
                     // It went out long ago, so don't nag about sending it.
                     if (item.Kind == Kind.Invoice) { made[item.Key] = id; await db.Sales.Where(s => s.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.SentAt, DateTime.UtcNow)); }
@@ -566,9 +609,18 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
         }
         ledger.IsImporting = false;
         await ledger.BalanceHistoryAsync(user, reason);
+        // Names QuickBooks no longer uses stay out of the lists here too, unless there's still something to collect.
+        if (old is not null)
+        {
+            var (gone, stopped) = (old.Customers.Where(c => c.IsHidden).Select(c => c.Name).Intersect(plan.NewCustomers, StringComparer.OrdinalIgnoreCase).Except(plan.Owed.Where(o => o.Here != 0).Select(o => o.Customer), StringComparer.OrdinalIgnoreCase).ToList(),
+                old.Vendors.Where(v => v.IsHidden).Select(v => v.Name).Intersect(plan.NewVendors, StringComparer.OrdinalIgnoreCase).ToList());
+            await db.Customers.Where(c => gone.Contains(c.Name)).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false));
+            await db.Vendors.Where(v => stopped.Contains(v.Name)).ExecuteUpdateAsync(s => s.SetProperty(v => v.IsActive, false));
+        }
         // Only history belongs here, so keep it out of the lists for new entries.
         await db.Accounts.Where(a => a.Id == placeId).ExecuteUpdateAsync(s => s.SetProperty(a => a.IsActive, false));
         db.ChangeTracker.Clear();
+        return accounts;
 
         async Task PayAsync(int credit, DateOnly date, string invoice, long cents)
         {
@@ -598,6 +650,38 @@ public partial class QuickBooksService(LedgerDb db, LedgerService ledger, SalesS
             for (var i = 0; i < cents.Count; i++) if (s.Lines[i].Role == SystemRole.SalesTaxPayable) moved[s.Lines[i].AccountId] += counted[i] - cents[i];
         }
         return moved;
+    }
+
+    /// <summary>Adds an account from the old books, under a name that isn't taken.</summary>
+    internal static async Task<Account> AddAccountAsync(LedgerDb db, string leaf, string full, string number, AccountType type, string user)
+    {
+        var title = leaf;
+        foreach (var tryName in new[] { leaf, full, $"{leaf} (QuickBooks)", $"{leaf} (QuickBooks {type})" }) { title = tryName; if (!await db.Accounts.AnyAsync(x => x.Name == tryName)) break; }
+        var account = new Account { Name = title, Number = number != "" && !await db.Accounts.AnyAsync(x => x.Number == number) ? number : "", Type = type, Description = "Added from QuickBooks" };
+        db.Accounts.Add(account);
+        await db.SaveChangesAsync();
+        db.Audit.Add(new AuditEntry { At = DateTime.UtcNow, User = user, Action = "Created", EntityType = "Account", EntityId = account.Id, Summary = $"Account {account.Name} (active)" });
+        return account;
+    }
+
+    /// <summary>Each year's profit in both programs, and the accounts that explain any difference.</summary>
+    private async Task<List<HistoryCompare>> CompareAsync(OldCompany old, Dictionary<(string, HistoryUse), int> went, DateOnly asOf, int startMonth)
+    {
+        var here = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id);
+        var theirs = old.Accounts.Where(a => AccountRules.IsProfitAndLoss(a.Type)).ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase);
+        // An account that nothing was brought in from has no place here, so it stands under its own name.
+        string Place(string name) => (went.TryGetValue((name.ToLowerInvariant(), HistoryUse.Sales), out var id) || went.TryGetValue((name.ToLowerInvariant(), HistoryUse.Costs), out id)) && AccountRules.IsProfitAndLoss(here[id].Type) ? here[id].Name : name;
+        var years = new List<HistoryCompare>();
+        for (var from = ReportService.FiscalYearStart(old.Entries[0].Date, startMonth); from <= asOf; from = from.AddYears(1))
+        {
+            var to = from.AddYears(1).AddDays(-1);
+            var quickBooks = old.Entries.Where(e => e.Date >= from && e.Date <= to).SelectMany(e => e.Lines).Where(l => theirs.ContainsKey(l.Account)).GroupBy(l => Place(l.Account), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => -g.Sum(l => l.Cents), StringComparer.OrdinalIgnoreCase);
+            var ours = (await new ReportService(db).SumBetweenAsync(from, to, false)).Where(s => AccountRules.IsProfitAndLoss(here[s.Key].Type)).GroupBy(s => here[s.Key].Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => -g.Sum(s => s.Value), StringComparer.OrdinalIgnoreCase);
+            var all = quickBooks.Keys.Union(ours.Keys, StringComparer.OrdinalIgnoreCase).Select(n => (Name: n, Old: quickBooks.GetValueOrDefault(n), Here: ours.GetValueOrDefault(n))).ToList();
+            years.Add(new(from, to, Money.FromCents(quickBooks.Values.Sum()), Money.FromCents(ours.Values.Sum()),
+                [.. all.Where(a => a.Old != a.Here).OrderByDescending(a => Math.Abs(a.Old - a.Here)).Select(a => new HistoryDifference(a.Name, Money.FromCents(a.Old), Money.FromCents(a.Here)))]));
+        }
+        return years;
     }
 
     private static string Short(string text, int max) => text.Length <= max ? text : text[..max];

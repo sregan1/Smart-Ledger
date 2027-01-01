@@ -57,6 +57,8 @@ Choose **Practice company** at the bottom of the menu.  It opens in its own tab 
 
 Open **Settings**, then **Move from QuickBooks**.  It lists six steps in the right order, and remembers where you are, so take as many days as you need.
 
+The quickest way is one **portable company file**, which covers the first three steps.  See [Bring in QuickBooks history](#bring-in-quickbooks-history).
+
 1. **Lists:** import customers, vendors, and services.
 2. **Starting balances:** what you had and owed when the old books ended.
 3. **History:** older invoices and expenses.  Optional.
@@ -70,7 +72,7 @@ Some steps check themselves off when your books show they're done.  Comparing ne
 
 ## Starting balances
 
-Once your old year is final, open **Settings**, then **Starting balances**.
+Once your old year is final, open **Settings**, then **Starting balances**.  If you have a QuickBooks portable file, [it can fill these in for you](#bring-in-quickbooks-history), and you only check them.
 
 ![Starting balances, with each account's amount written out in words, such as "You owe $220.00"](images/starting-balances.png)
 
@@ -106,19 +108,41 @@ Optional.  Older invoices and expenses let you look back, compare years, start a
 
 ![The QuickBooks import, with check boxes for what to bring in, where each account goes, and a count of what will happen](images/quickbooks.png)
 
+### With a portable company file
+
+This is the easiest way, because one file has your lists, your balances, and your history.
+
+1. In QuickBooks Desktop, choose **File**, **Create Copy**, **Portable company file**, and save it.  Its name ends in **.qbm**.
+2. In Smart Ledger, choose that file.  It's read on your computer, and never changed or sent anywhere.
+3. **Look for mistakes.**  Smart Ledger lists what's probably wrong in the old books, and what to do about it.  It's best to fix those in QuickBooks, then make a new file.
+4. **Bring in your lists.**  Customers come with their address, email, phone, and payment terms.  Jobs stay with their customer.
+5. **Work out your starting balances**, then check them on the Starting balances page before you save.
+6. **Choose which history to bring in**, look over the preview, and choose **Import**.
+7. **Compare.**  Each year's profit is shown beside QuickBooks' own, with the accounts behind any difference.
+
+*Example:* a customer has two unpaid invoices for $1,000, and pays one of them.  The portable file says which one, so the right invoice is still open here.
+
+Smart Ledger refuses a file it can't fully read, or one that doesn't add up to QuickBooks' own balances.  Intuit doesn't publish how these files are made, so a newer version of QuickBooks could change them.  If yours is refused, use a report.
+
+Full backups (.qbb) and company files (.qbw) can't be read.  Tax IDs, bank numbers, and passwords in the file aren't read either.
+
+### With a report
+
 1. In QuickBooks Desktop, choose **Reports**, **Accountant & Taxes**, then **Journal**.  Set **Dates** to **All**, then choose **Excel**, **Create New Worksheet**, and save it as a CSV file.
-2. Tick what you want: **Invoices and customer payments**, **Expenses**, or **Other income and costs**, such as payroll and journal entries.
-3. Choose the file, and check where each QuickBooks account goes.  Leave out loans, owner draws, and equipment.
+2. Choose the file, and tick what you want: **Invoices and customer payments**, **Expenses**, or **Other income and costs**, such as payroll and journal entries.
+3. Check where each QuickBooks account goes.  Leave out loans, owner draws, and equipment.
 4. Look over the preview.  It gives a reason for everything left out, and compares what each customer owed with QuickBooks.
 5. Choose **Import**, then compare each year's profit with the QuickBooks **Profit & Loss** on the **Cash** basis.
+
+### Either way
 
 Good to know:
 
 - **Bank and card ledgers never come in,** and neither do transfers or card payments.  A deposit comes in only for the part that paid an invoice, or for income on it if you choose **Other**.  Your starting balances already cover them, and importing doesn't change those balances.
 - **Do this instead of typing in unpaid invoices** under Starting balances.  One you've already typed in isn't doubled.
-- **Payments:** QuickBooks doesn't say which invoice each one paid, so Smart Ledger works it out, and marks any that could go more than one way.  Each customer's total is right either way.
+- **Payments:** a report doesn't say which invoice each one paid, so Smart Ledger works it out, and marks any that could go more than one way.  Each customer's total is right either way.
 - **Bills** count on the day you paid them.  Ones you hadn't paid are left out, so record them when you pay.
-- **Import again** any time before you stop using QuickBooks.  Only what's new comes in.
+- **Import again** any time before you stop using QuickBooks.  Only what's new comes in.  Keep using the same kind of file, because a report and a portable file number their transactions differently.
 - **Take it out** at the bottom of the page removes a whole import.  A backup is made first.
 - Your books must begin on the first day of a fiscal year.  For taxes on the older years, use QuickBooks' own reports.
 

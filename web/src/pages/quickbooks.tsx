@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { api, unwrap, type Schemas } from '../api/client'
+import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { readText } from '../components/import'
 import { useClosedPeriod } from '../components/override'
@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from '../format'
 import { pageHelp } from '../help/pages'
 import { accountsQuery } from '../queries'
 import { MoveLink } from './move'
+import { Compared, Portable } from './portable'
 import { startQuery } from './start'
 
 type Section = Schemas['HistorySection']
@@ -31,7 +32,8 @@ export function QuickBooks() {
   const start = useQuery(startQuery)
   const closed = useClosedPeriod()
   const [chosen, setChosen] = useState<Section[]>(['Sales', 'Expenses'])
-  const [file, setFile] = useState<{ name: string; csv: string } | null>(null)
+  const [file, setFile] = useState<{ name: string; csv: string; id: string | null } | null>(null)
+  const [portable, setPortable] = useState<Schemas['PortableInfo'] | null>(null)
   const [columns, setColumns] = useState<Record<string, number> | null>(null)
   const [choices, setChoices] = useState<Choice[]>([])
 
@@ -43,39 +45,64 @@ export function QuickBooks() {
   const look = (change: { file?: typeof file; sections?: Section[]; columns?: typeof columns; choices?: Choice[] }) => {
     const [f, s, c, a] = [change.file ?? file, change.sections ?? chosen, change.columns === undefined ? columns : change.columns, change.choices ?? choices]
     setFile(f); setChosen(s); setColumns(c); setChoices(a)
-    if (f) run.mutate({ fileName: f.name, csv: f.csv, columns: c, sections: s, choices: a, apply: false, overrideReason: null })
+    if (f && !midYear) run.mutate({ fileName: f.name, csv: f.csv, fileId: f.id, columns: c, sections: s, choices: a, apply: false, overrideReason: null })
   }
+  const open = useMutation({
+    mutationFn: async (f: File) => {
+      setPortable(null); setResult(null); setFile(null); run.reset()
+      if (!/\.(csv|txt)$/i.test(f.name)) return { name: f.name, csv: '', info: await sendFile<Schemas['PortableInfo']>('POST', `/api/quickbooks/file?name=${encodeURIComponent(f.name)}`, f) }
+      return { name: f.name, csv: await readText(f), info: null }
+    },
+    // QuickBooks' own account types leave little to choose, so everything is on, and the years can match to the cent.
+    onSuccess: (f) => { setPortable(f.info); look({ file: { name: f.name, csv: f.csv, id: f.info?.id ?? null }, columns: null, choices: [], sections: f.info ? ['Sales', 'Expenses', 'Other'] : chosen }) },
+  })
   const save = useMutation({
     mutationFn: () => closed.run(async (overrideReason) => {
       done.reset()
-      await done.mutateAsync({ fileName: file!.name, csv: file!.csv, columns, sections: chosen, choices, apply: true, overrideReason })
+      await done.mutateAsync({ fileName: file!.name, csv: file!.csv, fileId: file!.id, columns, sections: chosen, choices, apply: true, overrideReason })
     }, () => { window.scrollTo(0, 0); void client.invalidateQueries() }),
   })
   const done = useMutation({ mutationFn: (r: Schemas['HistoryRequest']) => unwrap(api.POST('/api/quickbooks', { body: r })) })
-  const again = () => { done.reset(); save.reset(); run.reset(); setResult(null); setFile(null); setColumns(null) }
+  const again = () => { done.reset(); save.reset(); run.reset(); setResult(null); setFile(null); setColumns(null); setPortable(null); setChoices([]); open.reset() }
 
+  const midYear = start.data?.midYear ?? false
   const waiting = result?.accounts.filter((a) => a.needsChoice).length ?? 0
   if (start.isPending) return <Loading />
   if (start.isError) return <ErrorNote error={start.error} />
-  const { asOf, booksBegin, midYear } = start.data
+  const { asOf, booksBegin } = start.data
+  // A portable file adds three steps before the history itself.
+  const step = portable ? 5 : 2
 
   return (
     <>
       <PageHeader title="Bring in QuickBooks history" plain="Older invoices and expenses, so you can look back and compare years." help={pageHelp.quickbooks} actions={<MoveLink />} />
       {done.data ? <Finished result={done.data} onAgain={again} /> : <>
         <section className="card space-y-3 text-sm">
-          <h2 className="font-semibold">1. Export the report from QuickBooks</h2>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>In QuickBooks Desktop, choose <b>Reports</b>, <b>Accountant & Taxes</b>, then <b>Journal</b>.</li>
-            <li>Set <b>Dates</b> to <b>All</b>, so each payment can find its invoice.  If there's an <b>Expand</b> button, click it.</li>
-            <li>Choose <b>Excel</b>, <b>Create New Worksheet</b>, then <b>Create a comma separated values (.csv) file</b>, and save it.</li>
-          </ol>
-          <p className="text-slate-600 dark:text-slate-400">Your QuickBooks company file itself can only be opened by QuickBooks, so this report stands in for it.  Everything through {formatDate(asOf)} can come in.  From {formatDate(booksBegin)} on, your books are here.</p>
-          <p className="text-slate-600 dark:text-slate-400">For addresses and emails too, import your <Link to="/customers" className="underline underline-offset-2">customer list</Link> and <Link to="/vendors" className="underline underline-offset-2">vendor list</Link> first.  Otherwise, new ones come in with just a name.</p>
+          <h2 className="font-semibold">1. Choose your QuickBooks file</h2>
+          <p><b>Easiest: a portable company file.</b>  In QuickBooks Desktop, choose <b>File</b>, <b>Create Copy</b>, <b>Portable company file</b>, and save it.  That one file (.qbm) has your lists, your balances, and your history, so there's the least to type and check.</p>
+          <details><summary className="cursor-pointer">Use a report instead</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>In QuickBooks Desktop, choose <b>Reports</b>, <b>Accountant & Taxes</b>, then <b>Journal</b>.</li>
+              <li>Set <b>Dates</b> to <b>All</b>, so each payment can find its invoice.  If there's an <b>Expand</b> button, click it.</li>
+              <li>Choose <b>Excel</b>, <b>Create New Worksheet</b>, then <b>Create a comma separated values (.csv) file</b>, and save it.</li>
+            </ol>
+            <p className="mt-2 text-slate-600 dark:text-slate-400">A report brings in history only.  For addresses and emails too, import your <Link to="/customers" className="underline underline-offset-2">customer list</Link> and <Link to="/vendors" className="underline underline-offset-2">vendor list</Link> first.</p>
+          </details>
+          <label className="block font-medium">QuickBooks file (.qbm or .csv)
+            <input type="file" accept=".qbm,.csv,text/csv" disabled={open.isPending || run.isPending} className="mt-1 block font-normal" onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (f) open.mutate(f)
+            }} />
+          </label>
+          {(open.isPending || file) && <p role="status">{open.isPending ? `Reading ${open.variables.name}…` : run.isPending ? `Checking ${file!.name}…` : file!.name}</p>}
+          <ErrorNote error={open.error ?? run.error} />
+          <p className="text-slate-600 dark:text-slate-400">The file is read on this computer, and never changed or sent anywhere.  Everything through {formatDate(asOf)} can come in.  From {formatDate(booksBegin)} on, your books are here.</p>
         </section>
+        {portable && <Portable info={portable} onChange={setPortable} />}
         {midYear ? <ErrorNote error={new Error("Your books begin partway through a year, so your starting balances already include this year's income and costs.  Importing them would count them twice.")} /> : <>
           <section className="card space-y-3 text-sm">
-            <h2 className="font-semibold">2. Choose what to bring in</h2>
+            <h2 className="font-semibold">{step}. Choose {portable ? 'which history' : 'what'} to bring in</h2>
             <div className="space-y-3">{sections.map((s) => (
               <label key={s.key} className="flex gap-3">
                 <input type="checkbox" className="mt-1" checked={chosen.includes(s.key)} disabled={run.isPending} onChange={(e) => look({ sections: e.target.checked ? [...chosen, s.key] : chosen.filter((x) => x !== s.key) })} />
@@ -83,24 +110,15 @@ export function QuickBooks() {
               </label>
             ))}</div>
             <p><b>Never brought in:</b> bank and card ledgers, transfers, and card payments.  A deposit comes in only if it paid an invoice or has income on it.  Your <Link to="/start" className="underline underline-offset-2">starting balances</Link> cover those, and importing history doesn't change them.</p>
-            <label className="block font-medium">QuickBooks file (CSV)
-              <input type="file" accept=".csv,text/csv" disabled={run.isPending} className="mt-1 block font-normal" onChange={async (e) => {
-                const f = e.target.files?.[0]
-                e.target.value = ''
-                if (f) look({ file: { name: f.name, csv: await readText(f) }, columns: null })
-              }} />
-            </label>
-            {file && <p role="status">{run.isPending ? `Reading ${file.name}…` : file.name}</p>}
-            <ErrorNote error={run.error} />
           </section>
           {result && (!result.canRead || columns) && <Columns result={result} onChange={(c) => look({ columns: c })} />}
           {result?.canRead && <>
-            {result.accounts.length > 0 && <Accounts result={result} waiting={waiting} busy={run.isPending} onChange={(c) => look({ choices: [...choices.filter((x) => x.name !== c.name || x.use !== c.use), c] })} />}
-            <Review result={result} />
+            {result.accounts.length > 0 && <Accounts step={step + 1} result={result} waiting={waiting} busy={run.isPending} onChange={(c) => look({ choices: [...choices.filter((x) => x.name !== c.name || x.use !== c.use), c] })} />}
+            <Review step={step + 2} result={result} />
             <section className="card space-y-3 text-sm">
-              <h2 className="font-semibold">5. Import</h2>
+              <h2 className="font-semibold">{step + 3}. Import</h2>
               <p>A backup is made first.  You can take the whole import out again later, at the bottom of this page.</p>
-              {waiting > 0 && <p className="text-red-700 dark:text-red-400">Choose where {waiting === 1 ? 'one account belongs' : `${waiting} accounts belong`} in step 3 first.</p>}
+              {waiting > 0 && <p className="text-red-700 dark:text-red-400">Choose where {waiting === 1 ? 'one account belongs' : `${waiting} accounts belong`} in step {step + 1} first.</p>}
               <ErrorNote error={save.error} />
               <Button variant="primary" disabled={waiting > 0 || result.importing === 0 || run.isPending || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Importing.  This can take a minute…' : `Import ${result.importing.toLocaleString()} ${result.importing === 1 ? 'transaction' : 'transactions'}`}</Button>
             </section>
@@ -130,14 +148,14 @@ function Columns({ result, onChange }: { result: Result; onChange: (columns: Rec
   )
 }
 
-function Accounts({ result, waiting, busy, onChange }: { result: Result; waiting: number; busy: boolean; onChange: (choice: Choice) => void }) {
+function Accounts({ step, result, waiting, busy, onChange }: { step: number; result: Result; waiting: number; busy: boolean; onChange: (choice: Choice) => void }) {
   const accounts = useQuery(accountsQuery)
   const income = (accounts.data ?? []).filter((a) => a.isActive && (a.type === 'Income' || a.type === 'OtherIncome'))
   const costs = (accounts.data ?? []).filter((a) => a.isActive && (a.type === 'CostOfServices' || a.type === 'Expense' || a.type === 'OtherExpense'))
   const change = (c: Choice, value: string) => onChange({ name: c.name, use: c.use, accountId: /^\d+$/.test(value) ? Number(value) : null, newType: value.startsWith('new:') ? (value.slice(4) as Schemas['AccountType']) : null, leave: value === 'leave' })
   return (
     <section className="card space-y-3 text-sm">
-      <h2 className="font-semibold">3. Check where each account goes</h2>
+      <h2 className="font-semibold">{step}. Check where each account goes</h2>
       <p>Accounts with the same name are matched for you.  For the rest, pick one of yours, or add a new one.  Leave out loans, owner draws, equipment, and anything else that isn't income or a cost, because your starting balances cover those.</p>
       {result.ownAccounts.length > 0 && <p className="text-slate-600 dark:text-slate-400">Seen as your own bank accounts and cards, so left out: {result.ownAccounts.join(', ')}.</p>}
       <ErrorNote error={accounts.error} />
@@ -160,7 +178,7 @@ function Accounts({ result, waiting, busy, onChange }: { result: Result; waiting
 
 const views = { look: 'Worth a look', in: 'Coming in', out: 'Left out' }
 
-function Review({ result }: { result: Result }) {
+function Review({ step, result }: { step: number; result: Result }) {
   const lists: Record<keyof typeof views, Row[]> = { look: result.rows.filter((r) => r.needsLook), in: result.rows.filter((r) => r.willImport), out: result.rows.filter((r) => !r.willImport) }
   const [picked, setPicked] = useState<keyof typeof views | null>(null)
   const [all, setAll] = useState(false)
@@ -170,7 +188,7 @@ function Review({ result }: { result: Result }) {
   const names = (label: string, list: string[]) => list.length > 0 && <details><summary className="cursor-pointer">{list.length} new {label}</summary><p className="mt-1 text-slate-600 dark:text-slate-400">{list.join('; ')}</p></details>
   return (
     <section className="card space-y-4 text-sm">
-      <h2 className="font-semibold">4. Check what will happen</h2>
+      <h2 className="font-semibold">{step}. Check what will happen</h2>
       <p role="status"><b>{result.importing.toLocaleString()} will come in</b>, and {result.skipping.toLocaleString()} will be left out.</p>
       {names('customers', result.newCustomers)}{names('vendors', result.newVendors)}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Which transactions to show">{(Object.keys(views) as (keyof typeof views)[]).map((v) => (
@@ -193,7 +211,7 @@ function Review({ result }: { result: Result }) {
       {result.owed.length > 0 && <div className="space-y-2">
         <h3 className="font-medium">What customers owed on {formatDate(result.asOf)} <Tip>Compare the QuickBooks column with its own A/R Aging Summary for that date.</Tip></h3>
         {wrong.length === 0 ? <p className="text-emerald-700 dark:text-emerald-400">Every customer matches QuickBooks.</p>
-          : <p className="text-red-700 dark:text-red-400">{wrong.length === 1 ? 'One customer differs' : `${wrong.length} customers differ`}.  Something above was left out or needs a look.  You can still import, and correct it afterward.</p>}
+          : <p className="text-red-700 dark:text-red-400">{wrong.length === 1 ? 'One customer differs' : `${wrong.length} customers differ`}.  Something above was left out or needs a look.  Money that's in QuickBooks twice is counted once here, which also shows as a difference.  You can still import, and correct it afterward.</p>}
         <table className="w-full max-w-xl" aria-label="What customers owed"><thead className="text-left"><tr><th className="py-1">Customer</th><th className="py-1 text-right">In QuickBooks</th><th className="py-1 text-right">Here</th></tr></thead>
           <tbody>{result.owed.map((o) => <tr key={o.customer} className={`border-t border-slate-100 dark:border-slate-800 ${o.oldBooks !== o.here ? 'text-red-700 dark:text-red-400' : ''}`}><td className="py-1">{o.customer}</td><td className="py-1 text-right tabular-nums">{formatMoney(o.oldBooks)}</td><td className="py-1 text-right tabular-nums">{formatMoney(o.here)}</td></tr>)}</tbody>
         </table>
@@ -206,11 +224,13 @@ function Finished({ result, onAgain }: { result: Result; onAgain: () => void }) 
   return (
     <section className="card space-y-4 text-sm">
       <SuccessNote>{result.importing.toLocaleString()} {result.importing === 1 ? 'transaction' : 'transactions'} came in.  Your starting balances haven't changed.</SuccessNote>
+      {result.compare.length > 0 ? <Compared years={result.compare} /> : <>
       <h2 className="font-semibold">Compare each year with QuickBooks</h2>
       <p>In QuickBooks, open the Profit & Loss for the same dates, with <b>Cash</b> as the report basis.  It will differ by anything you left out.</p>
       <table className="w-full max-w-2xl" aria-label="Imported years"><thead className="text-left"><tr><th className="py-1">Year</th><th className="py-1 text-right">Income</th><th className="py-1 text-right">Costs</th><th className="py-1 text-right">Profit</th></tr></thead>
         <tbody>{result.years.map((y) => <tr key={y.from} className="border-t border-slate-100 dark:border-slate-800"><td className="py-1">{formatDate(y.from)} to {formatDate(y.to)}</td><td className="py-1 text-right tabular-nums">{formatMoney(y.income)}</td><td className="py-1 text-right tabular-nums">{formatMoney(y.costs)}</td><td className="py-1 text-right tabular-nums">{formatMoney(y.profit)}</td></tr>)}</tbody>
       </table>
+      </>}
       <div className="flex flex-wrap gap-2"><Link to="/reports/$kind" params={{ kind: 'ProfitAndLoss' }}><Button>See Profit & Loss</Button></Link><Link to="/invoices"><Button>See invoices</Button></Link><Button variant="ghost" onClick={onAgain}>Import another file</Button></div>
     </section>
   )

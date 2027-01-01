@@ -9,6 +9,8 @@ public static class QuickBooksApi
 {
     /// <summary>Ten years of a small company's transactions is around 10 MB.</summary>
     private const long MaxBytes = 100 * 1024 * 1024;
+    /// <summary>Portable files are packed tightly, so this is a very large company.</summary>
+    private const long MaxFileBytes = 300 * 1024 * 1024;
 
     public static void MapQuickBooks(this RouteGroupBuilder api)
     {
@@ -19,6 +21,21 @@ public static class QuickBooksApi
             if (input.Apply) backups.Create(BackupKind.BeforeImport);
             return await service.RunAsync(input, Name(user));
         }).WithMetadata(new RequestSizeLimitAttribute(MaxBytes));
+        // The body is the file itself.  It's read and then dropped; what was in it stays in memory for a while.
+        group.MapPost("/file", async (string name, HttpRequest request, PortableService service) =>
+        {
+            using var body = new MemoryStream();
+            await request.Body.CopyToAsync(body);
+            return await service.OpenAsync(name, body.ToArray());
+        }).WithMetadata(new RequestSizeLimitAttribute(MaxFileBytes));
+        group.MapGet("/file/{id}", (string id, PortableService service) => service.InfoAsync(id));
+        group.MapPost("/file/{id}/lists", async (string id, PortableListsInput input, PortableService service, BackupService backups, ClaimsPrincipal user) =>
+        {
+            backups.Create(BackupKind.BeforeImport);
+            await service.AddListsAsync(id, input, Name(user));
+            return await service.InfoAsync(id);
+        });
+        group.MapPost("/file/{id}/balances", (string id, PortableBalancesInput input, PortableService service, ClaimsPrincipal user) => service.BalancesAsync(id, input, Name(user)));
         group.MapDelete("/{id:int}", async (int id, string? overrideReason, QuickBooksService service, BackupService backups, ClaimsPrincipal user) =>
         {
             backups.Create(BackupKind.BeforeImport);

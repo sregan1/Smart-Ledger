@@ -2,6 +2,15 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.5.0
+
+- Bring in everything from QuickBooks with one file: a portable company file (.qbm).  It has your lists, your balances, and your history.
+- Each payment goes to the invoice QuickBooks says it paid, and invoices keep their hours, rates, and due dates.
+- Starting balances fill themselves in from that file, for you to check before saving.
+- Likely mistakes in the old books are listed first, such as money recorded twice, so you can fix them before moving.
+- After importing, each year and each account is compared with QuickBooks to the cent.
+- A file that can't be fully read, or doesn't add up, is refused.  Importing from a report still works.
+
 ## 0.4.1
 
 - Smart Ledger is open to everyone on GitHub, so anyone can download it, and the notice about newer versions works.

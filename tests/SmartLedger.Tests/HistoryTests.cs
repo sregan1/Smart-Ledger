@@ -68,7 +68,7 @@ public class HistoryTests
         await using var db = b.Open();
         return await Service(db).RunAsync(new("journal.csv", csv, null, sections ?? Usual, choices ?? LoanLeftOut, apply, reason), "t");
     }
-    private static QuickBooksService Service(LedgerDb db) { var ledger = new LedgerService(db); return new(db, ledger, new(db, ledger), new(db, ledger), new(db, ledger)); }
+    private static QuickBooksService Service(LedgerDb db) { var ledger = new LedgerService(db); return new(db, ledger, new(db, ledger), new(db, ledger), new(db, ledger), new()); }
     private static HistoryRow Row(HistoryResult r, string type, string number) => r.Rows.Single(x => x.Type == type && x.Number == number);
     private static async Task VerifyAsync(TestBooks b)
     {

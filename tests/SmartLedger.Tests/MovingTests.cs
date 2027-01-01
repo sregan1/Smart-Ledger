@@ -104,7 +104,7 @@ public class MovingTests
         await using (var db = b.Open())
         {
             var ledger = new LedgerService(db);
-            await new QuickBooksService(db, ledger, new(db, ledger), new(db, ledger), new(db, ledger)).RunAsync(new("j.csv", csv, null, [HistorySection.Sales, HistorySection.Expenses], [], true), "t");
+            await new QuickBooksService(db, ledger, new(db, ledger), new(db, ledger), new(db, ledger), new()).RunAsync(new("j.csv", csv, null, [HistorySection.Sales, HistorySection.Expenses], [], true), "t");
         }
         var info = await GetAsync(b);
         var years = info.Reports.Where(r => r.Kind == ReportKind.ProfitAndLoss).ToList();

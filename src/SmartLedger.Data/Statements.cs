@@ -360,7 +360,7 @@ public partial class ReportService
         static DateOnly MonthsBackStart(DateOnly d, int months) => d.AddMonths(-months);
     }
 
-    private async Task<Dictionary<int, long>> SumBetweenAsync(DateOnly from, DateOnly to, bool cash)
+    internal async Task<Dictionary<int, long>> SumBetweenAsync(DateOnly from, DateOnly to, bool cash)
     {
         var lines = db.Lines.Where(l => !l.Transaction.IsVoid && l.Transaction.Date >= from && l.Transaction.Date <= to);
         if (cash) lines = lines.Where(l => l.Transaction.Type != TransactionType.Invoice && l.Transaction.Type != TransactionType.CreditMemo && l.Transaction.Type != TransactionType.Bill && l.Transaction.Type != TransactionType.VendorCredit);

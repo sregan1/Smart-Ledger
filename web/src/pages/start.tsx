@@ -14,6 +14,9 @@ import { MoveLink } from './move'
 
 type Info = Schemas['StartingInfo']
 type Type = Schemas['AccountType']
+type Fill = Schemas['StartingInput'] & { fileName: string }
+/** Balances worked out from a QuickBooks file, waiting here to be checked and saved. */
+export const startFillKey = ['start-fill']
 export const startQuery = queryOptions({ queryKey: ['start'], queryFn: () => unwrap(api.GET('/api/starting-balances')) })
 
 const groups: { title: string; types: Type[]; side: 'has' | 'owes' }[] = [
@@ -26,6 +29,8 @@ const groups: { title: string; types: Type[]; side: 'has' | 'owes' }[] = [
 export function Start() {
   // Kept here because saving gives the form below a fresh start.
   const [saved, setSaved] = useState(false)
+  const client = useQueryClient()
+  const [fill, setFill] = useState(() => client.getQueryData<Fill>(startFillKey))
   const info = useQuery({ ...startQuery, refetchOnWindowFocus: false, refetchOnReconnect: false })
   if (info.isPending) return <Loading />
   if (info.isError) return <ErrorNote error={info.error} />
@@ -34,7 +39,8 @@ export function Start() {
     <>
       <PageHeader title="Starting balances" plain="Bring over where your old books left off, so the new ones begin with the right numbers." help={pageHelp.start} actions={<MoveLink />} />
       <BooksBegin info={d} />
-      <Balances key={`${d.asOf} ${d.version} ${d.items.map((i) => i.id).join()}`} info={d} saved={saved} setSaved={setSaved} />
+      {fill && <p role="status" className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950"><b>Filled in from {fill.fileName}.</b>  Nothing is saved yet.  Check it against the QuickBooks balance sheet, then choose <b>Save balances</b>.</p>}
+      <Balances key={`${d.asOf} ${d.version} ${d.items.map((i) => i.id).join()}`} info={d} fill={fill} saved={saved} setSaved={(now) => { setSaved(now); if (now) { client.removeQueries({ queryKey: startFillKey }); setFill(undefined) } }} />
       <Invoices info={d} />
       <Finish info={d} />
     </>
@@ -64,12 +70,12 @@ let nextKey = 0
 const plain = (n: number) => (n === 0 ? '' : n.toFixed(2))
 const read = (text: string) => (text.trim() === '' ? 0 : parseNumber(text))
 
-function Balances({ info, saved, setSaved }: { info: Info; saved: boolean; setSaved: (saved: boolean) => void }) {
+function Balances({ info, fill, saved, setSaved }: { info: Info; fill: Fill | undefined; saved: boolean; setSaved: (saved: boolean) => void }) {
   const client = useQueryClient()
   const closed = useClosedPeriod()
-  const [amounts, setAmounts] = useState<Record<number, string>>(() => Object.fromEntries(info.accounts.map((a) => [a.accountId, plain(a.amount)])))
-  const [profit, setProfit] = useState(plain(info.profit))
-  const [items, setItems] = useState<Item[]>(() => info.items.map((i) => ({ key: ++nextKey, id: i.id, accountId: i.accountId, kind: i.amount < 0 ? 'check' : 'deposit', date: i.date, number: i.number, description: i.description, amount: Math.abs(i.amount).toFixed(2) })))
+  const [amounts, setAmounts] = useState<Record<number, string>>(() => Object.fromEntries(info.accounts.map((a) => [a.accountId, plain(fill ? (fill.balances.find((b) => b.accountId === a.accountId)?.amount ?? 0) : a.amount)])))
+  const [profit, setProfit] = useState(plain(fill ? fill.profit : info.profit))
+  const [items, setItems] = useState<Item[]>(() => (fill ?? info).items.map((i) => ({ key: ++nextKey, id: i.id, accountId: i.accountId, kind: i.amount < 0 ? 'check' : 'deposit', date: i.date, number: i.number, description: i.description, amount: Math.abs(i.amount).toFixed(2) })))
   const banks = info.accounts.filter((a) => a.type === 'Bank' || a.type === 'CreditCard')
   const total = (side: 'has' | 'owes') => groups.filter((g) => g.side === side).flatMap((g) => info.accounts.filter((a) => g.types.includes(a.type))).reduce((n, a) => n + toCents(read(amounts[a.accountId] ?? '')), side === 'owes' && !info.midYear ? toCents(read(profit)) : 0)
   const [has, owes] = [total('has'), total('owes')]

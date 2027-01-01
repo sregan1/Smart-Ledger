@@ -3,7 +3,9 @@ using System.Text.RegularExpressions;
 namespace SmartLedger.Core;
 
 /// <param name="Cents">Positive for a debit.</param>
-public record OldLine(string Account, long Cents, string Memo, string Name = "");
+/// <param name="Quantity">Only from a portable file, and only when quantity times rate is exactly the amount, with or without a minus sign.</param>
+/// <param name="Cleared">Only from a portable file: whether the bank had seen it.</param>
+public record OldLine(string Account, long Cents, string Memo, string Name = "", decimal? Quantity = null, decimal? Rate = null, bool? Cleared = null);
 /// <param name="Key">Stays the same each time the report is exported, so nothing comes in twice.</param>
 /// <param name="Problem">Why it can't be read, or empty.</param>
 public record OldEntry(string Key, string Type, DateOnly Date, string Number, string Name, string Memo, DateOnly? Due, IReadOnlyList<OldLine> Lines, string Problem);
@@ -174,6 +176,22 @@ public static partial class OldBooks
         // Money received before the invoice was written.
         foreach (var p in sources.Where(p => p.Left > 0))
             if (byParty.TryGetValue(p.Party, out var all) && all.Where(o => o.Left == p.Left).ToList() is { Count: > 0 } same) Use(p, same[0], same.Count == 1);
+        return parts;
+    }
+
+    /// <summary>The same, when the old books say exactly which payment paid what.</summary>
+    public static List<PaidPart> Match(IReadOnlyDictionary<string, Owed> owed, IEnumerable<Paid> paid, ILookup<string, OldLink> links)
+    {
+        var parts = new List<PaidPart>();
+        foreach (var p in paid)
+            foreach (var link in links[p.Key])
+            {
+                if (!owed.TryGetValue(link.OwedKey, out var o) || !string.Equals(o.Party, p.Party, StringComparison.OrdinalIgnoreCase)) continue;
+                var cents = Math.Min(link.Cents, Math.Min(p.Left, o.Left));
+                if (cents <= 0) continue;
+                parts.Add(new(p, o, cents, true));
+                (p.Left, o.Left) = (p.Left - cents, o.Left - cents);
+            }
         return parts;
     }
 

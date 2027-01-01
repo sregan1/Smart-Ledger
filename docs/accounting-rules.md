@@ -53,9 +53,15 @@
 48. **One balancing entry,** dated the last day of the old books, reverses what history did to every balance except receivables, with the other side in Retained Earnings.  From the first day of the new books, cash-basis balances are the same with or without the import.  Verify Books checks this.
 49. **Sales tax on the unpaid part of an invoice isn't reversed.**  On the cash basis, it's owed once the customer pays.
 50. **Payments are matched to invoices** by equal amount, then an invoice number in the memo, then the oldest first.  Payments the file can't match become credit.  A deposit recorded straight to Accounts Receivable counts only toward invoices that no payment covered, because it's often a second copy of a payment.  Any part left over is reported, and never becomes credit.
+    - **From a portable file,** QuickBooks' own record of what each payment paid is used instead.  A payment it never used stays as credit.
+    - A payment that never went to the bank, and a deposit of the same amount straight from the same customer within 60 days, are the same money.
 51. **Bills become expenses on the day they were paid.**  Partial payments split each line in proportion, and add up to the whole bill to the cent.
-52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.
+52. **The same transaction never comes in twice.**  Its QuickBooks transaction number is kept with it.  If the report leaves that out, its type, date, number, name, and amount are used.  Reports and portable files number transactions differently, so history can come from one kind or the other, not both.
 53. **Removing an import deletes its entries**, the one exception to voiding.  It's refused if anything entered later depends on them.
+
+**Portable files** are used only when every transaction balances, every account adds up to the balance QuickBooks stores for it, and there's one currency.
+
+**Starting balances from a portable file** are each account's total on the last day of the old books.  Receivables, payables, and Opening Balance Equity are left out, and Retained Earnings is whatever makes both sides match.  Money received in the last 60 days and not yet deposited is added to the bank account.  Older undeposited money is left out and reported.  Nothing is saved until you save it.
 
 ## Bills, payroll, and equipment
 

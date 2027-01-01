@@ -41,7 +41,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Pay runs from your payroll provider, checked before they're saved, with officer wages kept apart
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - Guided starting balances from your old books, including unpaid invoices and uncashed checks
-- Older invoices and expenses from QuickBooks Desktop: choose what to bring in, preview it, and take it out again
+- One file to move from QuickBooks Desktop: lists, starting balances, and history from a portable company file, checked against QuickBooks to the cent
 - Reconciling against bank statements
 - Guided steps for common jobs: bill a customer, record a payment, sort bank activity, pay a credit card, close the month, send your accountant the year
 - Search for any invoice, estimate, customer, project, vendor, account, or page

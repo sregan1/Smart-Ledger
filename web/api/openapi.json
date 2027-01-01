@@ -4872,6 +4872,142 @@
         }
       }
     },
+    "/api/quickbooks/file": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortableInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quickbooks/file/{id}": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortableInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quickbooks/file/{id}/lists": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortableListsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortableInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quickbooks/file/{id}/balances": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortableBalancesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortableBalances"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quickbooks/{id}": {
       "delete": {
         "tags": [
@@ -12155,6 +12291,61 @@
           }
         }
       },
+      "HistoryCompare": {
+        "required": [
+          "from",
+          "to",
+          "quickBooks",
+          "here",
+          "differences"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "quickBooks": {
+            "type": "number",
+            "format": "double"
+          },
+          "here": {
+            "type": "number",
+            "format": "double"
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryDifference"
+            }
+          }
+        }
+      },
+      "HistoryDifference": {
+        "required": [
+          "account",
+          "quickBooks",
+          "here"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "quickBooks": {
+            "type": "number",
+            "format": "double"
+          },
+          "here": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "HistoryImportInfo": {
         "required": [
           "id",
@@ -12259,6 +12450,12 @@
               "null",
               "string"
             ]
+          },
+          "fileId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12278,7 +12475,8 @@
           "newVendors",
           "owed",
           "years",
-          "applied"
+          "applied",
+          "compare"
         ],
         "type": "object",
         "properties": {
@@ -12360,6 +12558,12 @@
           },
           "applied": {
             "type": "boolean"
+          },
+          "compare": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryCompare"
+            }
           }
         }
       },
@@ -13858,6 +14062,291 @@
         "properties": {
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "PortableBalance": {
+        "required": [
+          "name",
+          "type",
+          "amount",
+          "choice"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/PortableBalanceChoice"
+          }
+        }
+      },
+      "PortableBalanceChoice": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "newType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "leave": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "PortableBalances": {
+        "required": [
+          "asOf",
+          "accounts",
+          "retainedEarnings",
+          "notes",
+          "fill"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortableBalance"
+            }
+          },
+          "retainedEarnings": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StartingInput"
+              }
+            ]
+          }
+        }
+      },
+      "PortableBalancesInput": {
+        "required": [
+          "choices"
+        ],
+        "type": "object",
+        "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortableBalanceChoice"
+            }
+          },
+          "apply": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "PortableConcern": {
+        "required": [
+          "title",
+          "why",
+          "fix",
+          "count",
+          "amount",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortableConcernLine"
+            }
+          }
+        }
+      },
+      "PortableConcernLine": {
+        "required": [
+          "date",
+          "type",
+          "number",
+          "name",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "type": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PortableInfo": {
+        "required": [
+          "id",
+          "fileName",
+          "transactions",
+          "from",
+          "to",
+          "accounts",
+          "asOf",
+          "later",
+          "lists",
+          "concerns"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "transactions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "later": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortableList"
+            }
+          },
+          "concerns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortableConcern"
+            }
+          }
+        }
+      },
+      "PortableList": {
+        "required": [
+          "kind",
+          "new",
+          "same",
+          "inactive"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ImportKind"
+          },
+          "new": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "same": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inactive": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PortableListsInput": {
+        "required": [
+          "kinds"
+        ],
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportKind"
+            }
           }
         }
       },
