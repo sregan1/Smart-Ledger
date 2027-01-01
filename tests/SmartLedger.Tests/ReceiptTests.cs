@@ -4,6 +4,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using SmartLedger.Core;
 using SmartLedger.Data;
+using SmartLedger.Server;
 
 namespace SmartLedger.Tests;
 
@@ -165,7 +166,7 @@ public class ReceiptTests
         await using var server = new TestServer();
         var client = await server.SetUpAsync();
         using var made = new MemoryStream();
-        PdfSharp.Fonts.GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+        SalesPdf.UseFonts();
         var pdf = new PdfDocument();
         using (var page = XGraphics.FromPdfPage(pdf.AddPage()))
         {

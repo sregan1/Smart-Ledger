@@ -42,6 +42,7 @@ foreach ($folder in $folders | Sort-Object -Unique) {
     $files = Get-ChildItem $folder -Recurse -File -Include 'LICENSE*', 'THIRD-PARTY-NOTICES*', 'NOTICE*' | ForEach-Object FullName
     Add-Notice "$($spec.id) $($spec.version)" $license $spec.copyright $files
 }
+Add-Notice 'Liberation Sans 2.1.5' 'License: SIL Open Font License 1.1' '' "$root\src\SmartLedger.Server\Fonts\LICENSE.txt"
 Push-Location "$root\web"
 try { $modules = npm ls --omit=dev --all --parseable | Select-Object -Skip 1 | Sort-Object -Unique } finally { Pop-Location }
 foreach ($module in $modules) {

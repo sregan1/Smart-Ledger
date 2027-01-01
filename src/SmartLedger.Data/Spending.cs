@@ -211,7 +211,7 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
             : data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? "image/png"
             : data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
             : throw new LedgerException("Attach a PDF, JPEG, or PNG file.");
-        name = string.Concat(Path.GetFileName(name.Trim()).Where(c => !char.IsControl(c)));
+        name = string.Concat(FileNames.Last(name.Trim()).Where(c => !char.IsControl(c)));
         return (name.Length is 0 or > 200 ? "Receipt" : name, type);
     }
 

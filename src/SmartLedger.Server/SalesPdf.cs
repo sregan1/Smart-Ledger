@@ -19,9 +19,10 @@ public static class SalesPdf
 
     static SalesPdf() => UseFonts();
 
-    internal static void UseFonts()
+    public static void UseFonts()
     {
         if (OperatingSystem.IsWindows()) GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+        else GlobalFontSettings.FontResolver ??= new IncludedFont();
     }
 
     /// <summary>Makes sure a logo can actually be drawn, so a bad file is caught at upload and not on an invoice.</summary>

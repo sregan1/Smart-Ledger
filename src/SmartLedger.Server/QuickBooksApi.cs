@@ -40,7 +40,7 @@ public static class QuickBooksApi
             {
                 using var copy = new MemoryStream();
                 await f.CopyToAsync(copy);
-                files.Add((Path.GetFileName(f.FileName), copy.ToArray()));
+                files.Add((FileNames.Last(f.FileName), copy.ToArray()));
             }
             return await service.OpenAsync(files.Count == 1 ? files[0].Item1 : "QuickBooks Online files", OnlineFiles.Read(files));
         }).WithMetadata(new RequestSizeLimitAttribute(MaxFileBytes));

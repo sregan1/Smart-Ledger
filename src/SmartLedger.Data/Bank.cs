@@ -145,7 +145,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var applied = input.Apply && fresh.Count > 0;
         if (applied)
         {
-            var import = new BankImport { AccountId = accountId, FileName = Path.GetFileName(input.FileName), At = DateTime.UtcNow, User = user, BalanceCents = file.BalanceCents, BalanceDate = file.BalanceDate };
+            var import = new BankImport { AccountId = accountId, FileName = FileNames.Last(input.FileName), At = DateTime.UtcNow, User = user, BalanceCents = file.BalanceCents, BalanceDate = file.BalanceDate };
             db.BankLines.AddRange(fresh.Select(l => new BankLine { Import = import, AccountId = accountId, Date = l.Date, Cents = l.Cents, Description = l.Description, CheckNumber = l.CheckNumber, BankId = l.BankId }));
             Log(user, "Imported", $"{fresh.Count} bank lines for {account.Name} from {import.FileName}");
         }

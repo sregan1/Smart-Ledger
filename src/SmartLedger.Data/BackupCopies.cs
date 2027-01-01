@@ -32,7 +32,8 @@ public partial class BackupService
     {
         folder = folder.Trim().Trim('"');
         if (folder == "") throw new LedgerException("Choose a folder first.");
-        if (folder.StartsWith(@"\\", StringComparison.Ordinal) || !Path.IsPathFullyQualified(folder)) throw new LedgerException("Choose a folder on this computer, such as one in OneDrive or on a USB drive.  Network folders aren't supported.");
+        // Windows takes //server/share for a network folder too, and GetFullPath turns it into the usual \\server\share.
+        if (!Path.IsPathFullyQualified(folder) || Path.GetFullPath(folder).StartsWith(@"\\", StringComparison.Ordinal)) throw new LedgerException("Choose a folder on this computer, such as one in OneDrive or on a USB drive.  Network folders aren't supported.");
         folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         if ((folder + Path.DirectorySeparatorChar).StartsWith(paths.Root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new LedgerException("That's where your books already are.  Choose somewhere else, so one problem can't take both.");
         return folder;

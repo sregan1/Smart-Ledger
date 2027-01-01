@@ -92,8 +92,9 @@ public sealed class BackupCopyTests : IDisposable
     {
         await using var b = await TestBooks.CreateAsync();
         var made = b.Backups.Create(BackupKind.Automatic);
-        foreach (var bad in new[] { "", "  ", "backups", @"..\x", @"\\server\share", @"C:relative", b.Paths.Root, b.Paths.Backups, b.Paths.Root.ToUpperInvariant() + @"\deep" }) Assert.Throws<LedgerException>(() => b.Backups.CheckFolder(bad));
-        Assert.Equal(b.Paths.Root + "-copies", b.Backups.CheckFolder($" \"{b.Paths.Root}-copies\\\" "));
+        foreach (var bad in new[] { "", "  ", "backups", @"..\x", @"\\server\share", @"C:relative", b.Paths.Root, b.Paths.Backups, Path.Combine(b.Paths.Root.ToUpperInvariant(), "deep") }) Assert.Throws<LedgerException>(() => b.Backups.CheckFolder(bad));
+        Assert.Equal(b.Paths.Root + "-copies", b.Backups.CheckFolder($" \"{b.Paths.Root}-copies{Path.DirectorySeparatorChar}\" "));
+        if (OperatingSystem.IsWindows()) Assert.Throws<LedgerException>(() => b.Backups.CheckFolder("//server/share"));
         var gone = b.Paths.Root + "-gone";
         Assert.Contains("isn't there", (await Assert.ThrowsAsync<LedgerException>(() => b.Backups.CopyAsync(made, gone, null))).Message);
         Assert.False(Directory.Exists(gone));
