@@ -104,6 +104,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 
 | Feature | Priority | Why, and what it takes |
 |---|---|---|
+| Reading a QuickBooks portable file (.QBM) | Next | One file instead of several reports, with account types, balances, and which invoice each payment paid |
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
 | Billing a cost on a bill to a customer | Later | Works for expenses today, but not for bills |
