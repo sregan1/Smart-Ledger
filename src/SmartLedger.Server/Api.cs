@@ -9,7 +9,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt, bool IsOwner);
+public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt, bool IsOwner, bool OnMac);
 public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin, BusinessKind Kind = BusinessKind.SCorporation);
 public record PasswordChange(string CurrentPassword, string NewPassword);
@@ -103,7 +103,7 @@ public static class Api
             return new Session(!site.IsPractice && !await app.Users.AnyAsync(), signedIn ? http.User.UserName() : null,
                 signedIn ? await db.Company.Select(c => c.Name).SingleOrDefaultAsync() : null,
                 antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null, signedIn ? BuiltAt : null,
-                signedIn && !site.IsPractice && (await UsersApi.OwnerAsync(users))?.Id == users.GetUserId(http.User));
+                signedIn && !site.IsPractice && (await UsersApi.OwnerAsync(users))?.Id == users.GetUserId(http.User), OperatingSystem.IsMacOS());
         }).AllowAnonymous();
 
         api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>
@@ -419,6 +419,7 @@ public static class Api
         api.MapGet("/backup-copy", (BackupCopier copier) => copier.GetAsync());
         api.MapPut("/backup-copy", (BackupCopyInput input, BackupCopier copier) => copier.SetAsync(input));
         api.MapPost("/backup-copy/run", async (BackupCopier copier) => { await copier.CatchUpAsync(again: true); return await copier.GetAsync(); });
+        api.MapPost("/backup-copy/pick", async () => new PickedFolder(await MacFolder.PickAsync()));
         api.MapDelete("/backup-copy", async (BackupCopier copier) => { await copier.StopAsync(); return TypedResults.NoContent(); });
         api.MapGet("/backups/{name}", (string name, BackupService backups) =>
             Results.File(backups.PathOf(name), "application/octet-stream", name));

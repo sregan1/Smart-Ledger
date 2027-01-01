@@ -43,7 +43,7 @@ export function Settings() {
       <OwnFieldSettings />
       {!isPractice && <Password />}
       {session?.isOwner && <Users />}
-      {!isPractice && <Updates version={session?.version ?? ''} />}
+      {!isPractice && <Updates version={session?.version ?? ''} onMac={session?.onMac ?? false} />}
       <section className="card">
         <h2 className="mb-2 font-semibold">Help</h2>
         <label className="flex items-center gap-2 text-sm">
@@ -54,7 +54,7 @@ export function Settings() {
   )
 }
 
-function Updates({ version }: { version: string }) {
+function Updates({ version, onMac }: { version: string; onMac: boolean }) {
   const client = useQueryClient()
   const updates = useQuery(updatesQuery)
   const done = (data: Schemas['UpdateInfo']) => client.setQueryData(updatesQuery.queryKey, data)
@@ -70,8 +70,8 @@ function Updates({ version }: { version: string }) {
         {u.notes.length > 0 && <ul className="list-disc space-y-1 pl-5">{u.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
         <a className="underline underline-offset-2" href="https://github.com/sregan1/Smart-Ledger/releases" target="_blank" rel="noreferrer">See every version</a>
       </div>}
-      <p>To update or reinstall, get the installer, open it, and approve the Windows prompt.  It replaces the program and nothing else, then opens Smart Ledger again.  Your books, attached files, settings, and backups stay where they are.  If a new version changes how your books are stored, they're backed up first.</p>
-      <div className="flex flex-wrap gap-2"><a className={linkButton} href="https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe">Get the latest installer</a>
+      <p>{onMac ? 'To update or reinstall, get the latest version, drag Smart Ledger into Applications in place of the old one, and open it.' : 'To update or reinstall, get the installer, open it, and approve the Windows prompt.  It replaces the program and nothing else, then opens Smart Ledger again.'}  Your books, attached files, settings, and backups stay where they are.  If a new version changes how your books are stored, they're backed up first.</p>
+      <div className="flex flex-wrap gap-2"><a className={linkButton} href={`https://github.com/sregan1/Smart-Ledger/releases/latest${onMac ? '' : '/download/SmartLedger-Setup.exe'}`}>{onMac ? 'Get the latest for Mac' : 'Get the latest installer'}</a>
         <Button disabled={check.isPending} onClick={() => check.mutate()}>{check.isPending ? 'Checking…' : 'Check now'}</Button></div>
       <ErrorNote error={updates.error ?? choose.error ?? check.error} />
       {u && <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={u.isOn} disabled={choose.isPending} onChange={(e) => choose.mutate(e.target.checked)} /><span>Look for a newer version once a day<span className="block text-slate-600 dark:text-slate-400">This asks GitHub for the latest version number.  It sends nothing about you or your books, and nothing is installed by itself.</span></span></label>}

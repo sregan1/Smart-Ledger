@@ -23,6 +23,17 @@ public class ReceiptReader(DataPaths paths, ILogger<ReceiptReader> log)
         return await ReadPictureAsync(data, isPdf);
     }
 
+    private static ProcessStartInfo ReaderFor(string file, bool isPdf)
+    {
+        var windows = OperatingSystem.IsWindows();
+        var script = Path.Combine(AppContext.BaseDirectory, "Reading", windows ? "read-receipt.ps1" : "read-receipt.js");
+        var start = new ProcessStartInfo(windows ? Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe") : "/usr/bin/osascript")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
+        foreach (var a in windows ? ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Path", file] : new[] { "-l", "JavaScript", script, file }) start.ArgumentList.Add(a);
+        if (isPdf) start.ArgumentList.Add(windows ? "-Pdf" : "pdf");
+        return start;
+    }
+
     private string? ReadPdf(byte[] data)
     {
         try
@@ -46,17 +57,16 @@ public class ReceiptReader(DataPaths paths, ILogger<ReceiptReader> log)
         static double Middle(Word w) => (w.BoundingBox.Bottom + w.BoundingBox.Top) / 2;
     }
 
-    private async Task<string?> ReadPictureAsync(byte[] data, bool isPdf)
+    /// <summary>For a photo, or a PDF that's only a picture.</summary>
+    public async Task<string?> ReadPictureAsync(byte[] data, bool isPdf)
     {
-        if (!OperatingSystem.IsWindows()) return null;
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS()) return null;
         var file = Path.Combine(paths.Root, $"read-{Guid.NewGuid():N}{(isPdf ? ".pdf" : ".img")}");
         await TwoAtATime.WaitAsync();
         try
         {
             await File.WriteAllBytesAsync(file, data);
-            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
-            foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(AppContext.BaseDirectory, "Reading", "read-receipt.ps1"), "-Path", file }) start.ArgumentList.Add(a);
-            if (isPdf) start.ArgumentList.Add("-Pdf");
+            var start = ReaderFor(file, isPdf);
             using var reader = Process.Start(start)!;
             using var limit = new CancellationTokenSource(Longest);
             try

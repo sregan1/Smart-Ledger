@@ -1477,6 +1477,25 @@
         }
       }
     },
+    "/api/backup-copy/pick": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickedFolder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backups/{name}": {
       "get": {
         "tags": [
@@ -17156,6 +17175,17 @@
           }
         }
       },
+      "PickedFolder": {
+        "required": [
+          "folder"
+        ],
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          }
+        }
+      },
       "PortableBalance": {
         "required": [
           "name",
@@ -20169,7 +20199,8 @@
           "practiceUrl",
           "version",
           "builtAt",
-          "isOwner"
+          "isOwner",
+          "onMac"
         ],
         "type": "object",
         "properties": {
@@ -20214,6 +20245,9 @@
             "format": "date-time"
           },
           "isOwner": {
+            "type": "boolean"
+          },
+          "onMac": {
             "type": "boolean"
           }
         }

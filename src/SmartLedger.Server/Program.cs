@@ -17,9 +17,32 @@ var describingApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.
 var resettingPassword = args is [PasswordReset.Command];
 var practicePort = 0;
 
+// As a Mac app.  Opening it hands over to a copy the Mac keeps running, and shows that one in the browser.
+var showWhenStarted = false;
+if (MacApp.IsBundled && args.Length == 0)
+{
+    var opening = await MacApp.OpenAsync(DataFolder.Usual, UpdateChecker.Current);
+    if (opening != MacApp.Opening.RunHere) return opening == MacApp.Opening.Done ? 0 : 1;
+    showWhenStarted = true;
+}
+// Someone else on the same Mac may be using the usual port.
+int? macPort = null;
+if (MacApp.IsBundled && !resettingPassword)
+{
+    DataFolder.Prepare(new DataPaths(DataFolder.Usual));
+    var last = MacApp.Read(DataFolder.Usual);
+    MacApp.Forget(DataFolder.Usual);
+    macPort = MacApp.ChoosePort(last?.Port, 5185, MacApp.IsFree);
+}
+
 var app = await BuildAsync(practice: false);
 if (resettingPassword) return await PasswordReset.RunAsync(app.Services);
 await app.StartAsync();
+if (macPort is { } taken)
+{
+    MacApp.Note(DataFolder.Usual, new(taken, Environment.ProcessId, UpdateChecker.Current));
+    if (showWhenStarted) MacApp.Show(taken);
+}
 var practiceSite = describingApi || practicePort == 0 ? null : await StartPracticeAsync();
 await app.WaitForShutdownAsync();
 if (practiceSite is not null) await practiceSite.StopAsync();
@@ -47,13 +70,13 @@ async Task<WebApplication> BuildAsync(bool practice)
     var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     {
         Args = args,
-        ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+        ContentRootPath = WindowsServiceHelpers.IsWindowsService() || MacApp.IsBundled ? AppContext.BaseDirectory : null,
     });
     if (!practice) builder.Services.AddWindowsService(o => o.ServiceName = "SmartLedger");
     // It warns every time that replies aren't cached, which is what we want.
     builder.Logging.AddFilter("Microsoft.AspNetCore.Antiforgery", LogLevel.Error);
 
-    var port = builder.Configuration.GetValue("SmartLedger:Port", 5185);
+    var port = macPort ?? builder.Configuration.GetValue("SmartLedger:Port", 5185);
     // Zero turns the practice company off.
     practicePort = builder.Configuration.GetValue("SmartLedger:PracticePort", port + 1);
 

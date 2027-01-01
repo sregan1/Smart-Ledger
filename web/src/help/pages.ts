@@ -107,7 +107,7 @@ export const pageHelp = {
   ] },
   recurring: { title: 'How recurring invoices work', points: [
     'Set one up once, and Smart Ledger makes the invoice on each date.  Check it, then send it yourself.  None is ever emailed on its own.',
-    'If your PC was off, missed ones are made the next time it starts, with their proper dates.',
+    'If your computer was off, missed ones are made the next time it starts, with their proper dates.',
     'Each date makes one invoice at most.  If you void one, it isn\'t made again.',
     'Changes affect only later invoices.  The ones already made stay as they are.',
     'For a retainer, choose its project on the line.  If you worked past the included hours, the next invoice offers to add them.',
@@ -139,7 +139,7 @@ export const pageHelp = {
   recurringExpenses: { title: 'How recurring expenses work', points: [
     'Set up a cost that repeats once, such as rent or a subscription.  There are two ways to use it.',
     '"Wait for the real charge" is for a bank or card you import.  Nothing is added until the charge shows up in Bank activity, where it\'s recognized and sorted for you.  If it doesn\'t show up, Home tells you.',
-    '"Record it for me" is for an account you don\'t import.  The expense is added on its date, even if your PC was off that day.',
+    '"Record it for me" is for an account you don\'t import.  The expense is added on its date, even if your computer was off that day.',
     'Either way, each date counts once.  If you enter the expense yourself, it\'s tied to its date, and nothing is added twice.',
     'If a price changes, the real amount goes in your books.  Then you\'re asked whether to expect the new price from now on.',
     'This doesn\'t pay anyone.  It only keeps your books up to date.',

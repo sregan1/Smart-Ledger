@@ -1369,6 +1369,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup-copy/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PickedFolder"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups/{name}": {
         parameters: {
             query?: never;
@@ -13696,6 +13731,9 @@ export interface components {
         PdfPreview: {
             url: string;
         };
+        PickedFolder: {
+            folder: string;
+        };
         PortableBalance: {
             name: string;
             type: components["schemas"]["AccountType"];
@@ -14555,6 +14593,7 @@ export interface components {
             /** Format: date-time */
             builtAt: null | string;
             isOwner: boolean;
+            onMac: boolean;
         };
         SetupRequest: {
             userName: string;

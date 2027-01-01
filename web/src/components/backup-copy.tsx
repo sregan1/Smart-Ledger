@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { formatDateTime } from '../format'
-import { backupsQuery } from '../queries'
+import { backupsQuery, sessionQuery } from '../queries'
 import { Button, Dialog, ErrorNote, Field, SuccessNote } from './ui'
 
 type Info = Schemas['BackupCopyInfo']
@@ -48,18 +48,25 @@ function Setup({ info, picked, onClose, onSaved }: { info: Info; picked: string;
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [understood, setUnderstood] = useState(false)
+  const onMac = useQuery(sessionQuery).data?.onMac
+  // On a Mac, Smart Ledger runs as you, so it can show the window itself.
+  const pick = useMutation({ mutationFn: () => unwrap(api.POST('/api/backup-copy/pick')), onSuccess: (data) => { if (data.folder) { setFolder(data.folder); save.reset() } } })
   const keeps = info.isLocked && !info.needsPassword
   const isNew = isLocked && (!keeps || password !== '')
   const save = useMutation({ mutationFn: () => unwrap(api.PUT('/api/backup-copy', { body: { folder, isLocked, password: password || null } })), onSuccess: async () => { await onSaved(); onClose() } })
   return (
     <Dialog title="Keep a copy somewhere else" onClose={onClose}>
       <form className="space-y-4 text-sm" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <div className="space-y-2">
+        {onMac ? <div className="space-y-2">
+          <p><b>Pick a folder</b> opens a Mac window.  It may be behind your browser.</p>
+          <Button disabled={pick.isPending} onClick={() => pick.mutate()}>{pick.isPending ? 'Waiting for your choice…' : 'Pick a folder'}</Button>
+          <ErrorNote error={pick.error} />
+        </div> : <div className="space-y-2">
           <p><b>Pick a folder</b> opens a Windows window, and gives Smart Ledger permission to use just that folder.  Your browser may ask first; choose Open.</p>
           <a href="smartledger-folder:pick" className="inline-block rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">Pick a folder</a>
           <p className={muted}>Nothing opened?  Open the Windows Start menu, and choose <b>Smart Ledger backup folder</b>.</p>
-        </div>
-        <Field label="Folder">{(id) => <input id={id} className="input" required value={folder} placeholder="C:\Users\you\OneDrive\Smart Ledger backups" onChange={(e) => { setFolder(e.target.value); save.reset() }} />}</Field>
+        </div>}
+        <Field label="Folder">{(id) => <input id={id} className="input" required value={folder} placeholder={onMac ? '/Users/you/Dropbox/Smart Ledger backups' : 'C:\\Users\\you\\OneDrive\\Smart Ledger backups'} onChange={(e) => { setFolder(e.target.value); save.reset() }} />}</Field>
         <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={isLocked} onChange={(e) => setLocked(e.target.checked)} /><span><b>Lock the copies with a password</b><span className={`block ${muted}`}>A good idea in a shared or cloud folder.  They hold your whole business.</span></span></label>
         {isLocked && <>
           <Field label={keeps ? 'New password' : 'Password'} hint={keeps ? 'Leave this empty to keep the one you have.' : 'At least 12 characters.  This isn\'t your sign-in password.'}>{(id) => <input id={id} className="input" type="password" autoComplete="new-password" minLength={12} required={!keeps} value={password} onChange={(e) => { setPassword(e.target.value); save.reset() }} />}</Field>

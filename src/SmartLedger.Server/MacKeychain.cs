@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
@@ -47,18 +46,8 @@ public static class MacKeychain
 
     private static (int Code, string Text) Run(string[] arguments, string input)
     {
-        try
-        {
-            using var tool = Process.Start(new ProcessStartInfo("/usr/bin/security", arguments) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false })!;
-            var (text, errors) = (tool.StandardOutput.ReadToEndAsync(), tool.StandardError.ReadToEndAsync());
-            tool.StandardInput.Write(input);
-            tool.StandardInput.Close();
-            // The Mac may be showing a window that nobody is there to answer.
-            if (!tool.WaitForExit(TimeSpan.FromSeconds(30))) { tool.Kill(); return (-1, ""); }
-            errors.Wait();
-            return (tool.ExitCode, text.Result);
-        }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { return (-1, ""); }
+        var (code, text, _) = MacTools.Run("/usr/bin/security", arguments, TimeSpan.FromSeconds(30), input);
+        return (code, text);
     }
 }
 
