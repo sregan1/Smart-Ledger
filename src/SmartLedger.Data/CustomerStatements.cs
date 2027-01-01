@@ -64,19 +64,19 @@ public class CustomerStatementService(LedgerDb db)
         var lines = new List<StatementLine>();
         // On the same day, what was billed comes before what was paid.
         foreach (var a in all.Where(a => a.Date >= from).OrderBy(a => a.Date).ThenByDescending(a => a.Cents > 0).ThenBy(a => a.Id))
-            lines.Add(new(a.Id, a.Type, NameOf(a.Type, a.Number), a.Date, a.DueDate, Money.FromCents(a.Cents), Money.FromCents(running += a.Cents)));
+            lines.Add(new(a.Id, a.Type, a.IsReceipt ? $"Sales receipt {a.Number}" : NameOf(a.Type, a.Number), a.Date, a.DueDate, Money.FromCents(a.Cents), Money.FromCents(running += a.Cents)));
         return new(customerId, name, kind, from, to, Money.FromCents(opening), lines, Money.FromCents(running), Overdue(open, to));
     }
 
-    private sealed record Activity(int Id, int CustomerId, TransactionType Type, string Number, DateOnly Date, DateOnly? DueDate, long Cents);
+    private sealed record Activity(int Id, int CustomerId, TransactionType Type, string Number, DateOnly Date, DateOnly? DueDate, long Cents, bool IsReceipt = false);
 
     private async Task<List<Activity>> ActivityAsync(int? customerId, DateOnly to)
     {
-        var sales = await db.Sales.AsNoTracking().Where(s => !s.Transaction.IsVoid && s.Transaction.Date <= to && (customerId == null || s.CustomerId == customerId)).Select(s => new { s.Id, s.CustomerId, s.Transaction.Type, s.Transaction.Number, s.Transaction.Date, s.DueDate, s.TotalCents }).ToListAsync();
+        var sales = await db.Sales.AsNoTracking().Where(s => !s.Transaction.IsVoid && s.Transaction.Date <= to && (customerId == null || s.CustomerId == customerId)).Select(s => new { s.Id, s.CustomerId, s.Transaction.Type, s.Transaction.Number, s.Transaction.Date, s.DueDate, s.TotalCents, IsReceipt = s.ReceiptPaymentId != null }).ToListAsync();
         var payments = await db.Payments.AsNoTracking().Where(p => !p.Transaction.IsVoid && p.Transaction.Date <= to && (customerId == null || p.CustomerId == customerId)).Select(p => new { p.Id, p.CustomerId, p.Transaction.Number, p.Transaction.Date, p.Cents }).ToListAsync();
         var refunds = await db.Refunds.AsNoTracking().Where(r => !r.Transaction.IsVoid && r.Transaction.Date <= to && (customerId == null || r.CustomerId == customerId)).Select(r => new { r.Id, r.CustomerId, r.Transaction.Number, r.Transaction.Date, r.Cents }).ToListAsync();
         return [
-            .. sales.Select(s => new Activity(s.Id, s.CustomerId, s.Type, s.Number, s.Date, s.Type == TransactionType.Invoice ? s.DueDate : null, s.Type == TransactionType.Invoice ? s.TotalCents : -s.TotalCents)),
+            .. sales.Select(s => new Activity(s.Id, s.CustomerId, s.Type, s.Number, s.Date, s.Type == TransactionType.Invoice && !s.IsReceipt ? s.DueDate : null, s.Type == TransactionType.Invoice ? s.TotalCents : -s.TotalCents, s.IsReceipt)),
             .. payments.Select(p => new Activity(p.Id, p.CustomerId, TransactionType.Payment, p.Number, p.Date, null, -p.Cents)),
             .. refunds.Select(r => new Activity(r.Id, r.CustomerId, TransactionType.Refund, r.Number, r.Date, null, r.Cents))];
     }

@@ -7,7 +7,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Files } from '../components/files'
 import { PageHeader } from '../components/help'
 import { useClosedPeriod } from '../components/override'
-import { billInput, CategorySelect, CostFields, type BillChoice } from '../components/pickers'
+import { BilledTo, billInput, CategorySelect, CostFields, type BillChoice } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
 import { DataTable } from '../components/table'
 import { Button, EmptyState, ErrorNote, Field, Loading } from '../components/ui'
@@ -193,7 +193,7 @@ export function ExpenseView({ id }: { id: number }) {
         <p>{formatDate(e.date)}, {e.isRefund ? 'to' : 'from'} {e.accountName}{e.reference && `, reference ${e.reference}`}</p>
         {e.memo && <p>{e.memo}</p>}
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">{e.lines.map((l, i) => (
-          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className="text-slate-600 dark:text-slate-400">{l.description}</span>{l.projectId && <Link className="underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}{l.bill && <span className="text-slate-600 dark:text-slate-400">{l.bill.invoiceId !== null ? <>Billed to {l.bill.customerName} on <Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(l.bill.invoiceId) }}>invoice {l.bill.invoiceNumber}</Link></> : `${formatMoney(l.bill.amount)} to bill to ${l.bill.customerName}`}</span>}<span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
+          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className="text-slate-600 dark:text-slate-400">{l.description}</span>{l.projectId && <Link className="underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}<BilledTo bill={l.bill} /><span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
         ))}</ul>
       </section>
       <Files id={id} />

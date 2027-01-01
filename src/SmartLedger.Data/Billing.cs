@@ -7,7 +7,7 @@ namespace SmartLedger.Data;
 public enum BillingDetail { Project, Service, Entry }
 
 public record UnbilledTime(int Id, DateOnly Date, int ProjectId, string ProjectName, string ServiceName, string Notes, int Minutes, decimal Rate, decimal Amount);
-public record UnbilledCost(int Id, int ExpenseId, DateOnly Date, int? ProjectId, string ProjectName, string Description, decimal Cost, decimal Amount);
+public record UnbilledCost(int Id, int EntryId, bool IsBill, DateOnly Date, int? ProjectId, string ProjectName, string Description, decimal Cost, decimal Amount);
 public record UnbilledFee(int ProjectId, string ProjectName, decimal Fee, decimal Billed, decimal Left);
 /// <summary>Hours in one month beyond what a retainer covers.</summary>
 /// <param name="IsOver">The month has ended, so the total is final.</param>
@@ -45,7 +45,7 @@ public class BillingService(LedgerDb db)
             var total = Lines(mine, BillingDetail.Service, 0).Sum(l => l.Cents) + myCosts.Sum(x => x.BillCents) + myExtras.Sum(x => Amount(x.Minutes, x.RateE4));
             return new UnbilledWork(c.Id, c.Name,
                 [.. mine.Select(t => new UnbilledTime(t.Id, t.Date, t.ProjectId, t.Project.Name, t.Service?.Name ?? "", t.Notes, t.BillMinutes, Money.FromE4(RateOf(t)), Money.FromCents(Amount(t.BillMinutes, RateOf(t)))))],
-                [.. myCosts.Select(x => new UnbilledCost(x.Id, x.ExpenseId, x.Expense.Transaction.Date, x.ProjectId, x.Project?.Name ?? "", Describe(x), Money.FromCents(x.CostCents), Money.FromCents(x.BillCents)))],
+                [.. myCosts.Select(x => new UnbilledCost(x.Id, x.Entry().Id, x.VendorBillId is not null, x.Entry().Date, x.ProjectId, x.Project?.Name ?? "", Describe(x), Money.FromCents(x.CostCents), Money.FromCents(x.BillCents)))],
                 [.. fees.Where(f => f.Project.CustomerId == c.Id).Select(f => new UnbilledFee(f.Project.Id, f.Project.Name, Money.FromCents(f.Project.FeeCents!.Value), Money.FromCents(f.Billed), Money.FromCents(f.Project.FeeCents.Value - f.Billed)))],
                 [.. myExtras.Select(x => new UnbilledExtra(x.Project.Id, x.Project.Name, x.Month, x.Total, x.Project.IncludedMinutes!.Value, x.Minutes, Money.FromE4(x.RateE4), Money.FromCents(Amount(x.Minutes, x.RateE4)), x.Month.AddMonths(1) <= today))],
                 Money.FromCents(total));
@@ -95,7 +95,7 @@ public class BillingService(LedgerDb db)
     public async Task<(int Customers, long Cents)> WaitingAsync(DateOnly through)
     {
         var time = (await TimeAsync(null)).Where(t => t.Date <= through).ToList();
-        var costs = (await CostsAsync(null)).Where(c => c.Expense.Transaction.Date <= through).ToList();
+        var costs = (await CostsAsync(null)).Where(c => c.Entry().Date <= through).ToList();
         var extras = (await ExtrasAsync(null, through)).Where(x => x.Month.AddMonths(1) <= through.AddDays(1)).ToList();
         return (time.Select(t => t.Project.CustomerId).Concat(costs.Select(c => c.CustomerId)).Concat(extras.Select(x => x.Project.CustomerId)).Distinct().Count(),
             Lines(time, BillingDetail.Service, 0).Sum(l => l.Cents) + costs.Sum(c => c.BillCents) + extras.Sum(x => Amount(x.Minutes, x.RateE4)));
@@ -119,12 +119,7 @@ public class BillingService(LedgerDb db)
 
     private static long RateOf(TimeEntry t) => t.Project.RateE4 ?? t.Service?.RateE4 ?? 0;
     private static long Amount(int minutes, long rateE4) => Money.Extend(Hours.ToE4(minutes), rateE4);
-    private static string Describe(BillableCost c)
-    {
-        var line = c.Expense.Lines.Single(l => l.LineNumber == c.LineNumber);
-        var what = line.Description != "" ? line.Description : c.Expense.Transaction.Memo != "" ? c.Expense.Transaction.Memo : line.Account.Name;
-        return $"{(c.Expense.Vendor is null ? "" : c.Expense.Vendor.Name + ": ")}{what}, {c.Expense.Transaction.Date.ToString("MMM d", English)}";
-    }
+    private static string Describe(BillableCost c) => $"{(c.Vendor() is { } v ? v.Name + ": " : "")}{c.What()}, {c.Entry().Date.ToString("MMM d", English)}";
 
     /// <summary>Groups time into invoice lines.  Minutes are added up before they become hours.</summary>
     private static List<(SalesLineInput Line, long Cents)> Lines(List<TimeEntry> time, BillingDetail detail, int usualAccount) =>
@@ -149,9 +144,10 @@ public class BillingService(LedgerDb db)
     private Task<List<TimeEntry>> TimeAsync(int? customerId) => db.Time.AsNoTracking().Include(t => t.Project).Include(t => t.Service)
         .Where(t => t.InvoiceId == null && t.IsBillable && t.Project.Billing == ProjectBilling.Hourly && (customerId == null || t.Project.CustomerId == customerId)).OrderBy(t => t.Date).ThenBy(t => t.Id).ToListAsync();
 
-    private Task<List<BillableCost>> CostsAsync(int? customerId) => db.BillableCosts.AsNoTracking().Include(c => c.Project).Include(c => c.Expense).ThenInclude(e => e.Transaction).Include(c => c.Expense).ThenInclude(e => e.Vendor)
-        .Include(c => c.Expense).ThenInclude(e => e.Lines).ThenInclude(l => l.Account)
-        .Where(c => c.InvoiceId == null && (customerId == null || c.CustomerId == customerId)).OrderBy(c => c.Expense.Transaction.Date).ThenBy(c => c.Id).ToListAsync();
+    private Task<List<BillableCost>> CostsAsync(int? customerId) => db.BillableCosts.AsNoTracking().Include(c => c.Project).Include(c => c.Expense).ThenInclude(e => e!.Transaction).Include(c => c.Expense).ThenInclude(e => e!.Vendor)
+        .Include(c => c.Expense).ThenInclude(e => e!.Lines).ThenInclude(l => l.Account)
+        .Include(c => c.VendorBill).ThenInclude(b => b!.Transaction).Include(c => c.VendorBill).ThenInclude(b => b!.Vendor).Include(c => c.VendorBill).ThenInclude(b => b!.Lines).ThenInclude(l => l.Account).AsSplitQuery()
+        .Where(c => c.InvoiceId == null && (customerId == null || c.CustomerId == customerId)).OrderBy(c => c.Expense != null ? c.Expense.Transaction.Date : c.VendorBill!.Transaction.Date).ThenBy(c => c.Id).ToListAsync();
 
     private async Task<List<Fee>> FeesAsync(int? customerId)
     {

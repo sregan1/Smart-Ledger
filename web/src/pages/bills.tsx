@@ -7,7 +7,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Files } from '../components/files'
 import { PageHeader } from '../components/help'
 import { useClosedPeriod } from '../components/override'
-import { CategorySelect, ProjectSelect } from '../components/pickers'
+import { BilledTo, billInput, CategorySelect, CostFields, type BillChoice } from '../components/pickers'
 import { EffectPreview } from '../components/preview'
 import { Pill } from '../components/status'
 import { DataTable } from '../components/table'
@@ -16,7 +16,7 @@ import { VoidDialog } from '../components/void'
 import { addDays, formatDate, formatMoney, parseNumber, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { projectsQuery, type Project } from '../projects'
-import { accountsQuery } from '../queries'
+import { accountsQuery, customersQuery } from '../queries'
 import { isPaidFrom, vendorsQuery } from '../spending'
 import { VendorForm } from './vendors'
 
@@ -72,7 +72,7 @@ export function Bills() {
   )
 }
 
-interface Line { key: number; accountId: number; description: string; amount: string; projectId: number }
+interface Line { key: number; accountId: number; description: string; amount: string; projectId: number; bill: BillChoice | null; invoice?: string }
 let nextKey = 0
 
 export function BillEditor({ id, isCredit = false }: { id?: number; isCredit?: boolean }) {
@@ -80,27 +80,28 @@ export function BillEditor({ id, isCredit = false }: { id?: number; isCredit?: b
   const accounts = useQuery(accountsQuery)
   const vendors = useQuery(vendorsQuery)
   const projects = useQuery(projectsQuery)
-  const error = bill.error ?? accounts.error ?? vendors.error ?? projects.error
+  const customers = useQuery(customersQuery)
+  const error = bill.error ?? accounts.error ?? vendors.error ?? projects.error ?? customers.error
   if (error) return <ErrorNote error={error} />
-  if (!accounts.data || !vendors.data || !projects.data || (id !== undefined && !bill.data)) return <Loading />
-  return <BillForm bill={bill.data} isCredit={bill.data?.summary.isCredit ?? isCredit} accounts={accounts.data} vendors={vendors.data} projects={projects.data} />
+  if (!accounts.data || !vendors.data || !projects.data || !customers.data || (id !== undefined && !bill.data)) return <Loading />
+  return <BillForm bill={bill.data} isCredit={bill.data?.summary.isCredit ?? isCredit} accounts={accounts.data} vendors={vendors.data} projects={projects.data} customers={customers.data} />
 }
 
-function BillForm({ bill, isCredit, accounts, vendors, projects }: { bill?: Schemas['VendorBillInfo']; isCredit: boolean; accounts: Accounts; vendors: Schemas['VendorInfo'][]; projects: Project[] }) {
+function BillForm({ bill, isCredit, accounts, vendors, projects, customers }: { bill?: Schemas['VendorBillInfo']; isCredit: boolean; accounts: Accounts; vendors: Schemas['VendorInfo'][]; projects: Project[]; customers: Schemas['CustomerInfo'][] }) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
   const what = isCredit ? 'credit' : 'bill'
   const old = bill?.summary
   const [form, setForm] = useState({ vendorId: old?.vendorId ?? 0, number: old?.number ?? '', date: old?.date ?? today(), dueDate: old?.dueDate ?? addDays(today(), 30), memo: old?.memo ?? '' })
-  const [lines, setLines] = useState<Line[]>(() => bill?.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0 })) ?? [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }])
+  const [lines, setLines] = useState<Line[]>(() => bill?.lines.map((l) => ({ key: ++nextKey, accountId: l.accountId, description: l.description, amount: l.amount.toFixed(2), projectId: l.projectId ?? 0, bill: l.bill && { id: l.bill.id, customerId: l.bill.customerId, markup: l.bill.markupPercent ? String(l.bill.markupPercent) : '' }, invoice: l.bill?.invoiceNumber || undefined })) ?? [{ key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0, bill: null }])
   const [adding, setAdding] = useState(false)
   const dirty = useRef(false)
   useBlocker({ shouldBlockFn: () => dirty.current && !window.confirm(`Leave without saving this ${what}?`), enableBeforeUnload: () => dirty.current })
 
   const used = lines.filter((l) => l.accountId || l.description.trim() || l.amount.trim())
   const total = used.reduce((n, l) => n + toCents(parseNumber(l.amount)), 0)
-  const body = (overrideReason: string | null): Schemas['VendorBillInput'] => ({ ...form, isCredit, dueDate: isCredit ? form.date : form.dueDate, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount), projectId: l.projectId || null })), version: bill?.version ?? 0, overrideReason })
+  const body = (overrideReason: string | null): Schemas['VendorBillInput'] => ({ ...form, isCredit, dueDate: isCredit ? form.date : form.dueDate, lines: used.map((l) => ({ accountId: l.accountId, description: l.description, amount: parseNumber(l.amount), projectId: l.projectId || null, bill: billInput(isCredit ? null : l.bill) })), version: bill?.version ?? 0, overrideReason })
   const check = () => {
     if (!form.vendorId) throw new Error('Choose the vendor.')
     if (used.length === 0) throw new Error(`Enter what the ${what} was for, and how much.`)
@@ -145,17 +146,17 @@ function BillForm({ bill, isCredit, accounts, vendors, projects }: { bill?: Sche
         <section className="card space-y-3" aria-label="Lines">
           <h2 className="font-semibold">What was it for?</h2>
           {lines.map((l, i) => (
-            <fieldset key={l.key} className={`grid gap-2 sm:items-end ${projects.length > 0 ? 'sm:grid-cols-[1fr_1fr_1fr_8rem_2.5rem]' : 'sm:grid-cols-[1fr_1fr_8rem_2.5rem]'}`}>
+            <fieldset key={l.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_8rem_2.5rem] sm:items-end">
               <legend className="sr-only">Line {i + 1}</legend>
               <label className="text-xs font-medium">Category<CategorySelect className="input mt-1" accounts={choices} value={l.accountId} onChange={(accountId) => line(l.key, { accountId })} /></label>
               <label className="text-xs font-medium">Description (optional)<input className="input mt-1" value={l.description} onChange={(e) => line(l.key, { description: e.target.value })} /></label>
-              {projects.length > 0 && <label className="text-xs font-medium">Project (optional)<ProjectSelect className="input mt-1" projects={projects} value={l.projectId} onChange={(projectId) => line(l.key, { projectId })} /></label>}
               <label className="text-xs font-medium">Amount<input className="input mt-1 text-right" inputMode="decimal" value={l.amount} onChange={(e) => line(l.key, { amount: e.target.value })} /></label>
               <Button variant="ghost" aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => { touched(); setLines(lines.filter((x) => x.key !== l.key)) }}><Trash2 size={15} /></Button>
+              <div className="sm:col-span-4"><CostFields value={l} onChange={({ projectId, bill: choice }) => line(l.key, { projectId, bill: choice })} projects={projects} customers={customers} cents={toCents(parseNumber(l.amount))} invoice={l.invoice} canBill={!isCredit} /></div>
             </fieldset>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0 }]) }}>Split into another category</Button>
+            <Button onClick={() => { touched(); setLines([...lines, { key: ++nextKey, accountId: 0, description: '', amount: '', projectId: 0, bill: null }]) }}>Split into another category</Button>
             <p className="text-base font-semibold" aria-live="polite">Total <span className="ml-3 tabular-nums">{Number.isNaN(total) || used.length === 0 ? '—' : formatMoney(total / 100)}</span></p>
           </div>
         </section>
@@ -199,7 +200,7 @@ export function BillView({ id }: { id: number }) {
         <p>{b.isCredit ? formatDate(b.date) : `Dated ${formatDate(b.date)}, due ${formatDate(b.dueDate)}`}</p>
         {b.memo && <p>{b.memo}</p>}
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">{lines.map((l, i) => (
-          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className={muted}>{l.description}</span>{l.projectId && <Link className="underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}<span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
+          <li key={i} className="flex flex-wrap gap-3 py-1"><span>{l.accountName}</span><span className={muted}>{l.description}</span>{l.projectId && <Link className="underline underline-offset-2" to="/projects/$id" params={{ id: String(l.projectId) }}>{l.projectName}</Link>}<BilledTo bill={l.bill} /><span className="ml-auto tabular-nums">{formatMoney(l.amount)}</span></li>
         ))}</ul>
       </section>
       {!b.isVoid && (

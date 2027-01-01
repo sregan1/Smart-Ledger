@@ -77,12 +77,15 @@ public static class SpendingApi
         .Select(v => new VendorInfo(v.Id, v.Name, v.Email, v.Phone, v.Address, v.Notes, v.AccountId, v.Account == null ? null : v.Account.Name, v.Is1099, v.IsActive));
     private static async Task<VendorInfo> VendorAsync(LedgerDb db, int id) => (await Vendors(db).ToListAsync()).Single(v => v.Id == id);
 
+    /// <summary>What's being passed on to customers from one expense or bill, by line.</summary>
+    internal static async Task<Dictionary<int, BillInfo>> BilledAsync(LedgerDb db, int entryId) => (await BillableCosts.Of(db, entryId).AsNoTracking().Select(c => new { c.LineNumber, c.Id, c.CustomerId, c.Customer.Name, c.MarkupE4, c.BillCents, c.InvoiceId, Number = c.Invoice == null ? "" : c.Invoice.Transaction.Number }).ToListAsync())
+        .ToDictionary(c => c.LineNumber, c => new BillInfo(c.Id, c.CustomerId, c.Name, Money.FromE4(c.MarkupE4), Money.FromCents(c.BillCents), c.InvoiceId, c.Number));
+
     private static async Task<ExpenseInfo> ExpenseAsync(LedgerDb db, int id)
     {
         var e = await db.Expenses.AsNoTracking().Include(e => e.Transaction).Include(e => e.Vendor).Include(e => e.Account).Include(e => e.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Account).Include(e => e.Lines).ThenInclude(l => l.Project)
             .SingleOrDefaultAsync(e => e.Id == id) ?? throw new RecordNotFoundException("expense");
-        var bills = (await db.BillableCosts.AsNoTracking().Where(c => c.ExpenseId == id).Select(c => new { c.LineNumber, c.Id, c.CustomerId, c.Customer.Name, c.MarkupE4, c.BillCents, c.InvoiceId, Number = c.Invoice == null ? "" : c.Invoice.Transaction.Number }).ToListAsync())
-            .ToDictionary(c => c.LineNumber, c => new BillInfo(c.Id, c.CustomerId, c.Name, Money.FromE4(c.MarkupE4), Money.FromCents(c.BillCents), c.InvoiceId, c.Number));
+        var bills = await BilledAsync(db, id);
         return new(e.Id, e.Transaction.Version, e.Transaction.Date, e.VendorId, e.Vendor?.Name ?? "", e.AccountId, e.Account.Name, e.IsRefund, e.Transaction.Number, e.Transaction.Memo, Money.FromCents(e.Cents),
             e.Transaction.IsVoid, [.. e.Lines.Select(l => new ExpenseLineInfo(l.AccountId, l.Account.Name, l.Description, Money.FromCents(l.Cents), l.ProjectId, l.Project?.Name ?? "", bills.GetValueOrDefault(l.LineNumber)))]);
     }

@@ -29,6 +29,9 @@ public class SalesDocument
     /// <summary>The estimate this invoice bills all or part of.</summary>
     public int? EstimateId { get; set; }
     public Estimate? Estimate { get; set; }
+    /// <summary>Set for a sales receipt: the payment saved along with it.  See <see cref="SalesReceiptService"/>.</summary>
+    public int? ReceiptPaymentId { get; set; }
+    public CustomerPayment? ReceiptPayment { get; set; }
     public List<SalesLine> Lines { get; set; } = [];
 }
 
@@ -117,15 +120,17 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         return entry.Id;
     });
 
-    public Task<int> UpdateAsync(TransactionType type, int id, SalesInput input, string user) => ledger.InTransactionAsync(async () =>
+    /// <param name="asReceipt">True only when the payment of a sales receipt is about to change along with it.</param>
+    public Task<int> UpdateAsync(TransactionType type, int id, SalesInput input, string user, bool asReceipt = false) => ledger.InTransactionAsync(async () =>
     {
         var document = await LoadAsync(type, id);
+        CheckReceipt(document, asReceipt);
         input = input with { Number = input.Number.Trim() };
         if (input.Number == "") throw new LedgerException("Enter a number.");
         await CheckNumberAsync(type, input.Number, id);
         var (draft, totals) = await PrepareAsync(type, input, [.. document.Lines.Select(l => l.AccountId)]);
 
-        var used = await UsesOf(id).ToListAsync();
+        var used = await UsesOf(id).Where(a => document.ReceiptPaymentId == null || a.SourceId != document.ReceiptPaymentId).ToListAsync();
         if (used.Count > 0)
         {
             if (document.CustomerId != input.CustomerId) throw new LedgerException("The customer can't change once payments or credits are applied.  Remove those first.");
@@ -145,9 +150,10 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     });
 
     /// <summary>Voids the document.  Anything applied to it is released, so a payment stays on the books as unused credit.</summary>
-    public Task<int> VoidAsync(TransactionType type, int id, int version, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    public Task<int> VoidAsync(TransactionType type, int id, int version, string user, string? overrideReason, bool asReceipt = false) => ledger.InTransactionAsync(async () =>
     {
         var document = await LoadAsync(type, id);
+        CheckReceipt(document, asReceipt);
         var used = await UsesOf(id).ToListAsync();
         if (used.Any(a => a.RefundId != null)) throw new LedgerException("Part of this was refunded.  Void the refund first.");
         await ledger.CheckPeriodAsync(overrideReason, [.. used.Select(a => a.Date)]);
@@ -199,6 +205,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
     {
         var application = await db.Applications.Include(a => a.Source).Include(a => a.Invoice).ThenInclude(i => i!.Transaction)
             .SingleOrDefaultAsync(a => a.Id == applicationId && a.InvoiceId != null && (a.Source.Type == TransactionType.CreditMemo || a.Source.Type == TransactionType.Payment)) ?? throw new RecordNotFoundException("applied credit");
+        await SalesReceiptService.CheckNotReceiptAsync(db, application.SourceId);
         var reason = await ledger.CheckPeriodAsync(overrideReason, application.Date);
         db.Applications.Remove(application);
         Log(user, "Unapplied", application.Source.Type.ToString(), application.SourceId,
@@ -218,6 +225,11 @@ public class SalesService(LedgerDb db, LedgerService ledger)
         return next;
     }
 
+    private static void CheckReceipt(SalesDocument document, bool asReceipt)
+    {
+        if (document.ReceiptPaymentId is not null && !asReceipt) throw new LedgerException("This is a sales receipt, so its payment has to change with it.  Open the receipt and change it there.");
+    }
+
     private IQueryable<Application> UsesOf(int id) => db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id);
 
     private async Task<SalesDocument> LoadAsync(TransactionType type, int id) =>
@@ -231,7 +243,7 @@ public class SalesService(LedgerDb db, LedgerService ledger)
             throw new LedgerException($"Number {number} is already used.  Each one must be different so customers and payments don't get mixed up.");
     }
 
-    private async Task<(EntryDraft Draft, SalesTotals Totals)> PrepareAsync(TransactionType type, SalesInput input, HashSet<int> accountsInUse)
+    internal async Task<(EntryDraft Draft, SalesTotals Totals)> PrepareAsync(TransactionType type, SalesInput input, HashSet<int> accountsInUse)
     {
         var what = type switch
         {

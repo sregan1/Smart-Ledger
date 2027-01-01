@@ -68,7 +68,15 @@ export const pageHelp = {
     '"Preview PDF" shows exactly what the customer will get.  It works before you save, too.',
     '"Not sent" only reminds you to send it.  Choose "Email" to send it from here, or send the PDF yourself and choose "Mark as sent" under "More".',
     'Editing changes the original; the earlier version is kept in History.',
+    'Paid on the spot?  Choose "New sales receipt" and enter both at once.',
     'To cancel an invoice, void it.  To lower one you already sent, a credit memo leaves a clearer trail for your customer.',
+  ] },
+  salesReceipts: { title: 'How sales receipts work', points: [
+    'Use one when a customer pays on the spot, so there\'s never anything to owe.  It\'s an invoice and its payment in one step.',
+    'It counts as income, and as money received, on the same day on every report.',
+    'Checks and cash wait in Undeposited Funds until you record the bank deposit.  Card, ACH, and wire payments go straight to the bank account.',
+    'Changing or voiding it changes its payment too.  If the payment is already in a bank deposit, take it out of the deposit first.',
+    'If they\'ll pay later, or paid part of it, make an invoice instead.',
   ] },
   reminders: { title: 'How reminders work', points: [
     'When an invoice you sent is late, Smart Ledger writes a reminder.  You read it, change it if you like, and send it.',
@@ -145,7 +153,7 @@ export const pageHelp = {
     'If one purchase covers several categories, split it.',
     'Attach the receipt as a PDF or photo.  It\'s stored in your books, so your backups include it.',
     'Not sure of the category?  Use Uncategorized Expense and ask your accountant later.',
-    'Bought something for a customer?  Tick "Bill to a customer" on its line.  It then waits with your unbilled work until you invoice it.',
+    'Bought something for a customer?  Tick "Bill to a customer" on its line.  It then waits with your unbilled work until you invoice it.  This works on bills too.',
   ] },
   bills: { title: 'How bills work', points: [
     'Use a bill for something you\'ll pay later.  If you pay right away, or by card, record an expense instead.',
@@ -153,7 +161,7 @@ export const pageHelp = {
     'You can pay part of a bill, or several bills from one vendor at once.  Recording a payment doesn\'t send any money.',
     'If you import your bank activity, you can wait for the payment to show up there.  Smart Ledger recognizes the bill it pays, so nothing is counted twice.',
     'A vendor credit lowers what you owe that vendor.  Enter it, then open a bill and choose "Use credit".',
-    'To bill a cost to a customer, record it as an expense.  A bill can be marked for a project, but can\'t be passed on yet.',
+    'Is a cost for a customer?  Tick "Bill to a customer" on its line.  It waits with your unbilled work, even before you pay the bill.',
   ] },
   bank: { title: 'How bank activity works', points: [
     'Download your activity from the bank\'s website as a QFX, QBO, OFX, or CSV file, then import it here.  Any of the first three is best: each line has its own ID.',

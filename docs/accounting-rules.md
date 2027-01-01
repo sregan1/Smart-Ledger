@@ -32,14 +32,14 @@
 30. **Hours** are kept in whole minutes and added up before becoming hours with four decimal places.  The amount is always the hours shown times the rate shown.
 31. **Fixed fees** can't be billed past their total.  A stage that would leave or exceed the fee by two cents or less is rounding, and bills exactly what's left.
 32. **Retainers:** extra hours in a month are the month's billable time beyond the included hours, less any extra already billed.
-33. **Billable costs** stay in their expense category.  What's billed goes to Reimbursed Expense Income, so profit changes only by the markup.
+33. **Billable costs** can come from an expense or a bill, and stay in their expense category.  What's billed goes to Reimbursed Expense Income, so profit changes only by the markup.
 34. **Estimates never touch the ledger.**  Only the invoices made from one do.
 35. **An estimate can't be billed past its own amounts.**  This is checked line by line, in the transaction that saves the invoice.  Lines added to the invoice for extra work don't count against it.
 36. **Stages add up to the estimate, to the cent.**  Each stage is split across the lines in proportion to what's left on each, and the last stage takes exactly what remains.  Sales tax is rounded on each invoice, so the last invoice's tax may differ by a cent or two to match the estimate.
 37. **Recurring invoices** are ordinary invoices with the scheduled date.  They count on the accrual basis right away, and on the cash basis when paid.  Each scheduled date makes at most one, even if that one is voided later.  Nothing is posted to a locked period.
 38. **Statements** come from the same open items as the aging report, so the two always agree.  An activity statement starts from everything before its first date, and ends at the same balance.
 39. **Automatic bank rules** add a line only when nothing about it is in doubt.  A line waits for a person when an entry or unpaid invoice has the same amount, when money in names a customer or equals undeposited checks, when another file has a line with the same date and amount, when its month is locked, or when it was undone before.
-40. **Profit by Project** uses the same ledger lines as Profit & Loss, and only adds which project each one was for.  On the cash basis, a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis, so each project gets its own part.  An expense belongs to its project; without one, it belongs to the customer it will be billed to.  Everything else is listed as not for a customer.
+40. **Profit by Project** uses the same ledger lines as Profit & Loss, and only adds which project each one was for.  On the cash basis, a payment is shared across an invoice's lines the same way as in rule 3 of the cash basis, so each project gets its own part.  An expense or bill belongs to its project; without one, it belongs to the customer it will be billed to.  Everything else is listed as not for a customer.
 41. **Cash Flow** is the opposite of everything that happened outside the cash accounts, so it always equals the change in bank accounts and undeposited checks.  Cards, unpaid bills, and tax you hold are part of running the business.  An account with "Accumulated" in its name is treated as a write-off, not a purchase.  Starting balances are shown on their own line, because they didn't happen in the period.
 42. **Budgets** are kept by month and category, apart from the ledger.  Budget vs. Actual always covers whole months, and lists spending that has no budget.  A category is over when its spending from the start of the fiscal year is more than its budget through the end of the current month.
 43. **The Tax Summary** puts each income and expense account on one line of Form 1120-S, checked against the 2026 form.  Meals are split in half between other deductions and nondeductible expenses, with an odd cent going to the deduction.  Accounts without a line are listed.  The last section must equal the profit on Profit & Loss.
@@ -74,6 +74,7 @@
 60. **Depreciation** is one adjusting entry on the last day of a fiscal year, and only once that year is over.  The suggestion spreads what's left evenly over the months left, so the total always comes out to exactly the cost.
 61. **Selling or removing equipment** takes its cost and its accumulated depreciation off the books.  The gain or loss is what you received, less what hadn't been written off.
 62. **1099 totals** count money sent from a bank account to marked vendors, by payment date, on either basis.  Refunds are taken off.  Card payments and costs from imported history are shown apart.  Journal entries aren't included.
+63. **Sales receipts** are an invoice and a payment for all of it, on the same date, saved in one database transaction.  Neither half can be changed or voided without the other, so they count as income on the same day on both bases.  Verify Books checks each pair.
 
 ## Practice company
 

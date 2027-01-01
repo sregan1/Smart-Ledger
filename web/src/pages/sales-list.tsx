@@ -20,6 +20,7 @@ const filters: Record<SaleKind, { label: string; test: (r: Row) => boolean }[]> 
     { label: 'Overdue', test: (r) => r.status === 'Overdue' },
     { label: 'Not sent', test: (r) => r.status === 'NotSent' },
     { label: 'Paid', test: (r) => r.status === 'Paid' },
+    { label: 'Sales receipts', test: (r) => r.isReceipt },
   ],
   CreditMemo: [
     { label: 'All', test: () => true },
@@ -38,10 +39,10 @@ export function SalesList({ kind }: { kind: SaleKind }) {
   const [text, setText] = useState('')
 
   const columns = useMemo<ColumnDef<Row>[]>(() => [
-    { accessorKey: 'number', header: 'Number', cell: ({ row: { original: r } }) => <Link to={k.view} params={{ id: String(r.id) }} className="font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300">{r.number}</Link> },
+    { accessorKey: 'number', header: 'Number', cell: ({ row: { original: r } }) => <><Link to={k.view} params={{ id: String(r.id) }} className="font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300">{r.number}</Link>{r.isReceipt && <span className="ml-2 text-xs text-slate-600 dark:text-slate-400">Sales receipt</span>}</> },
     { accessorKey: 'date', header: 'Date', cell: ({ row: { original: r } }) => formatDate(r.date) },
     { accessorKey: 'customerName', header: 'Customer' },
-    ...(invoice ? [{ accessorKey: 'dueDate', header: 'Due', cell: ({ row: { original: r } }) => formatDate(r.dueDate) } satisfies ColumnDef<Row>] : []),
+    ...(invoice ? [{ accessorKey: 'dueDate', header: 'Due', cell: ({ row: { original: r } }) => (r.isReceipt ? '' : formatDate(r.dueDate)) } satisfies ColumnDef<Row>] : []),
     { accessorKey: 'total', header: 'Total', meta: { right: true }, cell: ({ row: { original: r } }) => formatMoney(r.total) },
     { accessorKey: 'balance', header: invoice ? 'Still owed' : 'Credit left', meta: { right: true }, cell: ({ row: { original: r } }) => formatMoney(r.balance) },
     { accessorKey: 'status', header: 'Status', cell: ({ row: { original: r } }) => <StatusBadge status={r.status} /> },
@@ -50,7 +51,7 @@ export function SalesList({ kind }: { kind: SaleKind }) {
   const all = useMemo(() => sales.data ?? [], [sales.data])
   const q = text.trim().toLowerCase()
   const rows = useMemo(() => all.filter((r) => filters[kind][filter].test(r) && `${r.number} ${r.customerName}`.toLowerCase().includes(q)), [all, kind, filter, q])
-  const create = <Link to={k.create}><Button variant="primary">New {k.name}</Button></Link>
+  const create = <>{invoice && <Link to="/sales-receipts/new"><Button>New sales receipt</Button></Link>}<Link to={k.create}><Button variant="primary">New {k.name}</Button></Link></>
 
   return (
     <>

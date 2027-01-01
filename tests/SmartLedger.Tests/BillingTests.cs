@@ -269,6 +269,90 @@ public class BillingTests
         await s.CheckAsync();
     }
 
+    private static async Task<T> OweAsync<T>(Shop s, Func<BillService, Task<T>> work) { await using var db = s.Books.Open(); return await work(new BillService(db, new LedgerService(db))); }
+    private static async Task<int> VendorAsync(Shop s) { await using var db = s.Books.Open(); var v = new Vendor { Name = "Pat Design" }; db.Vendors.Add(v); await db.SaveChangesAsync(); return v.Id; }
+    private static VendorBillInput Owe(int vendor, bool credit, int version, params VendorBillLineInput[] lines) => new(vendor, credit, "", new(2027, 3, 5), new(2027, 4, 5), "Logo", lines, version);
+
+    [Fact]
+    public async Task A_cost_on_a_bill_is_billed_once_and_counts_on_its_own_dates()
+    {
+        await using var s = await Shop.OpenAsync();
+        var (web, vendor, help) = (await ProjectTests.ProjectAsync(s), await VendorAsync(s), s.Books.Id("Subcontractors"));
+        var bill = await OweAsync(s, b => b.CreateAsync(Owe(vendor, false, 0, new(help, "", 40), new(help, "Design work", 90.05m, web, new(null, s.Acme, 10))), "t"));
+        var cost = (await CostsAsync(s)).Single();
+        Assert.Equal((bill, null, 2, 9906L), (cost.VendorBillId, cost.ExpenseId, cost.LineNumber, cost.BillCents)); // 99.055 rounds up
+        var waiting = (await UnbilledAsync(s))!;
+        Assert.Equal((99.06m, "Pat Design: Design work, Mar 5", bill, true), (waiting.Total, waiting.Costs.Single().Description, waiting.Costs.Single().EntryId, waiting.Costs.Single().IsBill));
+        Assert.Equal((1, 9906L), await DoAsync(s, b => b.WaitingAsync(new(2027, 3, 5))));
+        Assert.Equal((0, 0L), await DoAsync(s, b => b.WaitingAsync(new(2027, 3, 4))));
+
+        var invoice = await InvoiceAsync(s, await DraftAsync(s, costs: [cost.Id]));
+        Assert.Equal((99.06m, null), (await TotalAsync(s, invoice), await UnbilledAsync(s)));
+        await RefusedAsync(() => InvoiceAsync(s, [new(null, "Again", 1, 99.06m, s.Books.Id("Consulting Income"), false, web, CostIds: [cost.Id])]));
+        Task Edit(int version, params VendorBillLineInput[] lines) => OweAsync(s, b => b.UpdateAsync(bill, Owe(vendor, false, version, lines), "t"));
+        // Billed already, so what the customer was charged for can't change, go away, or be added a second time.
+        foreach (var bad in new VendorBillLineInput[] { new(help, "", 91, web, new(cost.Id, s.Acme, 10)), new(help, "", 90.05m, web, new(cost.Id, s.Acme, 11)), new(help, "", 90.05m, null, new(cost.Id, s.Acme, 10)), new(help, "", 90.05m, null, new(cost.Id, s.Globex, 10)), new(help, "", 90.05m, web) })
+            Assert.Contains("of this bill is on invoice 1001", (await RefusedAsync(() => Edit(1, bad))).Message);
+        Assert.Contains("Part of this bill is on invoice 1001", (await RefusedAsync(() => OweAsync(s, b => b.VoidAsync(bill, 1, "t", null)))).Message);
+        await Edit(1, new(help, "Logo", 90.05m, web, new(cost.Id, s.Acme, 10)), new(help, "", 7));
+        Assert.Equal((cost.Id, 1, invoice), (await CostsAsync(s)).Select(c => (c.Id, c.LineNumber, c.InvoiceId)).Single());
+
+        // The customer pays in May.  The bill is paid in June.  Each side counts when its own money moves.
+        await s.PayAsync(s.Money("2027-05-01", 99.06m, "Checking", (invoice, 99.06m)));
+        var may = await s.Books.BalancesAsync("2027-05-31", true);
+        Assert.Equal((-99.06m, 0m), (may["Reimbursed Expense Income"], may.GetValueOrDefault("Subcontractors")));
+        await OweAsync(s, b => b.PayAsync(new(new(2027, 6, 1), s.Books.Id("Checking"), "", "", [new(bill, 97.05m)]), "t"));
+        Assert.Equal(97.05m, (await s.Books.BalancesAsync("2027-06-30", true))["Subcontractors"]);
+        await s.CheckAsync();
+
+        // Voiding the invoice puts the cost back to waiting.
+        await VoidAsync(s, invoice);
+        Assert.Equal(99.06m, (await UnbilledAsync(s))!.Total);
+        await s.CheckAsync();
+    }
+
+    [Fact]
+    public async Task Bill_costs_that_cannot_be_billed_are_refused_or_removed()
+    {
+        await using var s = await Shop.OpenAsync();
+        var (web, vendor, help) = (await ProjectTests.ProjectAsync(s), await VendorAsync(s), s.Books.Id("Subcontractors"));
+        Task<int> Save(bool credit, params VendorBillLineInput[] lines) => OweAsync(s, b => b.CreateAsync(Owe(vendor, credit, 0, lines), "t"));
+        await BuyAsync(s, 50, s.Acme);
+        var other = (await CostsAsync(s)).Single().Id;
+        await RefusedAsync(() => Save(true, new VendorBillLineInput(help, "", 10, null, new(null, s.Acme, 0))));
+        await RefusedAsync(() => Save(false, new VendorBillLineInput(help, "", 10), new(help, "", -1, null, new(null, s.Acme, 0))));
+        await RefusedAsync(() => Save(false, new VendorBillLineInput(help, "", 10, web, new(null, s.Globex, 0))));
+        await RefusedAsync(() => Save(false, new VendorBillLineInput(help, "", 50, null, new(other, s.Acme, 0)))); // a cost that belongs to an expense
+        Assert.Equal(other, (await CostsAsync(s)).Single().Id);
+        var id = await Save(false, new VendorBillLineInput(help, "", 10, web, new(null, s.Acme, 0)), new(help, "", 20, null, new(null, s.Globex, 0)));
+        Assert.Equal((60m, 20m), ((await UnbilledAsync(s))!.Total, (await UnbilledAsync(s, s.Globex))!.Total));
+        Assert.Equal("Pat Design: Logo, Mar 5", (await UnbilledAsync(s, s.Globex))!.Costs.Single().Description);
+        // A bill without a project still counts against the customer it's for.
+        await using (var db = s.Books.Open())
+        {
+            var profit = await new ReportService(db).CreateAsync(ReportKind.ProjectProfit, new(new(2027, 3, 31), new(2027, 3, 1), false));
+            Assert.Equal(20, profit.Rows.First(r => r.Texts[0] == "Globex").Values[1]);
+        }
+        await OweAsync(s, b => b.VoidAsync(id, 1, "t", null));
+        Assert.Equal(other, (await CostsAsync(s)).Single().Id);
+        await s.CheckAsync();
+    }
+
+    [Theory]
+    [InlineData("UPDATE BillableCosts SET CostCents = CostCents - 1")]
+    [InlineData("UPDATE BillableCosts SET LineNumber = 7")]
+    [InlineData("UPDATE Transactions SET IsVoid = 1 WHERE Type = 'Bill'")]
+    public async Task Verify_notices_bill_costs_that_do_not_agree(string damage)
+    {
+        await using var s = await Shop.OpenAsync();
+        var (vendor, help) = (await VendorAsync(s), s.Books.Id("Subcontractors"));
+        await OweAsync(s, b => b.CreateAsync(Owe(vendor, false, 0, new VendorBillLineInput(help, "", 50, null, new(null, s.Acme, 0))), "t"));
+        await s.CheckAsync();
+        await using var db = s.Books.Open();
+        await db.Database.ExecuteSqlRawAsync(damage);
+        Assert.Contains((await new ReportService(db).VerifyAsync()).Checks, c => !c.Passed && c.Name.StartsWith("Billed work"));
+    }
+
     [Theory]
     [InlineData("UPDATE Time SET InvoiceLine = 9 WHERE InvoiceId IS NOT NULL")]
     [InlineData("UPDATE Time SET IsBillable = 0")]

@@ -60,7 +60,7 @@ public class BillShare
     public long Cents { get; set; }
 }
 
-public record VendorBillLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null);
+public record VendorBillLineInput(int AccountId, string Description, decimal Amount, int? ProjectId = null, BillInput? Bill = null);
 /// <param name="Number">The vendor's own invoice number, if there is one.</param>
 public record VendorBillInput(int VendorId, bool IsCredit, string Number, DateOnly Date, DateOnly DueDate, string Memo, IReadOnlyList<VendorBillLineInput> Lines, int Version = 0, string? OverrideReason = null);
 public record BillShareInput(int BillId, decimal Amount);
@@ -101,6 +101,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
         Fill(bill, input);
         db.Bills.Add(bill);
         await db.SaveChangesAsync();
+        await BillableCosts.SyncAsync(db, entry.Id, input);
         return entry.Id;
     });
 
@@ -120,6 +121,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
         bill.Lines = [];
         Fill(bill, input);
         await ledger.UpdateAsync(id, input.Version, draft, user, input.OverrideReason, new(before, Describe(input)));
+        await BillableCosts.SyncAsync(db, id, input);
         return id;
     });
 
@@ -127,6 +129,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
     {
         var bill = await LoadAsync(id);
         if ((await UsesAsync(id)).Count > 0) throw new LedgerException(bill.IsCredit ? "This credit has been used on a bill.  Take it off the bill first." : "This bill has been paid, or partly paid.  Void the payment, or take off the credit, first.");
+        await BillableCosts.RemoveAsync(db, id);
         return (await ledger.VoidAsync(id, version, TypeOf(bill.IsCredit), user, overrideReason, new(Describe(bill), null))).Id;
     });
 
@@ -173,7 +176,7 @@ public class BillService(LedgerDb db, LedgerService ledger)
     }
 
     private static object Describe(VendorBill b) => new { b.VendorId, b.DueDate, Projects = b.Lines.OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() };
-    private static object Describe(VendorBillInput b) => new { b.VendorId, b.DueDate, Projects = b.Lines.Select(l => l.ProjectId).ToList() };
+    private static object Describe(VendorBillInput b) => new { b.VendorId, b.DueDate, Projects = b.Lines.Select(l => l.ProjectId).ToList(), Billed = b.Lines.Select(l => l.Bill).ToList() };
 
     public async Task<List<EffectLine>> PreviewPaymentAsync(BillPaymentInput input, int? id = null) => await ledger.PreviewAsync((await PreparePaymentAsync(input, id)).Draft);
 

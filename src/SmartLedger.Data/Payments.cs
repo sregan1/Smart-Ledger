@@ -78,9 +78,11 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         return entry.Id;
     });
 
-    public Task<int> UpdateAsync(int id, PaymentInput input, string user) => ledger.InTransactionAsync(async () =>
+    /// <param name="asReceipt">True only when the sales receipt it belongs to has just changed.</param>
+    public Task<int> UpdateAsync(int id, PaymentInput input, string user, bool asReceipt = false) => ledger.InTransactionAsync(async () =>
     {
         var payment = await LoadAsync(id);
+        if (!asReceipt) await SalesReceiptService.CheckNotReceiptAsync(db, id);
         var draft = await PrepareAsync(input);
         if (payment.DepositId is not null && (payment.Cents != Money.ToCents(input.Amount) || payment.AccountId != input.AccountId || payment.Transaction.Date != input.Date))
             throw new LedgerException("This payment is part of a bank deposit, so its amount, date, and account can't change.  Take it out of the deposit first.");
@@ -99,9 +101,10 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
         return id;
     });
 
-    public Task<int> VoidAsync(int id, int version, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
+    public Task<int> VoidAsync(int id, int version, string user, string? overrideReason, bool asReceipt = false) => ledger.InTransactionAsync(async () =>
     {
         var payment = await LoadAsync(id);
+        if (!asReceipt) await SalesReceiptService.CheckNotReceiptAsync(db, id);
         if (payment.DepositId is not null) throw new LedgerException("This payment is part of a bank deposit.  Take it out of the deposit first, then void it.");
         var applied = await db.Applications.Where(a => a.SourceId == id).ToListAsync();
         if (applied.Any(a => a.RefundId != null)) throw new LedgerException("Part of this payment was refunded.  Void the refund first.");
@@ -155,7 +158,7 @@ public class PaymentService(LedgerDb db, LedgerService ledger)
     private async Task<Deposit> LoadDepositAsync(int id) =>
         await db.Deposits.Include(d => d.Transaction).Include(d => d.Payments).Include(d => d.Other).SingleOrDefaultAsync(d => d.Id == id) ?? throw new RecordNotFoundException("deposit");
 
-    private async Task<EntryDraft> PrepareAsync(PaymentInput input)
+    internal async Task<EntryDraft> PrepareAsync(PaymentInput input)
     {
         if (!await db.Customers.AnyAsync(c => c.Id == input.CustomerId)) throw new LedgerException("Choose the customer who paid.");
         if (!Enum.IsDefined(input.Method)) throw new LedgerException("Choose how they paid.");

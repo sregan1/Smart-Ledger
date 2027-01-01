@@ -31,13 +31,14 @@ public partial class ReportService
         foreach (var sale in await db.Sales.AsNoTracking().Select(s => new { s.Id, s.CustomerId, Projects = s.Lines.Where(l => l.Cents != 0).OrderBy(l => l.LineNumber).Select(l => l.ProjectId).ToList() }).ToListAsync())
             for (var i = 0; i < sale.Projects.Count; i++) owners[(sale.Id, i + 2)] = (sale.CustomerId, sale.Projects[i]);
         // An expense posts what paid for it first, then every line.  One without a project may still be for a customer.
-        var billed = await db.BillableCosts.AsNoTracking().Select(c => new { c.ExpenseId, c.LineNumber, c.CustomerId }).ToDictionaryAsync(c => (c.ExpenseId, c.LineNumber), c => c.CustomerId);
+        var billed = await db.BillableCosts.AsNoTracking().Select(c => new { Id = c.ExpenseId ?? c.VendorBillId!.Value, c.LineNumber, c.CustomerId }).ToDictionaryAsync(c => (c.Id, c.LineNumber), c => c.CustomerId);
+        int? BilledTo(int entry, int line) => billed.TryGetValue((entry, line), out var customer) ? customer : null;
         foreach (var l in await db.Set<ExpenseLine>().AsNoTracking().Select(l => new { l.ExpenseId, l.LineNumber, l.ProjectId, CustomerId = l.Project == null ? (int?)null : l.Project.CustomerId }).ToListAsync())
-            owners[(l.ExpenseId, l.LineNumber + 1)] = (l.CustomerId ?? (billed.TryGetValue((l.ExpenseId, l.LineNumber), out var c) ? c : null), l.ProjectId);
+            owners[(l.ExpenseId, l.LineNumber + 1)] = (l.CustomerId ?? BilledTo(l.ExpenseId, l.LineNumber), l.ProjectId);
 
         // So does a bill.
         foreach (var l in await db.Set<VendorBillLine>().AsNoTracking().Select(l => new { l.BillId, l.LineNumber, l.ProjectId, CustomerId = l.Project == null ? (int?)null : l.Project.CustomerId }).ToListAsync())
-            owners[(l.BillId, l.LineNumber + 1)] = (l.CustomerId, l.ProjectId);
+            owners[(l.BillId, l.LineNumber + 1)] = (l.CustomerId ?? BilledTo(l.BillId, l.LineNumber), l.ProjectId);
 
         return [.. lines.Where(l => AccountRules.IsProfitAndLoss(types[l.AccountId])).Select(l =>
         {

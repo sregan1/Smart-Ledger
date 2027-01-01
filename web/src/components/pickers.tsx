@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { Schemas } from '../api/client'
 import { formatMoney } from '../format'
 import { billingText, type Project } from '../projects'
@@ -48,9 +49,14 @@ export const billInput = (bill: BillChoice | null): Schemas['BillInput'] | null 
   return { id: bill.id, customerId: bill.customerId, markupPercent }
 }
 
+/** Whether a cost is waiting for a customer's invoice, or which one it's on. */
+export function BilledTo({ bill }: { bill: Schemas['BillInfo'] | null }) {
+  return bill && <span className="text-slate-600 dark:text-slate-400">{bill.invoiceId !== null ? <>Billed to {bill.customerName} on <Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(bill.invoiceId) }}>invoice {bill.invoiceNumber}</Link></> : `${formatMoney(bill.amount)} to bill to ${bill.customerName}`}</span>
+}
+
 /** Puts a cost on a project, or marks it to be billed to a customer. */
-export function CostFields({ value, onChange, projects, customers, cents, invoice }: {
-  value: CostExtras; onChange: (v: CostExtras) => void; projects: Project[]; customers: Schemas['CustomerInfo'][]; cents: number; invoice?: string
+export function CostFields({ value, onChange, projects, customers, cents, invoice, canBill = true }: {
+  value: CostExtras; onChange: (v: CostExtras) => void; projects: Project[]; customers: Schemas['CustomerInfo'][]; cents: number; invoice?: string; canBill?: boolean
 }) {
   const owner = projects.find((p) => p.id === value.projectId)?.customerId
   const amount = value.bill && billed(cents, value.bill.markup)
@@ -61,8 +67,8 @@ export function CostFields({ value, onChange, projects, customers, cents, invoic
         const customerId = projects.find((p) => p.id === projectId)?.customerId
         onChange({ projectId, bill: value.bill && { ...value.bill, customerId: customerId ?? value.bill.customerId } })
       }} /></label>}
-      <label className="flex items-center gap-2 py-2 text-sm font-normal"><input type="checkbox" checked={!!value.bill} disabled={!!invoice} onChange={(e) => onChange({ ...value, bill: e.target.checked ? { id: null, customerId: owner ?? 0, markup: '' } : null })} /> Bill to a customer</label>
-      {value.bill && <>
+      {canBill && <label className="flex items-center gap-2 py-2 text-sm font-normal"><input type="checkbox" checked={!!value.bill} disabled={!!invoice} onChange={(e) => onChange({ ...value, bill: e.target.checked ? { id: null, customerId: owner ?? 0, markup: '' } : null })} /> Bill to a customer</label>}
+      {canBill && value.bill && <>
         <label>Customer to bill<select className="input mt-1" disabled={owner !== undefined || !!invoice} value={value.bill.customerId || ''} onChange={(e) => onChange({ ...value, bill: { ...value.bill!, customerId: Number(e.target.value) } })}>
           <option value="">Choose a customer</option>
           {customers.filter((c) => c.isActive || c.id === value.bill!.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

@@ -2,6 +2,11 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.6.0
+
+- Bill a customer for a cost on a bill you'll pay later, with a markup if you like.  It works just like a cost on an expense.
+- Paid on the spot?  A sales receipt records the work and the payment in one step.
+
 ## 0.5.0
 
 - Bring in everything from QuickBooks with one file: a portable company file (.qbm).  It has your lists, your balances, and your history.

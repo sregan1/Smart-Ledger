@@ -199,6 +199,7 @@ public partial class ReportService(LedgerDb db)
         }).ToListAsync()).Count(d => d.Banked != d.Cents || -d.FromFunds != deposited.GetValueOrDefault(d.Id));
         add("Payments and deposits match the ledger", badPayments + badDeposits + strayPayments == 0, "Every payment and deposit agrees with its entry.",
             $"{badPayments} payments and {badDeposits} deposits don't agree, and {strayPayments} are missing details.");
+        await VerifyReceiptsAsync(add);
         var expenses = await db.Expenses.AsNoTracking().Select(e => new { e.IsRefund, e.Cents, Lines = e.Lines.Sum(l => l.Cents), Paid = e.Transaction.Lines.Where(l => l.AccountId == e.AccountId).Sum(l => l.Cents) }).ToListAsync();
         var badExpenses = expenses.Count(e => e.Lines != e.Cents || e.Paid != (e.IsRefund ? e.Cents : -e.Cents));
         var badTransfers = await db.Transfers.CountAsync(t => t.Transaction.Lines.Where(l => l.AccountId == t.ToAccountId).Sum(l => l.Cents) != t.Cents || t.Transaction.Lines.Where(l => l.AccountId == t.FromAccountId).Sum(l => l.Cents) != -t.Cents);
@@ -236,7 +237,8 @@ public partial class ReportService(LedgerDb db)
         var live = await db.Sales.Where(s => s.Transaction.Type == TransactionType.Invoice && !s.Transaction.IsVoid).SelectMany(s => s.Lines, (s, l) => new { s.Id, s.CustomerId, l.LineNumber, l.ProjectId, l.IsFee }).ToListAsync();
         var liveLines = live.ToDictionary(l => (l.Id, l.LineNumber));
         var billedTime = await db.Time.Where(t => t.InvoiceId != null).Select(t => new { Key = new { Id = t.InvoiceId!.Value, Line = t.InvoiceLine!.Value }, ProjectId = (int?)t.ProjectId, t.IsBillable }).ToListAsync();
-        var allCosts = await db.BillableCosts.Select(c => new { c.InvoiceId, c.InvoiceLine, c.ProjectId, c.CustomerId, c.CostCents, c.LineNumber, Voided = c.Expense.Transaction.IsVoid, Actual = c.Expense.Lines.Where(l => l.LineNumber == c.LineNumber).Select(l => (long?)l.Cents).FirstOrDefault() }).ToListAsync();
+        var allCosts = await db.BillableCosts.Select(c => new { c.InvoiceId, c.InvoiceLine, c.ProjectId, c.CustomerId, c.CostCents, c.LineNumber, Voided = c.Expense != null ? c.Expense.Transaction.IsVoid : c.VendorBill!.Transaction.IsVoid || c.VendorBill.IsCredit,
+            Actual = c.Expense != null ? c.Expense.Lines.Where(l => l.LineNumber == c.LineNumber).Select(l => (long?)l.Cents).FirstOrDefault() : c.VendorBill!.Lines.Where(l => l.LineNumber == c.LineNumber).Select(l => (long?)l.Cents).FirstOrDefault() }).ToListAsync();
         var badWork = billedTime.Count(t => !t.IsBillable || !liveLines.TryGetValue((t.Key.Id, t.Key.Line), out var l) || l.ProjectId != t.ProjectId)
             + allCosts.Count(c => c.Voided || c.Actual != c.CostCents || (c.InvoiceId is { } i && (!liveLines.TryGetValue((i, c.InvoiceLine!.Value), out var l) || l.ProjectId != c.ProjectId || l.CustomerId != c.CustomerId)));
         var feesOver = 0;

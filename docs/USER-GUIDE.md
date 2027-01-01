@@ -271,6 +271,19 @@ Set your logo, usual message, and sales tax rate in **Settings**.
 
 To fix an invoice, choose **Edit**.  To cancel it, choose **More**, then **Void**: it stays on file but no longer counts.  If it was already paid, the payment is kept as unused credit.
 
+### Sales receipts
+
+When a customer pays on the spot, a sales receipt records the work and the payment together, so nothing is ever owed.
+
+1. Choose **New**, then **Sales receipt**.
+2. Pick the customer, the date, and how they paid.  Checks and cash go to Undeposited Funds until you record the deposit.  Card, ACH, and wire payments go straight to your bank account.
+3. Add what they paid for, as you would on an invoice.
+4. Choose **Save sales receipt**, or **Save and email** to send a copy marked as paid.
+
+Sales receipts are kept with your invoices and share their numbers.  Changing or voiding one changes its payment too.  If that payment is already in a bank deposit, take it out of the deposit first.
+
+If they'll pay later, or paid only part of it, make an invoice instead.
+
 ## Recurring invoices
 
 If you bill someone the same amount every month, set it up once.  Smart Ledger makes each invoice on its date and tells you on **Home**.  You check it and send it.  None is ever emailed by itself.
@@ -437,7 +450,7 @@ Good to know:
 
 ### Billing a cost to a customer
 
-When you buy something for a customer, tick **Bill to a customer** on that line of the expense, or while sorting it on the Bank activity page.  Choose who to bill, and add a markup if you charge one.
+When you buy something for a customer, tick **Bill to a customer** on that line of the expense or bill, or while sorting it on the Bank activity page.  Choose who to bill, and add a markup if you charge one.
 
 The cost waits with your unbilled work until you put it on an invoice.  Once it's invoiced, its amount is locked.  To change it, take it off the invoice first.
 

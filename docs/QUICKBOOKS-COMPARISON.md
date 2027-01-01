@@ -29,7 +29,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Payment reminders | Yes | Warns if the payment may already be in |
 | Emailing invoices | Yes | Microsoft 365 or any SMTP server |
 | Sales tax | Partly | One rate per invoice.  No rates by place, and no report for filing |
-| Sales receipts | Partly | Use an invoice and a payment |
+| Sales receipts | Yes | The work and the payment on one form |
 | Invoice design | Partly | One clean layout with your logo and message |
 
 ### Money out
@@ -45,7 +45,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Equipment and depreciation | Yes | A list matched to the Balance Sheet, a yearly entry to approve, and sales with their gain or loss |
 | Recording payroll from a provider | Yes | One form for each payday, checked before it's saved.  Recognizes the tax withdrawals |
 | Transfers and card payments | Yes | |
-| Costs billed to a customer, with markup | Yes | From expenses.  A cost on a bill can't be passed on yet |
+| Costs billed to a customer, with markup | Yes | From expenses and bills |
 | 1099 vendors and totals | Yes | A list for a filing service.  It never files the forms |
 
 ### Banking
@@ -106,7 +106,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 |---|---|---|
 | Live bank connections | Next | The biggest daily time saver.  Needs a paid outside service |
 | "Pay now" link on invoices | Next | Gets you paid sooner.  Needs a payment company and its fees |
-| Billing a cost on a bill to a customer | Later | Works for expenses today, but not for bills |
 | Sales tax report | Later | What's owed by period.  Only matters if you charge it |
 | Classes or tags | Later | Split income and costs by line of business |
 | Accountant sign-in | Later | View only at first.  Needs access from another computer |

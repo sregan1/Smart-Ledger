@@ -126,9 +126,7 @@ public class SpendingService(LedgerDb db, LedgerService ledger)
 
     public Task<int> VoidAsync(int id, int version, string user, string? overrideReason) => ledger.InTransactionAsync(async () =>
     {
-        var costs = await db.BillableCosts.Include(c => c.Invoice).ThenInclude(i => i!.Transaction).Where(c => c.ExpenseId == id).ToListAsync();
-        if (costs.FirstOrDefault(c => c.InvoiceId is not null) is { } billed) throw new LedgerException($"Part of this expense is on invoice {billed.Invoice!.Transaction.Number}.  Take it off the invoice first.");
-        db.BillableCosts.RemoveRange(costs);
+        await BillableCosts.RemoveAsync(db, id);
         // Its schedule goes back to waiting for the real charge.
         db.RecurringExpenseRuns.RemoveRange(await db.RecurringExpenseRuns.Where(r => r.ExpenseId == id && r.Recurring.WaitForBank).ToListAsync());
         return (await ledger.VoidAsync(id, version, TransactionType.Expense, user, overrideReason)).Id;

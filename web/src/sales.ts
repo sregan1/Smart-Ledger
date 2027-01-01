@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from './api/client'
+import type { Paid } from './components/paid'
 import { addDays } from './format'
 
 export type SaleKind = 'Invoice' | 'CreditMemo'
@@ -37,17 +38,19 @@ export const saleKinds = {
 
 export type EstimateInfo = Schemas['EstimateInfo']
 /** Everything the editor can write.  An estimate uses the same form as an invoice. */
-export type DocKind = SaleKind | 'Estimate' | 'Recurring'
+export type DocKind = SaleKind | 'Estimate' | 'Recurring' | 'SalesReceipt'
 /** The kinds that can be emailed. */
-export type MailKind = Exclude<DocKind, 'Recurring'>
+export type MailKind = Exclude<DocKind, 'Recurring' | 'SalesReceipt'>
 /** When a recurring invoice repeats. */
 export type Repeat = Pick<Schemas['RecurringInput'], 'every' | 'lastDate' | 'isActive'>
-export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber'> & { applied: unknown[]; repeat?: Repeat }
+export type Editable = Pick<Sale, 'id' | 'version' | 'number' | 'date' | 'dueDate' | 'termName' | 'customerId' | 'billTo' | 'message' | 'taxPercent' | 'tax' | 'lines' | 'showTime' | 'estimateId' | 'estimateNumber'> & { applied: unknown[]; repeat?: Repeat; receipt?: Sale['receipt'] }
 
 export const docKinds = {
   ...saleKinds,
   Estimate: { name: 'estimate', title: 'Estimate', list: '/estimates', create: '/estimates/new', view: '/estimates/$id', edit: '/estimates/$id/edit', api: '/api/estimates' },
   Recurring: { name: 'recurring invoice', title: 'Recurring invoice', list: '/recurring', create: '/recurring/new', view: '/recurring/$id', edit: '/recurring/$id/edit', api: '/api/recurring' },
+  // Once saved, it's an invoice that came with its payment.
+  SalesReceipt: { name: 'sales receipt', title: 'Sales receipt', list: '/invoices', create: '/sales-receipts/new', view: '/invoices/$id', edit: '/invoices/$id/edit', api: '/api/invoices' },
 } as const
 
 const editable = (e: EstimateInfo): Editable => ({
@@ -69,7 +72,7 @@ export const recurringBody = (r: RecurringInfo, change: Partial<Repeat>): Schema
 }
 
 /** What the editor needs from each kind. */
-export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; next: () => Promise<Schemas['NextNumber']>; create: (body: SalesInput, repeat: Repeat) => Promise<Editable>; update: (n: number, body: SalesInput, repeat: Repeat) => Promise<Editable> }> = {
+export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; next: () => Promise<Schemas['NextNumber']>; create: (body: SalesInput, repeat: Repeat, paid: Paid) => Promise<Editable>; update: (n: number, body: SalesInput, repeat: Repeat, paid: Paid) => Promise<Editable> }> = {
   Recurring: {
     get: async (n) => editableRecurring(await unwrap(api.GET('/api/recurring/{id}', id(n)))),
     next: async () => ({ number: '' }),
@@ -77,6 +80,11 @@ export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; 
     update: async (n, invoice, repeat) => editableRecurring(await unwrap(api.PUT('/api/recurring/{id}', { ...id(n), body: { ...repeat, invoice } }))),
   },
   Invoice: saleCalls.Invoice,
+  SalesReceipt: {
+    ...saleCalls.Invoice,
+    create: (sale, _, paid) => unwrap(api.POST('/api/sales-receipts', { body: { sale, ...paid } })),
+    update: (n, sale, _, paid) => unwrap(api.PUT('/api/sales-receipts/{id}', { ...id(n), body: { sale, ...paid } })),
+  },
   CreditMemo: saleCalls.CreditMemo,
   Estimate: {
     get: async (n) => editable(await unwrap(api.GET('/api/estimates/{id}', id(n)))),
@@ -84,6 +92,12 @@ export const docCalls: Record<DocKind, { get: (n: number) => Promise<Editable>; 
     create: async (body) => editable(await unwrap(api.POST('/api/estimates', { body }))),
     update: async (n, body) => editable(await unwrap(api.PUT('/api/estimates/{id}', { ...id(n), body }))),
   },
+}
+
+export const receiptCalls = {
+  preview: (sale: SalesInput, paid: Paid) => unwrap(api.POST('/api/sales-receipts/preview', { body: { sale, ...paid } })),
+  pdf: (sale: SalesInput, paid: Paid) => unwrap(api.POST('/api/sales-receipts/preview-pdf', { body: { sale, ...paid } })),
+  void: (n: number, body: Schemas['VoidRequest']) => unwrap(api.POST('/api/sales-receipts/{id}/void', { ...id(n), body })),
 }
 
 /** Draws the PDF of what's in the form, before anything is saved.  Give the id when changing a saved one. */

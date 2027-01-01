@@ -393,7 +393,7 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int>("CustomerId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("ExpenseId")
+                    b.Property<int?>("ExpenseId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("InvoiceId")
@@ -411,6 +411,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Property<int?>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("VendorBillId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
@@ -421,11 +424,15 @@ namespace SmartLedger.Data.Migrations.Ledger
 
                     b.HasIndex("ExpenseId", "LineNumber");
 
+                    b.HasIndex("VendorBillId", "LineNumber");
+
                     b.ToTable("BillableCosts", t =>
                         {
                             t.HasCheckConstraint("CK_BillableCosts_Amounts", "CostCents > 0 AND BillCents >= CostCents");
 
                             t.HasCheckConstraint("CK_BillableCosts_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)");
+
+                            t.HasCheckConstraint("CK_BillableCosts_Source", "(ExpenseId IS NULL) <> (VendorBillId IS NULL)");
                         });
                 });
 
@@ -1855,6 +1862,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ReceiptPaymentId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("RemindedDays")
                         .HasColumnType("INTEGER");
 
@@ -1886,6 +1896,9 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("EstimateId");
+
+                    b.HasIndex("ReceiptPaymentId")
+                        .IsUnique();
 
                     b.ToTable("Sales");
                 });
@@ -2420,8 +2433,7 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.HasOne("SmartLedger.Data.Expense", "Expense")
                         .WithMany()
                         .HasForeignKey("ExpenseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SmartLedger.Data.SalesDocument", "Invoice")
                         .WithMany()
@@ -2433,6 +2445,11 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SmartLedger.Data.VendorBill", "VendorBill")
+                        .WithMany()
+                        .HasForeignKey("VendorBillId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("Expense");
@@ -2440,6 +2457,8 @@ namespace SmartLedger.Data.Migrations.Ledger
                     b.Navigation("Invoice");
 
                     b.Navigation("Project");
+
+                    b.Navigation("VendorBill");
                 });
 
             modelBuilder.Entity("SmartLedger.Data.BudgetAmount", b =>
@@ -3016,9 +3035,16 @@ namespace SmartLedger.Data.Migrations.Ledger
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SmartLedger.Data.CustomerPayment", "ReceiptPayment")
+                        .WithOne()
+                        .HasForeignKey("SmartLedger.Data.SalesDocument", "ReceiptPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("Estimate");
+
+                    b.Navigation("ReceiptPayment");
 
                     b.Navigation("Transaction");
                 });

@@ -11,7 +11,9 @@ public record PaymentSummary(int Id, DateOnly Date, int CustomerId, string Custo
     int? DepositId, DateOnly? DepositedOn, bool Waiting, bool IsVoid);
 public record PaidInvoice(int InvoiceId, string Number, DateOnly Date, decimal Amount);
 public record PaymentInfo(int Id, int Version, DateOnly Date, int CustomerId, string CustomerName, PaymentMethod Method, string Reference, string Memo, decimal Amount, decimal Unapplied,
-    int AccountId, string AccountName, int? DepositId, bool IsVoid, IReadOnlyList<PaidInvoice> Applied, IReadOnlyList<PaidBack> Refunds);
+    int AccountId, string AccountName, int? DepositId, bool IsVoid, IReadOnlyList<PaidInvoice> Applied, IReadOnlyList<PaidBack> Refunds, PaidReceipt? Receipt);
+/// <summary>The sales receipt a payment belongs to.</summary>
+public record PaidReceipt(int Id, string Number);
 public record PaidBack(int Id, DateOnly Date, decimal Amount);
 public record DepositSummary(int Id, DateOnly Date, int AccountId, string AccountName, string Memo, decimal Total, int PaymentCount, bool IsVoid);
 public record DepositLineInfo(int AccountId, string AccountName, string Description, decimal Amount);
@@ -67,7 +69,8 @@ public static class PaymentsApi
         var refunds = await db.Applications.Where(a => a.SourceId == id && a.RefundId != null).OrderBy(a => a.Date).Select(a => new { Id = a.RefundId!.Value, a.Date, a.Cents }).ToListAsync();
         return new(p.Id, p.Transaction.Version, p.Transaction.Date, p.CustomerId, p.Customer.Name, p.Method, p.Transaction.Number, p.Transaction.Memo, Money.FromCents(p.Cents),
             Money.FromCents(p.Transaction.IsVoid ? 0 : p.Cents - applied.Sum(a => a.Cents) - refunds.Sum(r => r.Cents)), p.AccountId, p.Account.Name, p.DepositId, p.Transaction.IsVoid,
-            [.. applied.Select(a => new PaidInvoice(a.InvoiceId, a.Number, a.Date, Money.FromCents(a.Cents)))], [.. refunds.Select(r => new PaidBack(r.Id, r.Date, Money.FromCents(r.Cents)))]);
+            [.. applied.Select(a => new PaidInvoice(a.InvoiceId, a.Number, a.Date, Money.FromCents(a.Cents)))], [.. refunds.Select(r => new PaidBack(r.Id, r.Date, Money.FromCents(r.Cents)))],
+            await db.Sales.Where(s => s.ReceiptPaymentId == id).Select(s => new PaidReceipt(s.Id, s.Transaction.Number)).SingleOrDefaultAsync());
     }
 
     private static async Task<DepositInfo> LoadDepositAsync(LedgerDb db, int id)

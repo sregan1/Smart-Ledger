@@ -2234,6 +2234,55 @@
         }
       }
     },
+    "/api/email/templates/sales-receipt": {
+      "get": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTemplateInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailTemplateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/email/templates/credit-memo": {
       "get": {
         "tags": [
@@ -3187,6 +3236,176 @@
                   "items": {
                     "$ref": "#/components/schemas/EmailInfo"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales-receipts/preview": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReceiptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EffectLine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales-receipts": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReceiptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales-receipts/{id}": {
+      "put": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReceiptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales-receipts/{id}/void": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales-receipts/preview-pdf": {
+      "post": {
+        "tags": [
+          "SmartLedger.Server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReceiptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PdfPreview"
                 }
               }
             }
@@ -13540,6 +13759,22 @@
           }
         }
       },
+      "PaidReceipt": {
+        "required": [
+          "id",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "string"
+          }
+        }
+      },
       "PasswordChange": {
         "required": [
           "currentPassword",
@@ -13572,7 +13807,8 @@
           "depositId",
           "isVoid",
           "applied",
-          "refunds"
+          "refunds",
+          "receipt"
         ],
         "type": "object",
         "properties": {
@@ -13640,6 +13876,16 @@
             "items": {
               "$ref": "#/components/schemas/PaidBack"
             }
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PaidReceipt"
+              }
+            ]
           }
         }
       },
@@ -16012,7 +16258,8 @@
           "applied",
           "showTime",
           "estimateId",
-          "estimateNumber"
+          "estimateNumber",
+          "receipt"
         ],
         "type": "object",
         "properties": {
@@ -16111,6 +16358,16 @@
           },
           "estimateNumber": {
             "type": "string"
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SalesReceiptInfo"
+              }
+            ]
           }
         }
       },
@@ -16373,6 +16630,67 @@
           }
         }
       },
+      "SalesReceiptInfo": {
+        "required": [
+          "paymentId",
+          "method",
+          "reference",
+          "accountId",
+          "accountName",
+          "depositId"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "depositId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SalesReceiptInput": {
+        "required": [
+          "sale",
+          "method",
+          "reference",
+          "accountId"
+        ],
+        "type": "object",
+        "properties": {
+          "sale": {
+            "$ref": "#/components/schemas/SalesInput"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SalesStatus": {
         "enum": [
           "NotSent",
@@ -16396,7 +16714,8 @@
           "customerName",
           "total",
           "balance",
-          "status"
+          "status",
+          "isReceipt"
         ],
         "type": "object",
         "properties": {
@@ -16432,6 +16751,9 @@
           },
           "status": {
             "$ref": "#/components/schemas/SalesStatus"
+          },
+          "isReceipt": {
+            "type": "boolean"
           }
         }
       },
@@ -18023,7 +18345,8 @@
       "UnbilledCost": {
         "required": [
           "id",
-          "expenseId",
+          "entryId",
+          "isBill",
           "date",
           "projectId",
           "projectName",
@@ -18037,9 +18360,12 @@
             "type": "integer",
             "format": "int32"
           },
-          "expenseId": {
+          "entryId": {
             "type": "integer",
             "format": "int32"
+          },
+          "isBill": {
+            "type": "boolean"
           },
           "date": {
             "type": "string",
@@ -18463,7 +18789,8 @@
           "description",
           "amount",
           "projectId",
-          "projectName"
+          "projectName",
+          "bill"
         ],
         "type": "object",
         "properties": {
@@ -18490,6 +18817,16 @@
           },
           "projectName": {
             "type": "string"
+          },
+          "bill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BillInfo"
+              }
+            ]
           }
         }
       },
@@ -18518,6 +18855,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "bill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BillInput"
+              }
+            ]
           }
         }
       },

@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { api, unwrap, type Schemas } from '../api/client'
 import { PageHeader } from '../components/help'
 import { useClosedPeriod } from '../components/override'
+import { InDeposit, PaidFields, usualPlace } from '../components/paid'
 import { EffectPreview } from '../components/preview'
 import { DataTable } from '../components/table'
 import { Button, EmptyState, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
@@ -12,7 +13,7 @@ import { RefundDialog } from '../components/refund'
 import { VoidDialog } from '../components/void'
 import { formatDate, formatMoney, parseAmount, toCents, today } from '../format'
 import { pageHelp } from '../help/pages'
-import { describePayment, methodText, openInvoices, paymentQuery, paymentsQuery, spreadOldestFirst } from '../payments'
+import { describePayment, openInvoices, paymentQuery, paymentsQuery, spreadOldestFirst } from '../payments'
 import { accountsQuery, customersQuery } from '../queries'
 import { salesQuery } from '../sales'
 
@@ -69,15 +70,11 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
   const client = useQueryClient()
   const navigate = useNavigate()
   const closed = useClosedPeriod()
-  const places = accounts.filter((a) => (a.isActive || a.id === payment?.accountId) && (a.type === 'Bank' || a.role === 'UndepositedFunds'))
-  const funds = places.find((a) => a.role === 'UndepositedFunds')?.id ?? 0
-  const bank = places.find((a) => a.type === 'Bank')?.id ?? funds
-  const usual = (method: Method) => (method === 'Check' || method === 'Cash' ? funds : bank)
 
   const first = invoices.find((i) => i.id === startWith && i.balance > 0)
   const [form, setForm] = useState(() => payment
     ? { customerId: payment.customerId, date: payment.date, amount: payment.amount.toFixed(2), method: payment.method, reference: payment.reference, accountId: payment.accountId, memo: payment.memo }
-    : { customerId: first?.customerId ?? 0, date: today(), amount: first ? first.balance.toFixed(2) : '', method: 'Check' as Method, reference: '', accountId: funds, memo: '' })
+    : { customerId: first?.customerId ?? 0, date: today(), amount: first ? first.balance.toFixed(2) : '', method: 'Check' as Method, reference: '', accountId: usualPlace(accounts, 'Check'), memo: '' })
   const [applied, setApplied] = useState<Record<number, string>>(() => payment ? Object.fromEntries(payment.applied.map((a) => [a.invoiceId, a.amount.toFixed(2)])) : first ? { [first.id]: first.balance.toFixed(2) } : {})
   // Until you change a share yourself, the money goes to the oldest invoices first.
   const [auto, setAuto] = useState(!payment && !first)
@@ -127,7 +124,7 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
   return (
     <>
       <PageHeader title={payment ? 'Edit payment' : 'Receive payment'} plain="Who paid, how much, and for which invoices." help={pageHelp.payments} />
-      {inDeposit && <p className="card text-sm">This payment is in a <Link className="font-medium underline" to="/deposits/$id" params={{ id: String(payment.depositId) }}>bank deposit</Link>, so its amount, date, and account can't change.  Take it out of the deposit to change those.</p>}
+      {payment?.depositId != null && <InDeposit id={payment.depositId} what="payment" />}
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <section className="card grid gap-4 sm:grid-cols-2" aria-label="Details">
           <Field label="Customer">{(id) => (
@@ -138,19 +135,7 @@ function Form({ payment, customers, accounts, invoices, startWith }: {
           )}</Field>
           <Field label="Amount received">{(id) => <input id={id} className="input text-right" inputMode="decimal" required disabled={inDeposit} value={form.amount} onChange={(e) => change({ amount: e.target.value })} />}</Field>
           <Field label="Date received">{(id) => <input id={id} className="input" type="date" required disabled={inDeposit} value={form.date} onChange={(e) => change({ date: e.target.value })} />}</Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="How they paid">{(id) => (
-              <select id={id} className="input" value={form.method} onChange={(e) => { const method = e.target.value as Method; change({ method, ...(inDeposit ? {} : { accountId: usual(method) }) }) }}>
-                {(Object.keys(methodText) as Method[]).map((m) => <option key={m} value={m}>{methodText[m]}</option>)}
-              </select>
-            )}</Field>
-            <Field label={form.method === 'Check' ? 'Check number' : 'Reference'}>{(id) => <input id={id} className="input" maxLength={40} value={form.reference} onChange={(e) => change({ reference: e.target.value })} />}</Field>
-          </div>
-          <Field label="Where did it go?" hint={form.accountId === funds ? 'You still have the check.  Record a deposit when you take it to the bank.' : 'It arrived straight in this account.'}>{(id) => (
-            <select id={id} className="input" required disabled={inDeposit} value={form.accountId} onChange={(e) => change({ accountId: Number(e.target.value) })}>
-              {places.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-          )}</Field>
+          <PaidFields value={form} onChange={change} accounts={accounts} inDeposit={inDeposit} />
           <Field label="Note (optional)">{(id) => <input id={id} className="input" value={form.memo} onChange={(e) => change({ memo: e.target.value })} />}</Field>
         </section>
 
@@ -199,12 +184,13 @@ export function PaymentView({ id }: { id: number }) {
       <Link to="/payments" className="text-sm underline underline-offset-2">All payments</Link>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">Payment from {p.customerName}</h1>
-        {!p.isVoid && <div className="ml-auto flex gap-2">
+        {!p.isVoid && !p.receipt && <div className="ml-auto flex gap-2">
           {p.unapplied > 0 && <Button onClick={() => setRefunding(true)}>Refund</Button>}
           <Button disabled={p.depositId !== null || p.refunds.length > 0} title={p.depositId !== null ? 'Take it out of its deposit first' : p.refunds.length > 0 ? 'Void its refund first' : undefined} onClick={() => setVoiding(true)}>Void</Button>
           <Link to="/payments/$id/edit" params={{ id: String(id) }}><Button>Edit</Button></Link>
         </div>}
       </header>
+      {p.receipt && <p className="card text-sm">This is part of <Link className="font-medium underline" to="/invoices/$id" params={{ id: String(p.receipt.id) }}>sales receipt {p.receipt.number}</Link>.  To change or void it, open the receipt.</p>}
       {p.isVoid && <p className="card text-sm">This payment is void.  It stays on file but no longer counts.</p>}
       <section className={`card space-y-4 text-sm ${p.isVoid ? 'opacity-60' : ''}`}>
         <p className="text-3xl font-semibold tabular-nums">{formatMoney(p.amount)}</p>
@@ -216,7 +202,7 @@ export function PaymentView({ id }: { id: number }) {
         </dl>
         {p.applied.length > 0 && <div>
           <h2 className="mb-1 font-semibold">Paid for</h2>
-          <ul className="max-w-md">{p.applied.map((a) => <li key={a.invoiceId} className="flex justify-between"><Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(a.invoiceId) }}>Invoice {a.number}</Link><span className="tabular-nums">{formatMoney(a.amount)}</span></li>)}</ul>
+          <ul className="max-w-md">{p.applied.map((a) => <li key={a.invoiceId} className="flex justify-between"><Link className="underline underline-offset-2" to="/invoices/$id" params={{ id: String(a.invoiceId) }}>{p.receipt ? 'Sales receipt' : 'Invoice'} {a.number}</Link><span className="tabular-nums">{formatMoney(a.amount)}</span></li>)}</ul>
         </div>}
         {p.refunds.length > 0 && <div>
           <h2 className="mb-1 font-semibold">Paid back</h2>

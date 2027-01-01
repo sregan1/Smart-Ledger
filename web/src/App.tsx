@@ -81,6 +81,7 @@ const router = createRouter({
     page('/invoices/new', () => <SaleEditor key="Invoice" kind="Invoice" />),
     byId('/invoices/$id', (id) => <SaleView kind="Invoice" id={id} />),
     byId('/invoices/$id/edit', (id) => <SaleEditor kind="Invoice" id={id} />),
+    page('/sales-receipts/new', () => <SaleEditor key="SalesReceipt" kind="SalesReceipt" />),
     page('/credit-memos', () => <SalesList key="CreditMemo" kind="CreditMemo" />),
     page('/credit-memos/new', () => <SaleEditor key="CreditMemo" kind="CreditMemo" />),
     byId('/credit-memos/$id', (id) => <SaleView kind="CreditMemo" id={id} />),

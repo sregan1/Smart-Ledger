@@ -154,7 +154,7 @@ function NewMenu() {
       {open && (
         <div className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
           <button type="button" className="w-full rounded border-b border-slate-200 px-2 py-2 text-left text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-700" onClick={() => { setOpen(false); void navigate({ to: '/guide' }) }}>Walk me through it…</button>
-          {([['Invoice', '/invoices/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Bill to pay later', '/bills/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new'], ['Recurring invoice', '/recurring/new']] as const).map(([label, to]) => (
+          {([['Invoice', '/invoices/new'], ['Sales receipt', '/sales-receipts/new'], ['Payment', '/payments/new'], ['Expense', '/expenses/new'], ['Bill to pay later', '/bills/new'], ['Deposit', '/deposits/new'], ['Credit memo', '/credit-memos/new'], ['Estimate', '/estimates/new'], ['Recurring invoice', '/recurring/new']] as const).map(([label, to]) => (
             <button key={to} type="button" className="w-full rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700"
               onClick={() => { setOpen(false); void navigate({ to, search: {} }) }}>{label}</button>
           ))}
@@ -181,7 +181,7 @@ function Search() {
   const results = q === '' ? [] : [
     ...guides.filter((g) => `${g.name} ${g.plain}`.toLowerCase().includes(q)).map((g) => ({ label: g.name, kind: 'Guide', to: g.to })),
     ...nav.filter((n) => n.label.toLowerCase().includes(q)).map((n) => ({ label: n.label, kind: 'Page', to: n.to })),
-    ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
+    ...(invoices.data ?? []).filter((i) => i.number.toLowerCase().includes(q)).map((i) => ({ label: `${i.number} · ${i.customerName}`, kind: i.isReceipt ? 'Sales receipt' : 'Invoice', to: '/invoices/$id' as const, params: { id: String(i.id) } })),
     ...(estimates.data ?? []).filter((e) => e.number.toLowerCase().includes(q)).map((e) => ({ label: `${e.number} · ${e.customerName}`, kind: 'Estimate', to: '/estimates/$id' as const, params: { id: String(e.id) } })),
     ...(customers.data ?? []).filter((c) => `${c.name} ${c.companyName}`.toLowerCase().includes(q)).map((c) => ({ label: c.name, kind: 'Customer', to: '/customers' as const })),
     ...(projects.data ?? []).filter((x) => `${x.name} ${x.customerName}`.toLowerCase().includes(q)).map((x) => ({ label: `${x.name} · ${x.customerName}`, kind: 'Project', to: '/projects/$id' as const, params: { id: String(x.id) } })),

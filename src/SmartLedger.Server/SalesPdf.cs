@@ -45,17 +45,19 @@ public static class SalesPdf
     public static byte[] Invoice(CompanySettings company, SalesDocument sale, long applied, IReadOnlyList<TimeEntry> time)
     {
         var invoice = sale.Transaction.Type == TransactionType.Invoice;
-        var title = invoice ? "Invoice" : "Credit memo";
+        var receipt = sale.ReceiptPayment;
+        var title = receipt is not null ? "Sales receipt" : invoice ? "Invoice" : "Credit memo";
         List<(string, string)> facts = [("Number", sale.Transaction.Number), ("Date", Date(sale.Transaction.Date))];
         var owed = sale.Transaction.IsVoid ? 0 : sale.TotalCents - applied;
-        if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
-        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 ? "PAID" : "", invoice ? "Bill to" : "Credit to", sale.BillTo);
+        if (receipt is not null) facts.Add(("Paid by", $"{(receipt.Method == PaymentMethod.Ach ? "ACH" : receipt.Method.ToString())} {receipt.Transaction.Number}".Trim()));
+        else if (invoice) facts.AddRange([("Terms", sale.TermName), ("Due", Date(sale.DueDate)), ("Amount due", Money.Format(owed))]);
+        var (document, section) = Start(company, title, sale.Transaction.Number, facts, sale.Transaction.IsVoid ? "VOID" : invoice && owed == 0 && applied != 0 ? "PAID" : "", receipt is not null ? "Received from" : invoice ? "Bill to" : "Credit to", sale.BillTo);
         Items(section, sale.Lines.OrderBy(l => l.LineNumber).Select(l => new Item(l.Description == "" ? l.Service?.Name ?? "" : l.Description, l.QuantityE4, l.RateE4, l.Cents)));
         List<Figure> figures = [.. Tax(sale.TaxName, sale.TaxPercentE4, sale.TaxCents, sale.TotalCents)];
         // The total and what's owed are the same until something is paid, so only one of them is shown.
         var same = applied == 0 && !sale.Transaction.IsVoid;
         if (!same || !invoice) figures.Add(new("Total", sale.TotalCents, same));
-        if (applied != 0) figures.Add(new(invoice ? "Payments and credits" : "Used", -applied));
+        if (applied != 0) figures.Add(new(receipt is not null ? "Paid" : invoice ? "Payments and credits" : "Used", -applied));
         if (invoice || !same) figures.Add(new(invoice ? "Amount due" : "Credit left", owed, true));
         Totals(section, figures);
         Message(section, sale.Message);

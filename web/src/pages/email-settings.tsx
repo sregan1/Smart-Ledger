@@ -43,6 +43,7 @@ export function EmailSettings() {
         </section>
         <Wording kind="invoice" title="Invoice wording" />
         <ReminderSettings />
+        <Wording kind="sales-receipt" title="Sales receipt wording" />
         <Wording kind="credit-memo" title="Credit memo wording" />
         <Wording kind="estimate" title="Estimate wording" />
         <Wording kind="statement" title="Statement wording" />
@@ -131,6 +132,7 @@ function Smtp({ setup, name, email }: { setup: Setup; name: string; email: strin
 
 const templates = {
   invoice: { get: () => unwrap(api.GET('/api/email/templates/invoice')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/invoice', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/invoice')) },
+  'sales-receipt': { get: () => unwrap(api.GET('/api/email/templates/sales-receipt')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/sales-receipt', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/sales-receipt')) },
   'credit-memo': { get: () => unwrap(api.GET('/api/email/templates/credit-memo')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/credit-memo', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/credit-memo')) },
   estimate: { get: () => unwrap(api.GET('/api/email/templates/estimate')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/estimate', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/estimate')) },
   statement: { get: () => unwrap(api.GET('/api/email/templates/statement')), put: (body: Schemas['EmailTemplateUpdate']) => unwrap(api.PUT('/api/email/templates/statement', { body })), reset: () => unwrap(api.DELETE('/api/email/templates/statement')) },

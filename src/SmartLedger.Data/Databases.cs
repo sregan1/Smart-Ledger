@@ -156,6 +156,7 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasOne(s => s.Transaction).WithOne().HasForeignKey<SalesDocument>(s => s.Id).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(s => s.Customer).WithMany().HasForeignKey(s => s.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(s => s.Estimate).WithMany().HasForeignKey(s => s.EstimateId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(s => s.ReceiptPayment).WithOne().HasForeignKey<SalesDocument>(s => s.ReceiptPaymentId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<SalesLine>(e =>
@@ -358,11 +359,13 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
         model.Entity<BillableCost>(e =>
         {
             e.HasIndex(c => new { c.ExpenseId, c.LineNumber });
+            e.HasIndex(c => new { c.VendorBillId, c.LineNumber });
             e.HasOne(c => c.Expense).WithMany().HasForeignKey(c => c.ExpenseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.VendorBill).WithMany().HasForeignKey(c => c.VendorBillId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(c => c.Customer).WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(c => c.Project).WithMany().HasForeignKey(c => c.ProjectId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(c => c.Invoice).WithMany().HasForeignKey(c => c.InvoiceId).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => { t.HasCheckConstraint("CK_BillableCosts_Amounts", "CostCents > 0 AND BillCents >= CostCents"); t.HasCheckConstraint("CK_BillableCosts_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)"); });
+            e.ToTable(t => { t.HasCheckConstraint("CK_BillableCosts_Amounts", "CostCents > 0 AND BillCents >= CostCents"); t.HasCheckConstraint("CK_BillableCosts_Invoice", "(InvoiceId IS NULL) = (InvoiceLine IS NULL)"); t.HasCheckConstraint("CK_BillableCosts_Source", "(ExpenseId IS NULL) <> (VendorBillId IS NULL)"); });
         });
         model.Entity<RunningTimer>(e =>
         {

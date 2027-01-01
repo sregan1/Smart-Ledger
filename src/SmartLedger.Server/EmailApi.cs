@@ -91,6 +91,7 @@ public static partial class EmailApi
         });
 
         MapTemplate(api, "invoice", EmailKind.Invoice);
+        MapTemplate(api, "sales-receipt", EmailKind.SalesReceipt);
         MapTemplate(api, "credit-memo", EmailKind.CreditMemo);
         MapTemplate(api, "estimate", EmailKind.Estimate);
         MapTemplate(api, "statement", EmailKind.Statement);
@@ -128,7 +129,7 @@ public static partial class EmailApi
 
     /// <summary>What an email is about, and everything needed to write it.</summary>
     /// <param name="Name">For History, such as "Invoice 1001".</param>
-    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> File, bool IsVoid = false, bool IsSent = true);
+    internal sealed record Subject(string Name, int Version, Customer Customer, string FileName, Dictionary<string, string> Values, Func<Task<byte[]>> File, bool IsVoid = false, bool IsSent = true, EmailKind? Wording = null);
 
     internal static async Task<Subject> SubjectAsync(LedgerDb db, EmailKind kind, int id)
     {
@@ -142,11 +143,11 @@ public static partial class EmailApi
         }
         var sale = await SalesApi.DocumentAsync(db, kind == EmailKind.Invoice ? TransactionType.Invoice : TransactionType.CreditMemo, id);
         var applied = await db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).SumAsync(a => a.Cents);
-        return new($"{(kind == EmailKind.Invoice ? "Invoice" : "Credit memo")} {sale.Transaction.Number}", sale.Transaction.Version, sale.Customer, SalesApi.FileName(sale), await ValuesAsync(db, sale.Customer, new()
+        return new($"{SalesApi.NameOf(sale)} {sale.Transaction.Number}", sale.Transaction.Version, sale.Customer, SalesApi.FileName(sale), await ValuesAsync(db, sale.Customer, new()
         {
             ["Number"] = sale.Transaction.Number, ["Date"] = Long(sale.Transaction.Date), ["DueDate"] = Long(sale.DueDate),
             ["Total"] = Money.Format(sale.TotalCents), ["Balance"] = Money.Format(sale.TotalCents - applied),
-        }), () => SalesApi.PdfAsync(db, sale), sale.Transaction.IsVoid, sale.SentAt is not null);
+        }), () => SalesApi.PdfAsync(db, sale), sale.Transaction.IsVoid, sale.SentAt is not null, sale.ReceiptPaymentId is null ? null : EmailKind.SalesReceipt);
     }
 
     /// <summary>Adds the names every email can use.</summary>
@@ -197,7 +198,10 @@ public static partial class EmailApi
     public static void MapDocumentEmail(RouteGroupBuilder group, EmailKind kind)
     {
         group.MapGet("/{id:int}/email", async (int id, LedgerDb db, EmailSender sender, EmailSecrets secrets) =>
-            await DraftAsync(await SubjectAsync(db, kind, id), await WordingAsync(db, kind), sender, secrets));
+        {
+            var about = await SubjectAsync(db, kind, id);
+            return await DraftAsync(about, await WordingAsync(db, about.Wording ?? kind), sender, secrets);
+        });
 
         group.MapGet("/{id:int}/emails", async (int id, LedgerDb db) =>
             await HistoryAsync(kind == EmailKind.Estimate ? db.Emails.Where(e => e.EstimateId == id) : db.Emails.Where(e => e.TransactionId == id), (await SubjectAsync(db, kind, id)).Version));
@@ -231,7 +235,7 @@ public static partial class EmailApi
         s.SmtpHost, s.SmtpPort, s.SmtpUser, secrets.Reveal(s.ProtectedPassword) is not null, s.MicrosoftTenant, s.MicrosoftClientId, microsoft.RedirectUri);
 
     internal static string Long(DateOnly date) => date.ToString("MMMM d, yyyy");
-    private static string NameOf(EmailKind kind) => kind switch { EmailKind.CreditMemo => "credit memo", EmailKind.Accountant => "accountant email", _ => kind.ToString().ToLowerInvariant() };
+    private static string NameOf(EmailKind kind) => kind switch { EmailKind.CreditMemo => "credit memo", EmailKind.Accountant => "accountant email", EmailKind.SalesReceipt => "sales receipt", _ => kind.ToString().ToLowerInvariant() };
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static async Task LogAsync(LedgerDb db, ClaimsPrincipal user, string action, string summary)

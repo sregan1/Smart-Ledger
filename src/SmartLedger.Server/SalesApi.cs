@@ -5,13 +5,15 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record SaleSummary(int Id, string Number, DateOnly Date, DateOnly DueDate, int CustomerId, string CustomerName, decimal Total, decimal Balance, SalesStatus Status);
+public record SaleSummary(int Id, string Number, DateOnly Date, DateOnly DueDate, int CustomerId, string CustomerName, decimal Total, decimal Balance, SalesStatus Status, bool IsReceipt);
 public record SaleLineInfo(int? ServiceId, string Description, decimal Quantity, decimal Rate, decimal Amount, int AccountId, bool Taxable, int? ProjectId, string ProjectName, bool IsFee, IReadOnlyList<int> TimeIds, IReadOnlyList<int> CostIds, int? EstimateLine);
 /// <param name="OtherId">The invoice or credit memo on the other side.</param>
 public record AppliedInfo(int Id, TransactionType OtherType, int OtherId, string OtherNumber, DateOnly Date, decimal Amount);
 public record SaleInfo(int Id, int Version, TransactionType Type, string Number, DateOnly Date, DateOnly DueDate, string TermName, int CustomerId, string CustomerName,
     string BillTo, string Message, decimal TaxPercent, string TaxName, decimal Subtotal, decimal Tax, decimal Total, decimal Balance, SalesStatus Status, DateTime? SentAt,
-    IReadOnlyList<SaleLineInfo> Lines, IReadOnlyList<AppliedInfo> Applied, bool ShowTime, int? EstimateId, string EstimateNumber);
+    IReadOnlyList<SaleLineInfo> Lines, IReadOnlyList<AppliedInfo> Applied, bool ShowTime, int? EstimateId, string EstimateNumber, SalesReceiptInfo? Receipt);
+/// <summary>How a sales receipt was paid.</summary>
+public record SalesReceiptInfo(int PaymentId, PaymentMethod Method, string Reference, int AccountId, string AccountName, int? DepositId);
 public record TotalsRequest(IReadOnlyList<SalesAmount> Lines, decimal TaxPercent, decimal? Tax = null);
 public record TotalsInfo(IReadOnlyList<decimal> Amounts, decimal Subtotal, decimal Tax, decimal Total);
 public record SentUpdate(bool Sent);
@@ -27,6 +29,19 @@ public static class SalesApi
     {
         Map(api, "/invoices", TransactionType.Invoice);
         Map(api, "/credit-memos", TransactionType.CreditMemo);
+
+        // Shown, listed, printed, and emailed as an invoice.  Saving is different, because the payment goes with it.
+        var receipts = api.MapGroup("/sales-receipts");
+        receipts.MapPost("/preview", (SalesReceiptInput input, SalesReceiptService service) => service.PreviewAsync(input));
+        receipts.MapPost("/", async (SalesReceiptInput input, SalesReceiptService service, LedgerDb db, ClaimsPrincipal user) => await LoadAsync(db, TransactionType.Invoice, await service.CreateAsync(input, Name(user))));
+        receipts.MapPut("/{id:int}", async (int id, SalesReceiptInput input, SalesReceiptService service, LedgerDb db, ClaimsPrincipal user) => await LoadAsync(db, TransactionType.Invoice, await service.UpdateAsync(id, input, Name(user))));
+        receipts.MapPost("/{id:int}/void", async (int id, VoidRequest input, SalesReceiptService service, LedgerDb db, ClaimsPrincipal user) => await LoadAsync(db, TransactionType.Invoice, await service.VoidAsync(id, input.Version, Name(user), input.OverrideReason)));
+        receipts.MapPost("/preview-pdf", async (SalesReceiptInput input, SalesService sales, LedgerDb db, PdfPreviews previews) =>
+        {
+            var sale = await sales.BuildAsync(TransactionType.Invoice, input.Sale with { DueDate = input.Sale.Date, TermName = "" });
+            sale.ReceiptPayment = new() { Method = input.Method, Transaction = new() { Number = input.Reference.Trim() } };
+            return previews.Hold(SalesPdf.Invoice(await db.Company.AsNoTracking().SingleAsync(), sale, sale.TotalCents, input.Sale.ShowTime ? await TimeAsync(db, input.Sale) : []));
+        });
 
         // The same arithmetic used when saving, so the screen never shows a different total.
         api.MapPost("/sales/totals", (TotalsRequest input) =>
@@ -87,9 +102,7 @@ public static class SalesApi
         group.MapPost("/preview-pdf", async (SalesInput input, int? id, SalesService sales, LedgerDb db, PdfPreviews previews) =>
         {
             var sale = await sales.BuildAsync(type, input);
-            var ids = input.Lines.SelectMany(l => l.TimeIds ?? []).ToList();
-            var time = input.ShowTime ? await TimeOf(db).Where(t => ids.Contains(t.Id)).ToListAsync() : [];
-            return previews.Hold(SalesPdf.Invoice(await db.Company.AsNoTracking().SingleAsync(), sale, id is null ? 0 : await AppliedAsync(db, id.Value), time));
+            return previews.Hold(SalesPdf.Invoice(await db.Company.AsNoTracking().SingleAsync(), sale, id is null ? 0 : await AppliedAsync(db, id.Value), input.ShowTime ? await TimeAsync(db, input) : []));
         });
         EmailApi.MapDocumentEmail(group, type == TransactionType.Invoice ? EmailKind.Invoice : EmailKind.CreditMemo);
     }
@@ -103,13 +116,20 @@ public static class SalesApi
     private static Task<long> AppliedAsync(LedgerDb db, int id) => db.Applications.Where(a => a.InvoiceId == id || a.SourceId == id).SumAsync(a => a.Cents);
     private static IQueryable<TimeEntry> TimeOf(LedgerDb db) => db.Time.AsNoTracking().Include(t => t.Project).Include(t => t.Service).OrderBy(t => t.Date).ThenBy(t => t.Id);
 
-    internal static string FileName(SalesDocument sale) => FileName($"{(sale.Transaction.Type == TransactionType.Invoice ? "Invoice" : "Credit memo")} {sale.Transaction.Number}");
+    private static async Task<List<TimeEntry>> TimeAsync(LedgerDb db, SalesInput input)
+    {
+        var ids = input.Lines.SelectMany(l => l.TimeIds ?? []).ToList();
+        return await TimeOf(db).Where(t => ids.Contains(t.Id)).ToListAsync();
+    }
+
+    internal static string NameOf(SalesDocument sale) => sale.Transaction.Type != TransactionType.Invoice ? "Credit memo" : sale.ReceiptPaymentId is null ? "Invoice" : "Sales receipt";
+    internal static string FileName(SalesDocument sale) => FileName($"{NameOf(sale)} {sale.Transaction.Number}");
     internal static string FileName(string name) => string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_')) + ".pdf";
 
     private static string Name(ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
 
     private static IQueryable<SalesDocument> Documents(LedgerDb db, TransactionType type) => db.Sales.AsNoTracking().AsSplitQuery().Where(s => s.Transaction.Type == type)
-        .Include(s => s.Transaction).Include(s => s.Customer).Include(s => s.Estimate).Include(s => s.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).Include(s => s.Lines).ThenInclude(l => l.Project);
+        .Include(s => s.Transaction).Include(s => s.Customer).Include(s => s.Estimate).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Transaction).Include(s => s.ReceiptPayment).ThenInclude(p => p!.Account).Include(s => s.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Service).Include(s => s.Lines).ThenInclude(l => l.Project);
 
     private static async Task<List<SaleSummary>> ListAsync(LedgerDb db, TransactionType type, int? customerId)
     {
@@ -117,11 +137,11 @@ public static class SalesApi
             .OrderByDescending(s => s.Transaction.Date).ThenByDescending(s => s.Id)
             .Select(s => new
             {
-                s.Id, s.Transaction.Number, s.Transaction.Date, s.Transaction.IsVoid, s.DueDate, s.CustomerId, CustomerName = s.Customer.Name, s.TotalCents, s.SentAt,
+                s.Id, s.Transaction.Number, s.Transaction.Date, s.Transaction.IsVoid, s.DueDate, s.CustomerId, CustomerName = s.Customer.Name, s.TotalCents, s.SentAt, IsReceipt = s.ReceiptPaymentId != null,
                 Applied = db.Applications.Where(a => a.InvoiceId == s.Id || a.SourceId == s.Id).Sum(a => a.Cents),
             }).ToListAsync();
         return [.. rows.Select(r => new SaleSummary(r.Id, r.Number, r.Date, r.DueDate, r.CustomerId, r.CustomerName, Money.FromCents(r.TotalCents),
-            Money.FromCents(r.IsVoid ? 0 : r.TotalCents - r.Applied), Status(type, r.IsVoid, r.SentAt, r.DueDate, r.TotalCents, r.Applied)))];
+            Money.FromCents(r.IsVoid ? 0 : r.TotalCents - r.Applied), Status(type, r.IsVoid, r.SentAt, r.DueDate, r.TotalCents, r.Applied), r.IsReceipt))];
     }
 
     private static async Task<SaleInfo> LoadAsync(LedgerDb db, TransactionType type, int id)
@@ -139,7 +159,8 @@ public static class SalesApi
             Money.FromE4(s.TaxPercentE4), s.TaxName, Money.FromCents(s.TotalCents - s.TaxCents), Money.FromCents(s.TaxCents), Money.FromCents(s.TotalCents),
             Money.FromCents(s.Transaction.IsVoid ? 0 : s.TotalCents - used), Status(type, s.Transaction.IsVoid, s.SentAt, s.DueDate, s.TotalCents, used), s.SentAt,
             [.. s.Lines.Select(l => new SaleLineInfo(l.ServiceId, l.Description, Money.FromE4(l.QuantityE4), Money.FromE4(l.RateE4), Money.FromCents(l.Cents), l.AccountId, l.Taxable, l.ProjectId, l.Project?.Name ?? "", l.IsFee, [.. time[l.LineNumber]], [.. costs[l.LineNumber]], l.EstimateLine))],
-            [.. applied.Select(a => new AppliedInfo(a.Id, a.Type, a.OtherId, a.Number, a.Date, Money.FromCents(a.Cents)))], s.ShowTime, s.EstimateId, s.Estimate?.Number ?? "");
+            [.. applied.Select(a => new AppliedInfo(a.Id, a.Type, a.OtherId, a.Number, a.Date, Money.FromCents(a.Cents)))], s.ShowTime, s.EstimateId, s.Estimate?.Number ?? "",
+            s.ReceiptPayment is { } p ? new(p.Id, p.Method, p.Transaction.Number, p.AccountId, p.Account.Name, p.DepositId) : null);
     }
 
     private static SalesStatus Status(TransactionType type, bool isVoid, DateTime? sentAt, DateOnly due, long total, long applied) => type == TransactionType.Invoice

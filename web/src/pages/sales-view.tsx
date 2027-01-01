@@ -13,7 +13,7 @@ import { Button, Dialog, ErrorNote, Field, Loading, SuccessNote } from '../compo
 import { VoidDialog } from '../components/void'
 import { daysBetween, formatDate, formatMoney, formatRate, parseAmount, today } from '../format'
 import { describePayment, paymentsQuery } from '../payments'
-import { saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
+import { docKinds, receiptCalls, saleCalls, saleKinds, saleQuery, salesQuery, type Sale, type SaleKind } from '../sales'
 
 const quantity = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 })
 /** Something that can be put toward an invoice, or an invoice a credit can be used on. */
@@ -23,10 +23,11 @@ const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 const latest = (...dates: string[]) => dates.reduce((a, b) => (a > b ? a : b))
 
 export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
-  const k = saleKinds[kind]
   const invoice = kind === 'Invoice'
   const client = useQueryClient()
   const sale = useQuery(saleQuery(kind, id))
+  const receipt = sale.data?.receipt
+  const k = receipt ? docKinds.SalesReceipt : saleKinds[kind]
   const [voiding, setVoiding] = useState(false)
   const [applying, setApplying] = useState(false)
   const [refunding, setRefunding] = useState(false)
@@ -72,7 +73,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
           <MoreMenu items={[
             !isVoid && !emailFirst && { label: s.sentAt ? 'Email it again' : 'Email it', run: email },
             { label: 'Download PDF', download: `${k.api}/${id}/pdf` },
-            invoice && !isVoid && { label: s.sentAt ? 'Mark as not sent' : 'Mark as sent', disabled: sent.isPending, run: () => sent.mutate(!s.sentAt) },
+            invoice && !receipt && !isVoid && { label: s.sentAt ? 'Mark as not sent' : 'Mark as sent', disabled: sent.isPending, run: () => sent.mutate(!s.sentAt) },
             !invoice && !isVoid && s.balance > 0 && { label: 'Refund', run: () => setRefunding(true) },
             !isVoid && { label: 'Void', disabled: refunded, why: refunded ? 'Void its refund first' : undefined, run: () => setVoiding(true) },
           ]} />
@@ -99,7 +100,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
         <section className="card flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-label="Where it stands">
           <p className="text-2xl font-semibold tabular-nums">{s.balance > 0 ? formatMoney(s.balance) : invoice ? 'Paid in full' : 'All used'}</p>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {s.balance > 0 ? <>{invoice ? `still owed by ${s.customerName}` : `credit left for ${s.customerName}`}{s.balance !== s.total && `, of ${formatMoney(s.total)}`}</> : formatMoney(s.total)}
+            {s.balance > 0 ? <>{invoice ? `still owed by ${s.customerName}` : `credit left for ${s.customerName}`}{s.balance !== s.total && `, of ${formatMoney(s.total)}`}</> : receipt ? <>{formatMoney(s.total)} by {describePayment(receipt)}, {receipt.depositId ? <>in a <Link className="underline underline-offset-2" to="/deposits/$id" params={{ id: String(receipt.depositId) }}>bank deposit</Link></> : `into ${receipt.accountName}`}</> : formatMoney(s.total)}
           </p>
           {owed && <p className={`ml-auto text-sm font-medium ${late > 0 ? 'text-red-700 dark:text-red-300' : ''}`}>{late > 0 ? `${days(late)} late.  It was due ${formatDate(s.dueDate)}.` : late === 0 ? 'Due today' : `Due ${formatDate(s.dueDate)}, in ${days(-late)}`}</p>}
         </section>
@@ -107,10 +108,10 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
 
       <article className={`card space-y-5 ${isVoid ? 'opacity-60' : ''}`}>
         <div className="flex flex-wrap justify-between gap-6 text-sm">
-          <div><p className="text-slate-600 dark:text-slate-400">{invoice ? 'Bill to' : 'Credit to'}</p><p className="whitespace-pre-line">{s.billTo || s.customerName}</p></div>
+          <div><p className="text-slate-600 dark:text-slate-400">{receipt ? 'Received from' : invoice ? 'Bill to' : 'Credit to'}</p><p className="whitespace-pre-line">{s.billTo || s.customerName}</p></div>
           <dl className="grid grid-cols-[auto_auto] gap-x-4 text-right">
             <dt className="text-slate-600 dark:text-slate-400">Date</dt><dd>{formatDate(s.date)}</dd>
-            {invoice && <>
+            {invoice && !receipt && <>
               {s.termName && <><dt className="text-slate-600 dark:text-slate-400">Terms</dt><dd>{s.termName}</dd></>}
               <dt className="text-slate-600 dark:text-slate-400">Due</dt><dd>{formatDate(s.dueDate)}</dd>
             </>}
@@ -148,7 +149,7 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
                   : a.otherType === 'Refund' ? <Link className="underline underline-offset-2" to="/refunds/$id" params={{ id: String(a.otherId) }}>Refund {a.otherNumber}</Link>
                   : <Link className="underline underline-offset-2" to={invoice ? '/credit-memos/$id' : '/invoices/$id'} params={{ id: String(a.otherId) }}>{invoice ? 'Credit memo' : 'Invoice'} {a.otherNumber}</Link>}
                 <span className="ml-auto tabular-nums">{formatMoney(a.amount)}</span>
-                {a.otherType !== 'Refund' && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>}
+                {a.otherType !== 'Refund' && !receipt && <Button variant="ghost" aria-label={`Remove ${formatMoney(a.amount)}`} onClick={() => setRemoving(a)}>Remove</Button>}
               </li>
             ))}
           </ul>
@@ -160,10 +161,10 @@ export function SaleView({ kind, id }: { kind: SaleKind; id: number }) {
       {previewing && <PdfDialog title={`${k.title} ${s.number}`} url={`${k.api}/${id}/pdf?show=true`} download={`${k.api}/${id}/pdf`} onClose={() => setPreviewing(false)} />}
       {emailing && <EmailDialog kind={kind} id={id} onClose={() => setEmailing(false)} onSent={(to) => { setEmailing(false); setSentTo(to) }} />}
       {reminding && <ReminderDialog id={id} number={s.number} onClose={() => setReminding(false)} onSent={(to) => { setReminding(false); setSentTo(to) }} />}
-      {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => saleCalls[kind].void(id, { version: s.version, overrideReason })}>
+      {voiding && <VoidDialog what={k.name} onClose={() => setVoiding(false)} run={(overrideReason) => (receipt ? receiptCalls.void : saleCalls[kind].void)(id, { version: s.version, overrideReason })}>
         {s.lines.some((l) => l.isFee || l.timeIds.length + l.costIds.length > 0) && <p>The time, costs, and fees on it go back to Unbilled work, so you can bill them again.</p>}
         {s.estimateId && <p>The part of estimate {s.estimateNumber} it billed can be invoiced again.</p>}
-        {s.applied.length > 0 && <p className="font-medium">{invoice
+        {s.applied.length > 0 && <p className="font-medium">{receipt ? 'Its payment is voided too.' : invoice
           ? 'Payments and credits on this invoice are kept, and become credit the customer can use on another one.'
           : 'The invoices this credit was used on will go back to being owed.'}</p>}
       </VoidDialog>}

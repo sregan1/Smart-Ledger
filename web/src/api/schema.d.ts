@@ -2704,6 +2704,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/templates/sales-receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailTemplateInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateUpdate"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/email/templates/credit-memo": {
         parameters: {
             query?: never;
@@ -3814,6 +3887,205 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-receipts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesReceiptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesReceiptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SaleInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesReceiptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SaleInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-receipts/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VoidRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SaleInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-receipts/preview-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalesReceiptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PdfPreview"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -11364,6 +11636,11 @@ export interface components {
             /** Format: double */
             amount: number;
         };
+        PaidReceipt: {
+            /** Format: int32 */
+            id: number;
+            number: string;
+        };
         PasswordChange: {
             currentPassword: string;
             newPassword: string;
@@ -11393,6 +11670,7 @@ export interface components {
             isVoid: boolean;
             applied: components["schemas"]["PaidInvoice"][];
             refunds: components["schemas"]["PaidBack"][];
+            receipt: null | components["schemas"]["PaidReceipt"];
         };
         PaymentInput: {
             /** Format: int32 */
@@ -12107,6 +12385,7 @@ export interface components {
             /** Format: int32 */
             estimateId: null | number;
             estimateNumber: string;
+            receipt: null | components["schemas"]["SalesReceiptInfo"];
         };
         SaleLineInfo: {
             /** Format: int32 */
@@ -12184,6 +12463,24 @@ export interface components {
             /** Format: int32 */
             estimateLine?: null | number;
         };
+        SalesReceiptInfo: {
+            /** Format: int32 */
+            paymentId: number;
+            method: components["schemas"]["PaymentMethod"];
+            reference: string;
+            /** Format: int32 */
+            accountId: number;
+            accountName: string;
+            /** Format: int32 */
+            depositId: null | number;
+        };
+        SalesReceiptInput: {
+            sale: components["schemas"]["SalesInput"];
+            method: components["schemas"]["PaymentMethod"];
+            reference: string;
+            /** Format: int32 */
+            accountId: number;
+        };
         /** @enum {unknown} */
         SalesStatus: "NotSent" | "Sent" | "PartlyPaid" | "Paid" | "Overdue" | "Void" | "Unused" | "PartlyUsed" | "Used";
         SaleSummary: {
@@ -12202,6 +12499,7 @@ export interface components {
             /** Format: double */
             balance: number;
             status: components["schemas"]["SalesStatus"];
+            isReceipt: boolean;
         };
         SavedId: {
             /** Format: int32 */
@@ -12657,7 +12955,8 @@ export interface components {
             /** Format: int32 */
             id: number;
             /** Format: int32 */
-            expenseId: number;
+            entryId: number;
+            isBill: boolean;
             /** Format: date */
             date: string;
             /** Format: int32 */
@@ -12798,6 +13097,7 @@ export interface components {
             /** Format: int32 */
             projectId: null | number;
             projectName: string;
+            bill: null | components["schemas"]["BillInfo"];
         };
         VendorBillLineInput: {
             /** Format: int32 */
@@ -12807,6 +13107,7 @@ export interface components {
             amount: number;
             /** Format: int32 */
             projectId?: null | number;
+            bill?: null | components["schemas"]["BillInput"];
         };
         VendorBillSummary: {
             /** Format: int32 */

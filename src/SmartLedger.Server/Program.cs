@@ -92,6 +92,7 @@ async Task<WebApplication> BuildAsync(bool practice)
     builder.Services.AddScoped<ListService>();
     builder.Services.AddScoped<ImportService>();
     builder.Services.AddScoped<SalesService>();
+    builder.Services.AddScoped<SalesReceiptService>();
     builder.Services.AddScoped<PaymentService>();
     builder.Services.AddScoped<SpendingService>();
     builder.Services.AddScoped<BankService>();
