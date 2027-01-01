@@ -1,6 +1,6 @@
 // Opens every page of the practice company in Safari, and looks for anything wrong.  Only for a throwaway Mac.
 //   node installer/mac/safari.mjs http://localhost:5186 [folder for pictures]
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const [site, pictures] = process.argv.slice(2)
 if (!process.env.CI) throw new Error('This turns on remote control of Safari, so it only runs in CI.')
@@ -19,7 +19,11 @@ const ids = {
 const pages = [...routes.filter((r) => !r.includes('$')), ...routes.filter((r) => r.includes('$id') && ids[r.split('/')[1]]).map((r) => r.replace('$id', ids[r.split('/')[1]])), ...reports.map((k) => `/reports/${k}`)]
 if (pages.length < 90) throw new Error(`Only ${pages.length} pages were found.`)
 
+// The app opened Safari earlier, and one that's already running can't be controlled.
+const closeSafari = async () => { try { execFileSync('killall', ['Safari'], { stdio: 'ignore' }) } catch { /* it wasn't running */ } await wait(3000) }
+await closeSafari()
 const driver = spawn('safaridriver', ['-p', String(driverPort)], { stdio: 'inherit' })
+await wait(1000)
 const command = async (method, path, body) => {
   const answer = await (await fetch(`http://localhost:${driverPort}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })).json()
   if (answer.value?.error) throw new Error(`${answer.value.error}: ${answer.value.message}`)
@@ -28,7 +32,7 @@ const command = async (method, path, body) => {
 const problems = []
 try {
   let session
-  for (let i = 0; !session; i++) { try { session = (await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } })).sessionId } catch (e) { if (i > 20) throw e; await wait(500) } }
+  for (let i = 0; !session; i++) { try { session = (await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } })).sessionId } catch (e) { console.log(`Safari didn't start: ${e.message}`); if (i >= 3) throw e; await closeSafari() } }
   const run = (script) => command('POST', `/session/${session}/execute/sync`, { script, args: [] })
   await command('POST', `/session/${session}/window/rect`, { width: 1280, height: 900 })
   if (pictures) mkdirSync(pictures, { recursive: true })
