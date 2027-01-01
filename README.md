@@ -4,11 +4,15 @@ Open source accounting for small consulting businesses.  It runs on your own com
 
 Screenshots, guides, and help are at [vivityapps.com](https://vivityapps.com/?utm_source=github&utm_medium=referral&utm_campaign=readme).
 
-### [Download Smart Ledger for Windows](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe)
+### [Download for Windows](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe)
 
 Open the file and approve the Windows prompt.  It installs, starts, and opens in your browser.  To update or reinstall later, do the same again.  Your books stay where they are.
 
 The installer isn't signed yet, so Windows may warn you about it.  If you downloaded it from the link above, choose **More info**, and **Run anyway**.  It needs 64-bit Windows, and an administrator to approve it.
+
+### Download for Mac (preview): [Apple chips](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Mac-Apple.dmg) or [Intel](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Mac-Intel.dmg)
+
+Open the file, drag Smart Ledger onto **Applications**, and open it from there.  Your Mac will stop it the first time, because it isn't signed with a paid Apple account.  Choose **Done**, then go to **System Settings**, **Privacy & Security**, and **Open Anyway**.  It needs macOS 14 or later.  It passes the same tests as on Windows, but few people have used it yet.
 
 > **Early development.**  Keep your current accounting software running beside it until you've compared the two.
 
@@ -66,7 +70,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - A guided move from QuickBooks, with a dated checklist that compares both sets of totals
 - Daily and on-demand backups, a checked copy on another drive or OneDrive, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books
-- A Windows installer that updates in place and leaves your books alone when removed
+- Runs on Windows and Mac, updates in place, and leaves your books alone when removed
 - Separate sign-ins for the people who share the computer
 - Company details and logo, light and dark themes
 
@@ -76,9 +80,9 @@ See the [user guide](docs/USER-GUIDE.md), the [accounting rules](docs/accounting
 
 Your books stay on your computer, and only that computer can open Smart Ledger.  There's no account, tracking, or advertising.  It goes online only to look for a new version, which you can turn off, to send email you've set up, and to get bank activity if you connect your bank.  To report a security problem, see [SECURITY.md](SECURITY.md).
 
-## Build the installer
+## Build the downloads
 
-Most people only need the download above.  To build it yourself, install [Inno Setup 7](https://jrsoftware.org/isdl.php) and run `installer\build.ps1`.  It adds a Windows service that only this computer can reach.  See the [user guide](docs/USER-GUIDE.md#installing-and-updating) for updating, removing, and resetting a password.
+Most people only need the download above.  To build it yourself, install [Inno Setup 7](https://jrsoftware.org/isdl.php) and run `installer\build.ps1`.  It adds a Windows service that only this computer can reach.  On a Mac, run `npm ci` and `npm run build` in `web`, then `installer/mac/build.sh`.  See the [user guide](docs/USER-GUIDE.md#installing-and-updating) for updating, removing, and resetting a password.
 
 ## Run it from source
 

@@ -1,10 +1,12 @@
 # Smart Ledger User Guide
 
-For version 0.9.0.  Yours is at the top of the menu, under your company name.
+For version 0.10.0.  Yours is at the top of the menu, under your company name.
 
 New here?  Start with [Installing and updating](#installing-and-updating), then [try the practice company](#try-the-practice-company-first).  Coming from QuickBooks?  See [Move from QuickBooks](#move-from-quickbooks).
 
 ## Installing and updating
+
+### On Windows
 
 1. [Download the installer](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Setup.exe) and open it.
 2. The installer isn't signed yet, so Windows may warn you about it.  Only continue if you downloaded it from this project's Releases page.  Then choose **More info**, and **Run anyway**.
@@ -14,11 +16,31 @@ That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it
 
 **To update or reinstall**, go to **Settings**, then **Version and updates**, and choose **Get the latest installer**.  Open the file and approve the Windows prompt.  You don't need to remove the old version first.  Only the program is replaced: your books, attached files, settings, and backups stay where they are.  Your books are backed up first if the new version changes how they're stored.
 
+**To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
+
+### On a Mac
+
+**This is a preview.**  It passes the same tests as the Windows version on real Macs, but few people have used it yet.  Please [tell us](https://github.com/sregan1/Smart-Ledger/issues) how it goes.
+
+1. Choose your Mac.  In the Apple menu, **About This Mac** shows which chip it has.
+   - Apple M1 or later: [download for Apple chips](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Mac-Apple.dmg)
+   - Intel: [download for Intel Macs](https://github.com/sregan1/Smart-Ledger/releases/latest/download/SmartLedger-Mac-Intel.dmg)
+2. Open the download, and drag **Smart Ledger** onto **Applications**.
+3. Open Smart Ledger from Applications.  The first time, your Mac says it could not verify the app, because it isn't signed with a paid Apple account.  Only continue if you downloaded it from this project.  Choose **Done**, then open **System Settings**, then **Privacy & Security**.  Scroll down to **Security**, choose **Open Anyway**, and confirm.  You do this once for each version.
+
+Smart Ledger opens in your browser, and starts by itself each time you sign in to your Mac.  Your Mac may tell you that a background item was added, and that's why.  To see your books later, open it from Applications again.  It needs macOS 14 or later.
+
+**To update**, download the new version, and drag it onto **Applications** in place of the old one.  Then open it.  Your books, settings, and backups stay where they are.
+
+**To remove it**, drag Smart Ledger from Applications to the Trash.  Within a minute it stops, and it won't start again.  Your books stay in `Library/Application Support/SmartLedger` in your home folder.
+
+**More than one person on the Mac?**  Each Mac account has its own books, which the others can't open.  To share one set of books, use the same Mac account, and give each person [their own sign-in](#more-than-one-user).
+
+### On either one
+
 **Which version am I on?**  It's at the top of the menu, under your company name, with the day it was built.
 
 **Is there a newer one?**  Smart Ledger looks once a day, and says so under the version number.  **Settings**, then **Version and updates**, shows what changed.  Nothing is installed until you do it yourself.  The check asks GitHub for the latest version number, and sends nothing about you or your books.  You can turn it off there.
-
-**To remove it**, use Windows Settings, then Apps.  Your books and backups stay in `C:\ProgramData\SmartLedger`, which only administrators can open.  Delete that folder yourself if you no longer need them.
 
 **Moving to another computer?**  Download a backup from **Backups**, install Smart Ledger there, and restore it.
 
@@ -26,13 +48,17 @@ That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it
 
 If someone else set up Smart Ledger, ask them to reset it under **Settings**, then **Users**.
 
-If you're the owner, you need to be an administrator on this computer.
+If you're the owner, use the steps for your computer.  Type the new password twice when asked.  If there's more than one user, type the user name first.
+
+**On Windows**, you need to be an administrator.
 
 1. Right-click the Start button, and choose **Terminal (Admin)**.
 2. Paste this line, and press Enter: `& "C:\Program Files\Smart Ledger\SmartLedger.Server.exe" reset-password`
-3. Type the new password twice.
 
-If there's more than one user, type the user name first when asked.
+**On a Mac**, sign in to the account that has the books.
+
+1. Open **Terminal**, from Applications, then Utilities.
+2. Paste this line, and press Return: `"/Applications/Smart Ledger.app/Contents/MacOS/SmartLedger.Server" reset-password`
 
 ## More than one user
 
@@ -422,7 +448,7 @@ If you bill someone the same amount every month, set it up once.  Smart Ledger m
 Good to know:
 
 - An invoice on the 31st uses the last day of a shorter month, then goes back to the 31st.
-- If your PC was off, missed invoices are made the next time it starts, with their proper dates.
+- If your computer was off, missed invoices are made the next time it starts, with their proper dates.
 - **Skip this date** leaves one out.  **Pause** stops them until you turn it back on, and doesn't fill in the gap.
 - Changes affect later invoices only.
 - If one can't be made, such as in a locked month, nothing is posted.  Home says why, and it's tried again by itself.
@@ -564,7 +590,7 @@ Then choose what happens on each date:
 | Choice | Best for | What it does |
 |---|---|---|
 | **Wait for the real charge** | A bank or card you import | Adds nothing by itself.  When the charge shows up in **Bank activity**, it's recognized, and you choose **Add** |
-| **Record it for me** | An account you don't import | Adds the expense on its date, even if your PC was off |
+| **Record it for me** | An account you don't import | Adds the expense on its date, even if your computer was off |
 
 Good to know:
 
@@ -955,7 +981,7 @@ If they send a list some other way, enter each change as a journal entry, and ti
 
 If the drive with your books fails, the backups on it are gone too.  Under **Keep a copy somewhere else**, choose **Set it up**.
 
-1. Choose **Pick a folder**, and pick your OneDrive folder or a USB drive.  A **Smart Ledger backups** folder is made inside it.
+1. Choose **Pick a folder**, and pick a folder that's copied online, such as OneDrive or iCloud Drive, or a USB drive.  A **Smart Ledger backups** folder is made inside it.
 2. Decide whether to lock the copies with a password.  It's a good idea in a shared or cloud folder.
 3. Choose **Save and try it**.
 

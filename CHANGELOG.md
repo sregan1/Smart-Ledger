@@ -2,6 +2,13 @@
 
 Each section becomes the notes of its release, and what Smart Ledger shows under **Settings**, then **Version and updates**.  Write for the people who use it, one short line for each change.
 
+## 0.10.0
+
+- Smart Ledger runs on a Mac.  This is a preview: it passes every test on real Macs, but few people have used it yet.  There's a download for Apple chips and one for Intel.
+- A backup made on Windows opens on a Mac, and the other way around.  Saved passwords, such as email's, are typed in again.
+- Receipts with a see-through background can be read on a Mac, as well as photos and scans.
+- Backup copies can't be pointed at a network folder written with forward slashes, which would have failed later.
+
 ## 0.9.0
 
 - Move from QuickBooks Online with the file it exports: lists, starting balances, and history.  It's checked against QuickBooks' own Balance Sheet to the cent.  This is new, so look it over before importing.

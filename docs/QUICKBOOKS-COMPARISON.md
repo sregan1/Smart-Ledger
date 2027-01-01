@@ -1,6 +1,6 @@
 # Smart Ledger and QuickBooks, feature by feature
 
-**Last updated:** January 1, 2027, at version 0.9.0
+**Last updated:** January 1, 2027, at version 0.10.0
 
 What QuickBooks does, and where Smart Ledger stands.  It covers QuickBooks Desktop (Pro, Premier, and Enterprise) and QuickBooks Online.  Smart Ledger is for small, services-only businesses, so matching everything isn't the goal.
 
@@ -101,6 +101,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Backup, restore, and verify | Yes | |
 | Scheduled backups to another drive or OneDrive | Yes | Checked after each copy, and can be locked with a password |
 | Sample company | Yes | |
+| Runs on a Mac | Yes, preview | Apple chips and Intel.  Tested on real Macs by GitHub, and waiting for people to use it |
 | Update notices | Yes | Tells you, and leaves the installing to you |
 | Search | Yes | |
 
@@ -118,7 +119,6 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Accountant sign-in | If asked | Sending a file both ways does the job for now |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
-| Runs on a Mac | Next | Windows only for now.  It's planned for the phase after 0.9 |
 | Permissions for each user | If asked | Everyone who signs in can see and change the books |
 | Mileage | If asked | A simple log and the yearly rate |
 | Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
