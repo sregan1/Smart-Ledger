@@ -67,7 +67,8 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - Daily and on-demand backups, a checked copy on another drive or OneDrive, restore, and a "Verify books" health check
 - A practice company with sample data, kept apart from your real books
 - A Windows installer that updates in place and leaves your books alone when removed
-- Company details and logo, sign-in, light and dark themes
+- Separate sign-ins for the people who share the computer
+- Company details and logo, light and dark themes
 
 See the [user guide](docs/USER-GUIDE.md), the [accounting rules](docs/accounting-rules.md), and [how it compares with QuickBooks](docs/QUICKBOOKS-COMPARISON.md).
 

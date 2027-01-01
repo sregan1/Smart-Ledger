@@ -117,6 +117,7 @@ export function Shell() {
           <Button variant="ghost" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </Button>
+          {!session.data?.isPractice && <span className="hidden max-w-40 truncate text-sm text-slate-600 sm:inline dark:text-slate-400"><span className="sr-only">Signed in as </span>{session.data?.userName}</span>}
           {!session.data?.isPractice && <Button variant="ghost" className="whitespace-nowrap" onClick={signOut}><LogOut size={17} /> Sign out</Button>}
         </div>
         <BackToGuide />

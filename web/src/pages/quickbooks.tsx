@@ -119,7 +119,7 @@ export function QuickBooks() {
           <section className="card space-y-3 text-sm">
             <h2 className="font-semibold">{step}. Choose {portable ? 'which history' : 'what'} to bring in</h2>
             <div className="space-y-3">{sections.map((s) => (
-              <label key={s.key} className="flex gap-3">
+              <label key={s.key} className="flex items-start gap-3">
                 <input type="checkbox" className="mt-1" checked={chosen.includes(s.key)} disabled={run.isPending} onChange={(e) => look({ sections: e.target.checked ? [...chosen, s.key] : chosen.filter((x) => x !== s.key) })} />
                 <span><span className="font-medium">{s.label}</span><span className="block text-slate-600 dark:text-slate-400">{s.about}</span></span>
               </label>

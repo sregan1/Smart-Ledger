@@ -16,7 +16,7 @@ public static class PasswordReset
         await using var scope = services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         List<IdentityUser> all;
-        try { all = await users.Users.OrderBy(u => u.UserName).ToListAsync(); }
+        try { all = await users.Users.Where(u => u.PasswordHash != null).OrderBy(u => u.UserName).ToListAsync(); }
         catch (Microsoft.Data.Sqlite.SqliteException) { Console.WriteLine("Your books couldn't be opened.  Run this as an administrator, after setting up Smart Ledger."); return 1; }
         if (all.Count == 0) { Console.WriteLine("Smart Ledger hasn't been set up yet, so there's no password to reset."); return 1; }
 
@@ -24,7 +24,9 @@ public static class PasswordReset
         if (all.Count > 1)
         {
             Console.Write($"User name ({string.Join(", ", all.Select(u => u.UserName))}): ");
-            user = await users.FindByNameAsync(Console.ReadLine()?.Trim() ?? "");
+            // Only from the list, so someone who was removed can't be brought back by mistake.
+            var name = users.NormalizeName(Console.ReadLine()?.Trim() ?? "");
+            user = all.SingleOrDefault(u => u.NormalizedUserName == name);
             if (user is null) { Console.WriteLine("There's no user with that name."); return 1; }
         }
         Console.WriteLine($"Choose a new password for {user.UserName}, at least 12 characters long.  It won't show as you type.");

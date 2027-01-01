@@ -4,6 +4,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { KindChoice } from '../components/kind'
 import { Button, ErrorNote, Field } from '../components/ui'
 import { today } from '../format'
+import { rememberWhoSignedIn } from '../guided/saved'
 import { sessionQuery } from '../queries'
 
 function Frame({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
@@ -25,7 +26,7 @@ export function SignIn() {
   const signIn = useMutation({
     mutationFn: () => unwrap(api.POST('/api/login', { body: { userName, password } })),
     // The security token belongs to the signed-in user, so fetch a fresh one.
-    onSuccess: () => client.resetQueries(sessionQuery),
+    onSuccess: () => { rememberWhoSignedIn(userName); return client.resetQueries(sessionQuery) },
   })
   return (
     <Frame title="Sign in" intro="Your books stay on this computer.">

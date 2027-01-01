@@ -24,11 +24,29 @@ That's all.  Smart Ledger opens in your browser when it's ready.  Later, open it
 
 ## Forgot your password?
 
-You need to be an administrator on this computer.
+If someone else set up Smart Ledger, ask them to reset it under **Settings**, then **Users**.
+
+If you're the owner, you need to be an administrator on this computer.
 
 1. Right-click the Start button, and choose **Terminal (Admin)**.
 2. Paste this line, and press Enter: `& "C:\Program Files\Smart Ledger\SmartLedger.Server.exe" reset-password`
 3. Type the new password twice.
+
+If there's more than one user, type the user name first when asked.
+
+## More than one user
+
+Whoever sets up Smart Ledger is the **owner**.  The owner can give other people their own sign-in, so **History** shows who changed what.
+
+1. Open **Settings**, then **Users**.
+2. Enter their user name, with no spaces, and a first password of at least 12 characters.
+3. Tell them both.  They can change the password under **Settings**.
+
+- They sign in on this computer.  Smart Ledger still can't be opened from another one.
+- Everyone can see and change everything in the books and settings.  Only the owner can add or remove users or reset their passwords.
+- A removed user is signed out within a minute.  What they did stays in History, and their name can't be used again.
+- There's one timer, so everyone sees it.
+- Backups don't include sign-ins.  After restoring on another computer, add the users again.
 
 ## First run
 

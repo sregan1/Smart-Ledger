@@ -66,7 +66,7 @@ function Lists({ info, onChange }: { info: Info; onChange: (info: Info) => void 
     <section className="card space-y-3 text-sm">
       <h2 className="font-semibold">3. Bring in your lists</h2>
       <div className="space-y-3">{info.lists.map((l) => (
-        <label key={l.kind} className="flex gap-3">
+        <label key={l.kind} className="flex items-start gap-3">
           <input type="checkbox" className="mt-1" disabled={l.new.length === 0 || add.isPending} checked={l.new.length > 0 && !off.includes(l.kind)} onChange={(e) => setOff(e.target.checked ? off.filter((k) => k !== l.kind) : [...off, l.kind])} />
           <span className="flex-1"><span className="font-medium">{kinds[l.kind].title}</span>: {l.new.length === 0 ? 'nothing new' : `${l.new.length.toLocaleString()} new`}{l.same > 0 && `, ${l.same.toLocaleString()} already here`}{l.inactive > 0 && `, ${l.inactive.toLocaleString()} inactive and left out`}
             <span className="block text-slate-600 dark:text-slate-400">{kinds[l.kind].about}</span>

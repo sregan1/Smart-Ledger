@@ -22,6 +22,13 @@ const listen = (l: () => void) => { listeners.add(l); return () => listeners.del
 export const forgetGuide = (to: GuidePath) => { sessionStorage.removeItem(key(to)); if (sessionStorage.getItem(activeKey) === to) sessionStorage.removeItem(activeKey); changed() }
 export const forgetGuides = () => { for (const g of guides) sessionStorage.removeItem(key(g.to)); sessionStorage.removeItem(activeKey); changed() }
 
+/** A guide someone else left partway through in this tab isn't yours to finish. */
+export const rememberWhoSignedIn = (userName: string) => {
+  const who = userName.trim().toLowerCase()
+  if (sessionStorage.getItem('smartledger/who') !== who) forgetGuides()
+  sessionStorage.setItem('smartledger/who', who)
+}
+
 /** After saving.  The preview is left alone, because it was for something that's done now. */
 export const refresh = (client: QueryClient) => client.invalidateQueries({ predicate: (q) => !String(q.queryKey[0]).startsWith('guide-') })
 

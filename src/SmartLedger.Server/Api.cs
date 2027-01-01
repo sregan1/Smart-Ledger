@@ -9,7 +9,7 @@ using SmartLedger.Data;
 
 namespace SmartLedger.Server;
 
-public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt);
+public record Session(bool SetupNeeded, string? UserName, string? CompanyName, string Token, bool IsPractice, string? PracticeUrl, string? Version, DateTime? BuiltAt, bool IsOwner);
 public record Credentials(string UserName, string Password);
 public record SetupRequest(string UserName, string Password, string CompanyName, DateOnly BooksBegin, BusinessKind Kind = BusinessKind.SCorporation);
 public record PasswordChange(string CurrentPassword, string NewPassword);
@@ -84,6 +84,7 @@ public static class Api
         api.MapGet("/pdf-previews/{id:guid}", (Guid id, PdfPreviews previews, HttpContext http) => PdfPreviews.Show(http, previews.Get(id), "Preview.pdf"));
         PracticeSite.Map(api);
         api.MapEmail();
+        api.MapUsers();
     }
 
     internal static string UserName(this ClaimsPrincipal user) => user.Identity?.Name ?? "unknown";
@@ -93,12 +94,13 @@ public static class Api
         api.MapGet("/health", () => new { status = "ok" }).AllowAnonymous().ExcludeFromDescription();
 
         // The token is in the reply body, which other sites can't read.
-        api.MapGet("/session", async (HttpContext http, IAntiforgery antiforgery, Site site, AppDb app, LedgerDb db) =>
+        api.MapGet("/session", async (HttpContext http, IAntiforgery antiforgery, Site site, AppDb app, LedgerDb db, UserManager<IdentityUser> users) =>
         {
             var signedIn = http.User.Identity?.IsAuthenticated == true;
             return new Session(!site.IsPractice && !await app.Users.AnyAsync(), signedIn ? http.User.UserName() : null,
                 signedIn ? await db.Company.Select(c => c.Name).SingleOrDefaultAsync() : null,
-                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null, signedIn ? BuiltAt : null);
+                antiforgery.GetAndStoreTokens(http).RequestToken!, site.IsPractice, signedIn ? site.PracticeUrl : null, signedIn ? typeof(Session).Assembly.GetName().Version!.ToString(3) : null, signedIn ? BuiltAt : null,
+                signedIn && !site.IsPractice && (await UsersApi.OwnerAsync(users))?.Id == users.GetUserId(http.User));
         }).AllowAnonymous();
 
         api.MapPost("/setup", async (SetupRequest input, AppDb app, LedgerDb db, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn) =>

@@ -5,6 +5,7 @@ import { api, sendFile, unwrap, type Schemas } from '../api/client'
 import { PageHeader, Tip } from '../components/help'
 import { linkButton } from '../components/styles'
 import { Button, ErrorNote, Field, Loading, SuccessNote } from '../components/ui'
+import { Users } from '../components/users'
 import { formatDate, formatDateTime, parseRate, today } from '../format'
 import { pageHelp } from '../help/pages'
 import { usePreference } from '../preferences'
@@ -41,6 +42,7 @@ export function Settings() {
       <TagSettings />
       <OwnFieldSettings />
       {!isPractice && <Password />}
+      {session?.isOwner && <Users />}
       {!isPractice && <Updates version={session?.version ?? ''} />}
       <section className="card">
         <h2 className="mb-2 font-semibold">Help</h2>

@@ -108,6 +108,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 
 - Free and open source, with your books on your own computer and no subscription.
 - Every page explains itself, and guides walk you through common jobs.
+- Separate sign-ins for the people who share one computer, with History showing who did what.
 
 ## Missing, and we should add
 
@@ -118,7 +119,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
 | Runs on a Mac | Next | Windows only for now.  It's planned for the phase after 0.9 |
-| More users and permissions | If asked | Needs access from another computer |
+| Permissions for each user | If asked | Everyone who signs in can see and change the books |
 | Mileage | If asked | A simple log and the yearly rate |
 | Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
 

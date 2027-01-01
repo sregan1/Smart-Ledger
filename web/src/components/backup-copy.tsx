@@ -60,12 +60,12 @@ function Setup({ info, picked, onClose, onSaved }: { info: Info; picked: string;
           <p className={muted}>Nothing opened?  Open the Windows Start menu, and choose <b>Smart Ledger backup folder</b>.</p>
         </div>
         <Field label="Folder">{(id) => <input id={id} className="input" required value={folder} placeholder="C:\Users\you\OneDrive\Smart Ledger backups" onChange={(e) => { setFolder(e.target.value); save.reset() }} />}</Field>
-        <label className="flex gap-2"><input type="checkbox" className="mt-0.5" checked={isLocked} onChange={(e) => setLocked(e.target.checked)} /><span><b>Lock the copies with a password</b><span className={`block ${muted}`}>A good idea in a shared or cloud folder.  They hold your whole business.</span></span></label>
+        <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={isLocked} onChange={(e) => setLocked(e.target.checked)} /><span><b>Lock the copies with a password</b><span className={`block ${muted}`}>A good idea in a shared or cloud folder.  They hold your whole business.</span></span></label>
         {isLocked && <>
           <Field label={keeps ? 'New password' : 'Password'} hint={keeps ? 'Leave this empty to keep the one you have.' : 'At least 12 characters.  This isn\'t your sign-in password.'}>{(id) => <input id={id} className="input" type="password" autoComplete="new-password" minLength={12} required={!keeps} value={password} onChange={(e) => { setPassword(e.target.value); save.reset() }} />}</Field>
           {isNew && <>
             <Field label="Type it again" hint={again && again !== password ? 'These don\'t match yet.' : undefined}>{(id) => <input id={id} className="input" type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} />}</Field>
-            <label className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"><input type="checkbox" className="mt-0.5" required checked={understood} onChange={(e) => setUnderstood(e.target.checked)} /><span>I've written this password down somewhere safe.  <b>If I lose it, nobody can open these copies</b>, including Smart Ledger's makers.</span></label>
+            <label className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"><input type="checkbox" className="mt-0.5" required checked={understood} onChange={(e) => setUnderstood(e.target.checked)} /><span>I've written this password down somewhere safe.  <b>If I lose it, nobody can open these copies</b>, including Smart Ledger's makers.</span></label>
           </>}
           {keeps && password !== '' && <p className={muted}>Copies already in the folder still open with the old password.</p>}
         </>}

@@ -386,6 +386,7 @@ export const pageHelp = {
     'To change your logo or address, go back to Settings.',
   ] },
   settings: { title: 'About settings', points: [
+    'The owner, who set up Smart Ledger, can add other people under Users.  Each gets their own sign-in on this computer.',
     'Company details and your logo will appear on invoices.',
     'Cash basis counts income when you are paid.  Accrual counts it when you bill.  Confirm with your accountant which you file taxes on.',
     'Set the closing date after finishing a period, so it can\'t be changed by accident.',
