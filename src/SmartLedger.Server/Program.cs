@@ -73,6 +73,8 @@ async Task<WebApplication> BuildAsync(bool practice)
         ContentRootPath = WindowsServiceHelpers.IsWindowsService() || MacApp.IsBundled ? AppContext.BaseDirectory : null,
     });
     if (!practice) builder.Services.AddWindowsService(o => o.ServiceName = "SmartLedger");
+    // A browser can hold its connection open long after its last request.  Anything really being saved is done well before this.
+    builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(practice ? 2 : 10));
     // It warns every time that replies aren't cached, which is what we want.
     builder.Logging.AddFilter("Microsoft.AspNetCore.Antiforgery", LogLevel.Error);
 

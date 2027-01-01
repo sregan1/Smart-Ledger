@@ -78,6 +78,7 @@ public static class MacApp
           <key>ProgramArguments</key><array><string>{SecurityElement.Escape(program)}</string><string>{Background}</string></array>
           <key>RunAtLoad</key><true/>
           <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+          <key>ExitTimeOut</key><integer>20</integer>
           <key>StandardOutPath</key><string>{SecurityElement.Escape(log)}</string>
           <key>StandardErrorPath</key><string>{SecurityElement.Escape(log)}</string>
         </dict>

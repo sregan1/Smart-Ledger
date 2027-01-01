@@ -78,7 +78,10 @@ ok 'leaves the running copy alone when opened again'
 
 # Stopped on request, it stays stopped.  Opening it brings it back.
 kill "$first"
-sleep 15
+for _ in $(seq 20); do [ -z "$(process)" ] && break; sleep 1; done
+[ -z "$(process)" ] || fail 'stops when asked, with a browser open'
+# The Mac would start it again within 10 seconds if it were going to.
+sleep 14
 [ -z "$(process)" ] || fail 'stays stopped after being asked to stop'
 ok 'stays stopped after being asked to stop'
 open -a "$app" || fail 'opens after stopping'
@@ -105,7 +108,7 @@ ok 'copies backups to another folder'
 
 # Every page, in the browser most Macs use.
 sudo safaridriver --enable
-node "$(dirname "$0")/safari.mjs" "http://localhost:$((port + 1))" "${PICTURES:-}" || fail 'works in Safari'
+node "$(dirname "$0")/safari.mjs" "http://localhost:$((port + 1))" "${PICTURES:-}" || safari=failed
 
 # Updated by dragging a newer one over it, without opening it.
 first="$(process)"
@@ -135,4 +138,6 @@ ok 'stops for good when thrown away'
 [ -s "$data/company.db" ] || fail 'leaves the books alone'
 ok 'leaves the books alone'
 hdiutil detach "$disk" > /dev/null
+# Kept for last, so the rest is checked either way.
+[ -z "${safari:-}" ] || { echo 'FAILED  works in Safari'; exit 1; }
 echo 'The Mac app works.'
