@@ -62,6 +62,7 @@ public static class Api
         api.MapRecurringExpenses();
         api.MapPayroll();
         api.MapEquipment();
+        api.MapLoans();
         api.MapBills();
         api.MapSavedReports();
         api.MapRefunds();

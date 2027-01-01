@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, CalendarSync, FileClock, HandCoins, Laptop, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Paperclip, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
+import { Archive, ArrowLeftRight, Banknote, BookOpen, Briefcase, CalendarCheck, CalendarSync, FileClock, HandCoins, Laptop, ChartColumn, ClipboardList, Clock, CreditCard, FileMinus, FileText, GraduationCap, Mails, History, Home, Hourglass, Landmark, ListChecks, LogOut, Moon, NotebookPen, Package, Paperclip, Percent, Plus, Receipt, Repeat, Settings, Store, Sun, Users, Target, Wallet } from 'lucide-react'
 import { api, unwrap } from '../api/client'
 import { BackToGuide } from '../guided/list'
 import { formatDateTime } from '../format'
@@ -50,6 +50,7 @@ const groups = [
     { to: '/reports', label: 'Reports', icon: ChartColumn },
     { to: '/budgets', label: 'Budget', icon: Target },
     { to: '/equipment', label: 'Equipment', icon: Laptop },
+    { to: '/loans', label: 'Loans', icon: Percent },
     { to: '/accounts', label: 'Chart of accounts', icon: Wallet },
     { to: '/journal', label: 'Journal entries', icon: NotebookPen },
     { to: '/history', label: 'History', icon: History },

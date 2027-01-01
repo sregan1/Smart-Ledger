@@ -590,6 +590,33 @@ Use a transfer to move money between your own accounts.  These are never expense
 | Taking money out as an owner | Checking | Shareholder Distributions |
 | Putting your own money in | Additional Paid-In Capital | Checking |
 
+## Loans
+
+Money you borrow isn't income, and paying it back isn't a cost.  **Only the interest is.**  So each payment has two parts: interest, and principal, which lowers what you owe.
+
+![A van loan, with what's owed, the lender's statement, and each payment](images/loan.png)
+
+**To add one,** choose **Loans**, then **Add a loan**.  Enter the usual payment, the yearly rate, and when the next payment is due.  Then say how it gets into your books:
+
+- **It's there already,** such as in your starting balances.  Pick the account it's in.  Each loan needs an account of its own.
+- **The money went to your bank account.**
+- **It paid for something directly,** such as a vehicle.
+
+### Record a payment
+
+- **From the bank:** in **Bank activity**, a line for the usual amount near its due date says that it looks like a loan payment.  Choose **Record payment**, and check the interest.
+- **By hand:** open the loan and choose **Record a payment**.
+
+The interest is worked out from what you owed that day.  If the statement says something else, type that instead.  A late fee or insurance isn't part of this, so record it as its own expense.
+
+### Compare it with the lender's statement
+
+Choose **Compare with a statement**, and enter the principal balance.  The payoff amount is higher, so don't use that one.
+
+- **They agree:** you're done.
+- **A small difference** usually means that the lender counted days or rounded differently.  **Put the difference in interest** makes your books agree.
+- **A big one** usually means that a payment is missing, or was recorded without its interest.  Look for that first.  Payments with no interest are marked.
+
 ## Bank activity
 
 Instead of typing everything, bring in what your bank already knows.

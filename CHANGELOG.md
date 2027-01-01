@@ -10,6 +10,7 @@ Each section becomes the notes of its release, and what Smart Ledger shows under
 - Add your own fields to customers, projects, and invoices, up to five each.  Search for what's in them, and choose which ones your customers see.
 - Design your own report: pick customers, vendors, projects, categories, tags, or amounts, then how it's grouped and which columns show.  Save it to use again.
 - Email a set of saved reports to your accountant in one step.
+- Loans: enter one once, and each payment is split into interest and principal for you.  Compare what you owe with the lender's statement, and see when it will be paid off.  Bank activity recognizes the payments.
 
 ## 0.7.0
 

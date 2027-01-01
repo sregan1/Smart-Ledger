@@ -47,6 +47,7 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Vendor credits | Yes | |
 | Recurring expenses | Yes | Waits for the real charge, or records it on its date.  Says when one is missing or its price changes |
 | Equipment and depreciation | Yes | A list matched to the Balance Sheet, a yearly entry to approve, and sales with their gain or loss |
+| Loan payments | Yes | Each payment is split into interest and principal, and the balance is compared with the lender's statement |
 | Recording payroll from a provider | Yes | One form for each payday, checked before it's saved.  Recognizes the tax withdrawals |
 | Transfers and card payments | Yes | |
 | Costs billed to a customer, with markup | Yes | From expenses and bills |
@@ -115,12 +116,12 @@ Priorities: **Now** is being built.  **Next** is wanted soon.  **Later** is usef
 | Accountant sign-in | If asked | Sending a file both ways does the job for now |
 | Use from a phone or another computer | Later | Needs hosting, HTTPS, and two-step sign-in |
 | Printed checks | If asked | Check stock is picky about alignment |
+| Runs on a Mac | Next | Windows only for now.  It's planned for the phase after 0.9 |
 | More users and permissions | If asked | Needs access from another computer |
 | Mileage | If asked | A simple log and the yearly rate |
 | Online payments that record themselves | If asked | Needs an account with one payment company, and a way for it to reach your computer |
 | Other tax forms (Schedule C, 1065, and 1120) | If asked | Opens the app to more kinds of business |
 | Import from QuickBooks Online | If asked | Its reports have a different layout |
-| Loan payment splitter | If asked | Works out principal and interest |
 
 ## Missing, and we shouldn't build
 

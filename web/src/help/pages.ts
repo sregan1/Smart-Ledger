@@ -119,6 +119,14 @@ export const pageHelp = {
     'If you sell something or throw it out, open it and choose "Sold or gone".  The gain or loss is worked out for you.',
     'This list always matches the Balance Sheet.  If something\'s missing, this page and "Verify books" both say so.',
   ] },
+  loans: { title: 'How loans work', points: [
+    'Money you borrow isn\'t income, and paying it back isn\'t a cost.  Only the interest is.  So each payment has two parts: interest, and principal, which lowers what you owe.',
+    'Add a loan once.  After that, each payment is split for you, from what you owed on that day.',
+    'If the payment comes out of your bank account, sort it in Bank activity.  When a line looks like a loan payment, it says so, and shows the split before anything is saved.',
+    'Lenders round and count days in different ways, so a split can be a few cents off.  Type the statement\'s interest whenever you have it.',
+    'A few times a year, compare your books with the lender\'s statement.  A small difference can go to interest.  A big one usually means a missing payment.',
+    'A late fee or an insurance charge isn\'t part of this.  Record it as its own expense.',
+  ] },
   payroll: { title: 'How payroll works', points: [
     'Your payroll provider pays people, works out the taxes, and files the forms.  Smart Ledger only records what it did.',
     'After each payday, copy the totals from your provider\'s summary.  It can\'t be saved until wages, what\'s taken out, and take-home pay agree.',

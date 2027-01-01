@@ -5779,6 +5779,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bank/lines/{id}/loan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AddLoanPaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bank/lines/{id}/transfer": {
         parameters: {
             query?: never;
@@ -8144,6 +8183,349 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInfo"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                    amount: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanSplit"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}/payments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectLine"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanPaymentInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanPaid"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanStatementInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/loans/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoanCorrection"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LoanInfo"];
+                    };
                 };
             };
         };
@@ -11293,6 +11675,13 @@ export interface components {
             /** @default false */
             isExpected: boolean;
         };
+        AddLoanPaymentRequest: {
+            /** Format: int32 */
+            loanId: number;
+            /** Format: double */
+            interest: number;
+            overrideReason?: null | string;
+        };
         AddPaymentRequest: {
             /** Format: int32 */
             customerId: number;
@@ -11529,6 +11918,7 @@ export interface components {
             /** @default  */
             because: string;
             bills?: null | components["schemas"]["BillCandidate"][];
+            loan?: null | components["schemas"]["LoanCandidate"];
         };
         /** @enum {unknown} */
         BankLineStatus: "ToReview" | "Matched" | "Excluded";
@@ -12582,6 +12972,151 @@ export interface components {
             memo: string;
             /** Format: int32 */
             tagId?: null | number;
+        };
+        LoanCandidate: {
+            /** Format: int32 */
+            loanId: number;
+            name: string;
+        };
+        LoanCheck: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            theirs: number;
+            /** Format: double */
+            yours: number;
+            /** Format: double */
+            difference: number;
+        };
+        LoanCorrection: {
+            /** Format: int32 */
+            version: number;
+            overrideReason?: null | string;
+        };
+        LoanEntry: {
+            /** Format: int32 */
+            id: number;
+            type: components["schemas"]["TransactionType"];
+            /** Format: date */
+            date: string;
+            description: string;
+            /** Format: double */
+            change: number;
+            /** Format: double */
+            interest: number;
+            /** Format: double */
+            owed: number;
+            isPayment: boolean;
+            needsInterest: boolean;
+        };
+        LoanInfo: {
+            summary: components["schemas"]["LoanSummary"];
+            input: components["schemas"]["LoanInput"];
+            accountName: string;
+            /** Format: int32 */
+            paymentsLeft: null | number;
+            /** Format: double */
+            interestLeft: null | number;
+            /** Format: double */
+            interestThisYear: number;
+            entries: components["schemas"]["LoanEntry"][];
+        };
+        LoanInput: {
+            name: string;
+            /** Format: int32 */
+            accountId: null | number;
+            /** Format: int32 */
+            interestAccountId: number;
+            /** Format: int32 */
+            paidFromAccountId: number;
+            /** Format: int32 */
+            vendorId: null | number;
+            /** Format: double */
+            payment: number;
+            /** Format: double */
+            rate: number;
+            interestBy: components["schemas"]["LoanInterest"];
+            /** Format: date */
+            nextDue: string;
+            notes: string;
+            start?: null | components["schemas"]["LoanStart"];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            version: number;
+            overrideReason?: null | string;
+        };
+        /** @enum {unknown} */
+        LoanInterest: "Monthly" | "Daily";
+        LoanPage: {
+            loans: components["schemas"]["LoanSummary"][];
+            /** Format: int32 */
+            interestAccountId: null | number;
+        };
+        LoanPaid: {
+            /** Format: int32 */
+            expenseId: number;
+        };
+        LoanPaymentInput: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            paidFromAccountId: number;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            interest: number;
+            reference: string;
+            memo: string;
+            overrideReason?: null | string;
+        };
+        LoanSplit: {
+            /** Format: double */
+            owed: number;
+            /** Format: double */
+            interest: number;
+            /** Format: double */
+            principal: number;
+            /** Format: double */
+            payoff: number;
+            /** Format: int32 */
+            days: null | number;
+            /** Format: date */
+            recent: null | string;
+        };
+        LoanStart: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number;
+            /** Format: int32 */
+            accountId: number;
+        };
+        LoanStatementInput: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            owed: number;
+            /** Format: int32 */
+            version: number;
+        };
+        LoanSummary: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            lender: string;
+            /** Format: double */
+            owed: number;
+            /** Format: double */
+            payment: number;
+            /** Format: double */
+            rate: number;
+            /** Format: date */
+            nextDue: null | string;
+            /** Format: date */
+            paidOff: null | string;
+            check: null | components["schemas"]["LoanCheck"];
         };
         MatchRequest: {
             /** Format: int32 */
@@ -13945,7 +14480,7 @@ export interface components {
             balance: number;
         };
         /** @enum {unknown} */
-        SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring" | "Bill";
+        SuggestionKind: "None" | "Match" | "Payment" | "Category" | "Recurring" | "Bill" | "Loan";
         /** @enum {unknown} */
         SystemRole: "None" | "AccountsReceivable" | "UndepositedFunds" | "RetainedEarnings" | "OpeningBalanceEquity" | "SalesTaxPayable" | "UncategorizedIncome" | "UncategorizedExpense" | "OldBooks";
         TagInfo: {
@@ -13961,7 +14496,7 @@ export interface components {
             isActive: boolean;
         };
         /** @enum {unknown} */
-        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp" | "AccountantAsked";
+        TaskKind: "RecurringStuck" | "RecurringNew" | "ExpenseStuck" | "ExpenseLate" | "ExpenseChanged" | "Equipment" | "WriteOff" | "Bills" | "Unbilled" | "BankStopped" | "BankLines" | "Deposits" | "NotSent" | "Reminders" | "Estimates" | "Overdue" | "Uncategorized" | "Reconcile" | "StartingBalances" | "OverBudget" | "YearEnd" | "BackupCopy" | "Receipts" | "MissingReceipts" | "CleanUp" | "AccountantAsked" | "LoanDue";
         /** @enum {unknown} */
         TaxLine: "GrossReceipts" | "Returns" | "CostOfGoods" | "EquipmentSales" | "OtherIncome" | "OfficerPay" | "Wages" | "Repairs" | "BadDebts" | "Rents" | "Taxes" | "Interest" | "Depreciation" | "Advertising" | "Retirement" | "Benefits" | "OtherDeductions" | "Meals" | "InterestIncome" | "TaxExemptInterest" | "Contributions" | "NotDeductible" | "Distributions" | "OwnerLoans";
         TaxLineInfo: {

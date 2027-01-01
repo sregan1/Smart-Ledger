@@ -4,7 +4,7 @@ using SmartLedger.Core;
 namespace SmartLedger.Data;
 
 /// <summary>Something the books need from you.</summary>
-public enum TaskKind { RecurringStuck, RecurringNew, ExpenseStuck, ExpenseLate, ExpenseChanged, Equipment, WriteOff, Bills, Unbilled, BankStopped, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy, Receipts, MissingReceipts, CleanUp, AccountantAsked }
+public enum TaskKind { RecurringStuck, RecurringNew, ExpenseStuck, ExpenseLate, ExpenseChanged, Equipment, WriteOff, Bills, Unbilled, BankStopped, BankLines, Deposits, NotSent, Reminders, Estimates, Overdue, Uncategorized, Reconcile, StartingBalances, OverBudget, YearEnd, BackupCopy, Receipts, MissingReceipts, CleanUp, AccountantAsked, LoanDue }
 /// <param name="Count">Zero means it's done.</param>
 /// <param name="Names">Which accounts, when that matters.</param>
 public record BookTask(TaskKind Kind, int Count, decimal Amount, IReadOnlyList<string> Names);
@@ -62,6 +62,8 @@ public partial class ReportService
         tasks.RemoveAll(t => t.Count == 0);
         await AddCleanUpAsync(tasks, today);
         if (await db.AccountantQuestions.CountAsync(q => q.Answer == "") is > 0 and var asked) tasks.Add(new(TaskKind.AccountantAsked, asked, 0, []));
+        await AddLoansAsync(tasks, today);
+        tasks.RemoveAll(t => t.Count == 0);
         if (await YearToSendAsync(today) is { } year) tasks.Add(new(TaskKind.YearEnd, 1, 0, [$"{year}"]));
         var due = await new ReminderService(db).DueAsync(today);
         if (due.Count == 0) return tasks;
@@ -89,9 +91,17 @@ public partial class ReportService
         var tasks = await TasksAsync(from, to, from, to, to, to, false);
         var company = await db.Company.AsNoTracking().Select(c => new { c.ClosingDate, c.YearSentThrough, c.FiscalYearStartMonth }).SingleAsync();
         await AddReceiptsAsync(tasks, from, to);
+        await AddLoansAsync(tasks, to);
         // The last month of the year has one more job.
         if (to.AddDays(1).Month == company.FiscalYearStartMonth) tasks.Add(new(TaskKind.YearEnd, company.YearSentThrough >= to ? 0 : 1, 0, [$"{to.AddDays(1).Year - 1}"]));
         return new(from, to, company.ClosingDate >= to, tasks);
+    }
+
+    private async Task AddLoansAsync(List<BookTask> tasks, DateOnly by)
+    {
+        if (!await db.Loans.AnyAsync()) return;
+        var due = await LoanService.DueAsync(db, by);
+        tasks.Add(new(TaskKind.LoanDue, due.Count, due.Sum(l => l.Payment), [.. due.Select(l => l.Name)]));
     }
 
     /// <param name="from">The start of the period being checked.</param>

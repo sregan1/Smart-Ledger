@@ -53,6 +53,8 @@ try {
   writeFileSync(pdf, Buffer.from(await p.evaluate(async (u) => { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s) }, `/api/invoices/${invoice.id}/pdf`), 'base64'))
   if (!only.length || only.includes('invoice-pdf')) { execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, 'pdf-page.ps1'), '-Pdf', pdf, '-Png', join(out, 'invoice-pdf.png')], { stdio: ['ignore', 'inherit', 'inherit'] }); console.log('invoice-pdf.png') }
 
+  await go('/settings/look', 'Layout'); await (await p.waitForSelector('::-p-xpath(//label[contains(., "Modern")]//input)')).click(); await p.waitForSelector('main iframe'); await p.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 }); await wait(3000); await take('look'); await p.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1.5 })
+
   await go('/bank', 'MONTHLY SERVICE FEE'); await take('bank')
   await go('/bills', 'Tidewater Printing'); await press('Tidewater Printing'); await see('Left to pay'); await take('bill')
   await go('/payroll', 'Payroll'); await press('New pay run'); await see('Take-home pay'); await take('payroll')
@@ -85,6 +87,27 @@ try {
   for (const [name, amount, tag] of [['Rent', 500, 'Training'], ['Computer and Software', 300]]) await send('POST', '/api/expenses', { date: `${year}-01-06`, vendorId: null, accountId: at('Checking'), isRefund: false, reference: '', memo: '', lines: [{ accountId: at(name), description: '', amount, tagId: tag ? tagged(tag) : null }] })
   await go('/reports/ProfitAndLoss', 'Compare with'); await date('From', `${year}-01-01`); await date('To', `${year}-01-31`); await pick('Count income', 'accrual'); await pick('Compare with', 'Each tag'); await see('No tag'); await take('tags')
 
+  // A loan partway through, with a statement that's a little off.
+  await send('POST', '/api/vendors', { name: 'Keystone Credit Union', email: '', phone: '', address: '', notes: '', accountId: null, is1099: false, isActive: true })
+  const ago = (n) => { const d = new Date(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01T00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10) }
+  const van = (await send('POST', '/api/loans', { name: 'Van loan', accountId: null, interestAccountId: at('Interest Expense'), paidFromAccountId: at('Checking'), vendorId: (await get('/api/vendors')).at(-1).id, payment: 520, rate: 6.5, interestBy: 'Monthly', nextDue: ago(2), notes: '', start: { date: ago(3), amount: 24000, accountId: at('Furniture and Equipment') } })).summary.id
+  for (const day of [ago(2), ago(1)]) await send('POST', `/api/loans/${van}/payments`, { date: day, paidFromAccountId: at('Checking'), amount: 520, interest: (await get(`/api/loans/${van}/split?date=${day}&amount=520`)).interest, reference: '', memo: '' })
+  const loan = await get(`/api/loans/${van}`)
+  await send('POST', `/api/loans/${van}/statement`, { date: ago(1), owed: Math.round(loan.summary.owed * 100 + 135) / 100, version: loan.input.version })
+  await go(`/loans/${van}`, 'more than your books show'); await take('loan')
+
+  for (const [on, name, prints] of [['Customer', 'Vendor number', true], ['Project', 'Contract number', true], ['Invoice', 'Department', false]]) await send('POST', '/api/own-fields', { on, name, prints, isActive: true })
+  await go('/settings', 'Contract number'); await take('own-fields', 'Your own fields')
+
+  // Excel can't be used here, so the reply to a made-up workbook is given to the page directly.
+  await p.goto(`${url}/accountant`); const cost = 1840
+  await p.evaluate((reply) => { const real = window.fetch; window.fetch = (u, o) => (String(u.url ?? u).endsWith('/api/accountant/changes') ? Promise.resolve(new Response(JSON.stringify(reply), { status: 200, headers: { 'Content-Type': 'application/json' } })) : real(u, o)) }, {
+    yearEnd: `${year - 1}-12-31`, madeAt: `${year}-01-05T15:00:00Z`, otherCompany: '', since: [], newQuestions: 0,
+    entries: [{ name: '1', state: 'Ready', date: `${year - 1}-12-31`, memo: 'Depreciation for the year', problem: '', isLocked: false, lines: [{ accountId: at('Depreciation'), debit: cost, credit: 0, memo: '' }, { accountId: at('Accumulated Depreciation'), debit: 0, credit: cost, memo: '' }],
+      effect: [{ accountId: at('Depreciation'), accountName: 'Depreciation', explanation: `Spending in Depreciation goes up $${cost.toLocaleString('en-US')}.00`, debit: cost, credit: 0 }, { accountId: at('Accumulated Depreciation'), accountName: 'Accumulated Depreciation', explanation: `Accumulated Depreciation goes down $${cost.toLocaleString('en-US')}.00`, debit: 0, credit: cost }] }],
+  })
+  writeFileSync(join(data, 'changes.xlsx'), 'made up'); await (await p.waitForSelector('main input[type=file]')).uploadFile(join(data, 'changes.xlsx')); await see('Add to my books'); await take('accountant')
+
   // Old books with a charge in them twice.
   writeFileSync(join(data, 'old-books.csv'), journal + [107, 108].map((n) => entry(n, 'Credit Card Charge', '04/09', 'Corner Cafe', [['Credit Card', '', '46.50', ''], ['Meals', '46.50', '', '']])).join(''))
   await go('/quickbooks', 'Easiest: a portable company file'); await (await p.waitForSelector('main input[type=file]')).uploadFile(join(data, 'old-books.csv')); await see('will come in')
@@ -115,6 +138,7 @@ try {
   await go(`/reconcile/${work.id}`, 'Checking'); await take('reconcile')
 
   await go('/reports/ProfitAndLoss', 'Compare with'); await date('From', months(-2)); await date('To', last); await pick('Compare with', 'A year earlier'); await see('Net income'); await take('profit-and-loss')
+  await go('/reports/YourOwn', 'Group by'); await date('From', months(-2)); await date('To', last); await wait(300); await pick('Group by', 'Customer'); await wait(300); await see('Summit Dental Group'); await take('design-report')
   await go('/reports/ProjectProfit', 'Dates'); await date('From', months(-2)); await date('To', last); await see('Festival planning'); await take('profit-by-project')
   await go('/reports/Budget', 'Dates'); await date('From', month); await date('To', last); await see('Computer and Software'); await take('budget')
   await go('/reports/TaxSummary', 'Dates'); await date('From', `${year}-01-01`); await date('To', `${year}-12-31`); await see('Officer'); await take('tax-summary')

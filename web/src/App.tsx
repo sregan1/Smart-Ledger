@@ -23,6 +23,7 @@ import { ExpenseEditor, Expenses, ExpenseView } from './pages/expenses'
 import { PaymentEditor, Payments, PaymentView } from './pages/payments'
 import { ProjectView, Projects } from './pages/projects'
 import { BillEditor, BillPaymentEditor, BillPaymentView, Bills, BillView, PayBill } from './pages/bills'
+import { LoanEdit, LoanList, LoanNew, LoanView } from './pages/loans'
 import { EquipmentAdd, EquipmentEdit, EquipmentList, EquipmentView, WriteOffPage } from './pages/equipment'
 import { Payroll, PayRunEditor, PayRunView } from './pages/payroll'
 import { RecurringExpenseEditor, RecurringExpenses, RecurringExpenseView } from './pages/recurring-expenses'
@@ -136,6 +137,10 @@ const router = createRouter({
     page('/equipment/year/$year', WriteOffPage),
     byId('/equipment/$id', (id) => <EquipmentView id={id} />),
     byId('/equipment/$id/edit', (id) => <EquipmentEdit id={id} />),
+    page('/loans', LoanList),
+    page('/loans/new', LoanNew),
+    byId('/loans/$id', (id) => <LoanView id={id} />),
+    byId('/loans/$id/edit', (id) => <LoanEdit id={id} />),
     page('/payroll', Payroll),
     page('/payroll/new', () => <PayRunEditor />),
     byId('/payroll/$id', (id) => <PayRunView id={id} />),

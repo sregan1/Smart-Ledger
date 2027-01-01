@@ -83,6 +83,7 @@
 69. **The look of a document** never changes an amount.  Hours and rates can be hidden, but the amount of each line, tax, and the total always show.
 70. **Your own fields** hold only words.  They never reach the ledger.  One that's filled in anywhere can be hidden but not deleted.
 71. **A report you design** reads the same ledger lines as Profit & Loss.  With nothing left out, its profit is the same to the cent, on both bases, and **Verify Books** checks that.  What's left out is named on the report.  A line's amount, for **At least** and **At most**, is what counts on the basis chosen.
+72. **A loan** owes exactly what its account says, so it can't disagree with the Balance Sheet.  Borrowing isn't income.  In each payment, only the interest is a cost, and the rest lowers what's owed.  Interest is a twelfth of the yearly rate, or counted by the day over 365 days, on what was owed on the payment's date, rounded to the cent.  What you type always wins.  A payment can't take a loan below zero on any date.  Comparing with a lender's statement changes nothing by itself, and putting the difference in interest is an ordinary journal entry on the statement's date.
 
 ## Practice company
 

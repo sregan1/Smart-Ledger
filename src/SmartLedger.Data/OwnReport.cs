@@ -18,7 +18,7 @@ public partial class ReportService
 {
     /// <summary>The words a line can show.  Your own fields come after these.</summary>
     public static readonly IReadOnlyList<string> DesignColumns = ["Date", "Type", "Number", "Customer", "Vendor", "Project", "Category", "Tag", "Description"];
-    public static readonly IReadOnlyList<string> UsualColumns = ["Date", "Type", "Number", "Customer", "Vendor", "Category", "Description"];
+    public static readonly IReadOnlyList<string> UsualColumns = ["Date", "Number", "Customer", "Vendor", "Category", "Description"];
     private const string OwnPrefix = "own:";
 
     /// <summary>Every line of income and costs that fits, listed or added up as you choose.  They're the ledger's own lines, so nothing chosen gives the same profit as Profit &amp; Loss.</summary>
@@ -47,7 +47,7 @@ public partial class ReportService
         var words = d.Words.Trim();
         if (words != "") chosen.Add($"With \"{words}\"");
 
-        var columns = d.Columns is { Length: > 0 } picked ? picked : [.. UsualColumns];
+        var columns = d.Columns is { Length: > 0 } picked ? picked : [.. UsualColumns.Where(c => c != d.Group.ToString())]; // the heading of each group already says it
         if (columns.Length > 9 || columns.Distinct().Count() != columns.Length) throw new LedgerException("Choose up to nine columns, each once.");
         var headings = columns.Select(c => DesignColumns.Contains(c) ? c : fields.FirstOrDefault(f => c == OwnPrefix + f.Id)?.Name ?? throw new LedgerException("One of this report's columns is gone.  Choose the columns again.")).ToArray();
 

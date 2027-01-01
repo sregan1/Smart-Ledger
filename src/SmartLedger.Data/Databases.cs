@@ -89,6 +89,8 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
     public DbSet<ReportSet> ReportSets => Set<ReportSet>();
     public DbSet<Equipment> Equipment => Set<Equipment>();
     public DbSet<WriteOff> WriteOffs => Set<WriteOff>();
+    public DbSet<Loan> Loans => Set<Loan>();
+    public DbSet<LoanPayment> LoanPayments => Set<LoanPayment>();
     public DbSet<VendorBill> Bills => Set<VendorBill>();
     public DbSet<BillPayment> BillPayments => Set<BillPayment>();
     public DbSet<BillShare> BillShares => Set<BillShare>();
@@ -266,6 +268,24 @@ public class LedgerDb(DbContextOptions<LedgerDb> options) : DbContext(options)
             e.HasKey(w => new { w.TransactionId, w.EquipmentId });
             e.HasOne(w => w.Transaction).WithMany().HasForeignKey(w => w.TransactionId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(w => w.Equipment).WithMany(x => x.WriteOffs).HasForeignKey(w => w.EquipmentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<Loan>(e =>
+        {
+            e.Property(l => l.Version).IsConcurrencyToken();
+            e.Property(l => l.Name).UseCollation("NOCASE");
+            e.HasIndex(l => l.Name).IsUnique();
+            e.HasIndex(l => l.AccountId).IsUnique();
+            e.Ignore(l => l.Rate);
+            e.HasOne(l => l.Account).WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(l => l.Vendor).WithMany().HasForeignKey(l => l.VendorId).OnDelete(DeleteBehavior.Restrict);
+            foreach (var account in new[] { nameof(Loan.InterestAccountId), nameof(Loan.PaidFromAccountId) })
+                e.HasOne<Account>().WithMany().HasForeignKey(account).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<LoanPayment>(e =>
+        {
+            e.HasKey(p => p.ExpenseId);
+            e.HasOne(p => p.Expense).WithOne().HasForeignKey<LoanPayment>(p => p.ExpenseId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Loan).WithMany().HasForeignKey(p => p.LoanId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<VendorBill>(e =>
         {

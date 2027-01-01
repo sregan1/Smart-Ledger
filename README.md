@@ -40,6 +40,7 @@ These show the practice company that comes with it.  The [user guide](docs/USER-
 - 1099 totals to hand to a filing service
 - Bills to pay later, with part payments, vendor credits, and an unpaid bills report
 - An equipment list with each year's depreciation, matched to your Balance Sheet
+- Loans, with each payment split into interest and principal
 - Pay runs from your payroll provider, checked before they're saved, with officer wages kept apart
 - Bank and card imports from QFX, QBO, OFX, and CSV, with matching, duplicate detection, and rules that suggest or add lines by themselves
 - An optional bank connection that brings in new activity each day, through [SimpleFIN Bridge](https://beta-bridge.simplefin.org/)

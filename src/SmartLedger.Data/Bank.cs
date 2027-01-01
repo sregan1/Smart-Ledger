@@ -78,16 +78,20 @@ public record BankImportRequest(string FileName, string Text, CsvColumns? Column
 public record BankPreviewLine(int Row, DateOnly Date, string Description, decimal Amount, bool IsNew, string Note);
 public record BankImportResult(bool IsCsv, IReadOnlyList<string> Headers, CsvColumns? Columns, IReadOnlyList<BankPreviewLine> Lines, IReadOnlyList<BankFileProblem> Problems, int Adding, int Skipping, string AccountEnding, bool Applied, int Sorted = 0);
 
-public enum SuggestionKind { None, Match, Payment, Category, Recurring, Bill }
+public enum SuggestionKind { None, Match, Payment, Category, Recurring, Bill, Loan }
 public record BillCandidate(int BillId, string Number, int VendorId, string VendorName, DateOnly DueDate, decimal Left);
+/// <summary>The loan a line looks like a payment on.</summary>
+public record LoanCandidate(int LoanId, string Name);
 public record BankCandidate(int TransactionId, TransactionType Type, DateOnly Date, string Number, string Description, decimal Amount);
 public record InvoiceCandidate(int InvoiceId, string Number, int CustomerId, string CustomerName, decimal Balance);
 /// <param name="AddedByRule">The words of the automatic rule that added it, if one did.</param>
 /// <param name="Because">Why a category is suggested, when it isn't a rule.</param>
 /// <param name="Waiting">Why an automatic rule left it alone.  Empty when no automatic rule applies, or nothing stands in its way.</param>
 public record BankLineInfo(int Id, DateOnly Date, string Description, string CheckNumber, decimal Amount, BankLineStatus Status, int? TransactionId, TransactionType? TransactionType, bool WasAdded,
-    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "", ExpectedCharge? Expected = null, string Because = "", IReadOnlyList<BillCandidate>? Bills = null);
+    SuggestionKind Suggestion, IReadOnlyList<BankCandidate> Matches, IReadOnlyList<InvoiceCandidate> Invoices, int? VendorId, int? CategoryId, string Warning, string AddedByRule = "", bool IsAutomatic = false, string Waiting = "", ExpectedCharge? Expected = null, string Because = "", IReadOnlyList<BillCandidate>? Bills = null, LoanCandidate? Loan = null);
 
+/// <param name="Interest">The part that's interest.  The rest pays down the loan.</param>
+public record AddLoanPaymentRequest(int LoanId, decimal Interest, string? OverrideReason = null);
 public record MatchRequest(int TransactionId);
 /// <param name="IsExpected">It's the recurring expense that was suggested, with changes.</param>
 public record AddCategoryRequest(int? VendorId, string Memo, IReadOnlyList<ExpenseLineInput> Lines, string? RememberText = null, string? OverrideReason = null, bool Automatic = false, bool IsExpected = false);
@@ -263,6 +267,7 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var expected = await RecurringExpenseService.ExpectedAsync(db, accountId, lines.Max(l => l.Date));
         var (owedTo, owed) = isBank ? await PayrollService.OwedAsync(db) : default;
         var taxes = owed is null ? [] : PayrollService.Payments(owed);
+        var loans = await db.Loans.AsNoTracking().Include(x => x.Vendor).ToListAsync();
         var owing = (await BillService.OpenAsync(db)).Where(b => !b.IsCredit).ToList();
         // What a schedule already recorded, in case the bank's amount turns out different.
         var openIds = open.Select(o => o.Id).ToList();
@@ -286,7 +291,9 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             // Payroll taxes are recognized by their exact amount.
             var payroll = l.Cents < 0 && !isExpected && rule is not { IsAutomatic: true } ? taxes.FirstOrDefault(t => t.Cents == -l.Cents) : default;
             var isBill = pays.Count > 0 && (named.Contains(pays[0]) || (rule is null && !isExpected && payroll.Text is null));
-            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : isBill ? SuggestionKind.Bill : bills.Count > 0 ? SuggestionKind.Payment : isExpected ? SuggestionKind.Recurring : rule is not null || payroll.Text is not null ? SuggestionKind.Category : SuggestionKind.None;
+            // A schedule that names itself on the line is a better answer than a loan that only has the same amount.
+            var loan = l.Cents < 0 && !(isExpected && RecurringExpenseService.IsNamed(charge.Recurring!, l.Description)) && payroll.Text is null ? LoanService.For(loans, l) : null;
+            var kind = matches.Count > 0 && claimed.Add(matches[0].Id) ? SuggestionKind.Match : isBill ? SuggestionKind.Bill : bills.Count > 0 ? SuggestionKind.Payment : loan is not null ? SuggestionKind.Loan : isExpected ? SuggestionKind.Recurring : rule is not null || payroll.Text is not null ? SuggestionKind.Category : SuggestionKind.None;
             var warning = twins.InAnotherFile(l, true) ? "You've already handled a bank line with this date and amount, from another file.  This may be a duplicate."
                 : twins.FromElsewhere(l) is { } twin ? $"You already have a line for this amount on {twin.Date:MMM d}, from {(twin.FeedId is null ? "a file" : "your bank connection")}.  If it's the same one, choose Other, then \"Leave it out\"." : "";
             if (warning == "" && kind != SuggestionKind.Match && l.Cents < 0 && recorded.Select(r => (r.Recurring, Entry: open.Single(o => o.Id == r.ExpenseId))).FirstOrDefault(r => r.Entry.Cents != l.Cents && ExpectedCharges.Fit(-r.Entry.Cents, -l.Cents, r.Entry.Date, l.Date, r.Recurring.Every, RecurringExpenseService.IsNamed(r.Recurring, l.Description)) > 0) is { Recurring: not null } was)
@@ -302,8 +309,8 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
             result.Add(new(l.Id, l.Date, l.Description, l.CheckNumber, Money.FromCents(l.Cents), l.Status, null, null, false, kind,
                 [.. matches.Select(m => new BankCandidate(m.Id, m.Type, m.Date, m.Number, m.Description, Money.FromCents(m.Cents)))],
                 [.. bills.Select(b => new InvoiceCandidate(b.Id, b.Number, b.CustomerId, b.Name, Money.FromCents(b.Owed)))], isDue ? charge.Recurring!.VendorId : isTax ? null : rule?.VendorId, isDue ? charge.Recurring!.Lines[0].AccountId : isTax ? owedTo : rule?.AccountId, warning,
-                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0, pays.Count > 0) : "", Expected: isDue ? RecurringExpenseService.Describe(charge.Recurring!, charge.Due, -l.Cents) : null, Because: isTax ? payroll.Text! : "",
-                Bills: kind == SuggestionKind.Bill ? [.. pays.Select(b => new BillCandidate(b.Id, b.Number, b.VendorId, b.Vendor, b.DueDate, Money.FromCents(b.Left)))] : []));
+                IsAutomatic: automatic, Waiting: automatic ? doubts!.Why(l, matches.Count > 0, bills.Count > 0, pays.Count > 0, loan is not null) : "", Expected: isDue ? RecurringExpenseService.Describe(charge.Recurring!, charge.Due, -l.Cents) : null, Because: isTax ? payroll.Text! : "",
+                Bills: kind == SuggestionKind.Bill ? [.. pays.Select(b => new BillCandidate(b.Id, b.Number, b.VendorId, b.Vendor, b.DueDate, Money.FromCents(b.Left)))] : [], Loan: loan is null ? null : new(loan.Id, loan.Name)));
         }
         result.Reverse();
         return result;
@@ -313,11 +320,12 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
     private sealed record Doubts(DateOnly? ClosedThrough, Twins Twins, HashSet<long> Checks, IReadOnlyList<string> Customers)
     {
         /// <summary>The reason to leave a line for a person, or nothing when it's safe to add.</summary>
-        public string Why(BankLine l, bool isInBooks, bool paysInvoice, bool paysBill) =>
+        public string Why(BankLine l, bool isInBooks, bool paysInvoice, bool paysBill, bool paysLoan) =>
             l.WaitForMe ? "You undid this one before."
             : isInBooks ? "It may already be in your books."
             : paysInvoice ? "It may be a customer paying an invoice."
             : paysBill ? "It may pay a bill you entered."
+            : paysLoan ? "It may be a loan payment, which is part interest."
             : l.Cents > 0 && Checks.Contains(l.Cents) ? "It may be checks you're waiting to deposit."
             : l.Cents > 0 && Customers.FirstOrDefault(c => l.Description.Contains(c, StringComparison.OrdinalIgnoreCase)) is { } name ? $"It may be from {name}, a customer."
             : Twins.InAnotherFile(l, false) ? "Another file has a line with this date and amount, so it may be a duplicate."
@@ -449,6 +457,14 @@ public class BankService(LedgerDb db, LedgerService ledger, SpendingService spen
         var total = input.Applied.Sum(a => Money.ToCents(a.Amount));
         if (total != -line.Cents) throw new LedgerException($"The bills come to {Money.Format(total)}, but the bank says {Money.Format(-line.Cents)}.");
         var id = await vendorBills.PayAsync(new(line.Date, line.AccountId, line.CheckNumber, line.Description, input.Applied, 0, input.OverrideReason), user);
+        return await FinishAsync(line, id, true, user);
+    });
+
+    public Task AddLoanPaymentAsync(int lineId, AddLoanPaymentRequest input, string user) => ledger.InTransactionAsync(async () =>
+    {
+        var line = await ReviewableAsync(lineId);
+        if (line.Cents > 0) throw new LedgerException("Money came in on this line, so it can't be a loan payment.");
+        var id = await new LoanService(db, ledger, spending).PayAsync(input.LoanId, new(line.Date, line.AccountId, Money.FromCents(-line.Cents), input.Interest, line.CheckNumber, line.Description, input.OverrideReason), user);
         return await FinishAsync(line, id, true, user);
     });
 

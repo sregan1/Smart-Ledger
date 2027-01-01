@@ -8,7 +8,7 @@ import { vendorsQuery } from '../spending'
 import { Field } from './ui'
 
 const columns = ['Date', 'Type', 'Number', 'Customer', 'Vendor', 'Project', 'Category', 'Tag', 'Description']
-const usual = ['Date', 'Type', 'Number', 'Customer', 'Vendor', 'Category', 'Description']
+const usual = ['Date', 'Number', 'Customer', 'Vendor', 'Category', 'Description']
 const groups: Schemas['ReportGroup'][] = ['Customer', 'Vendor', 'Project', 'Category', 'Tag', 'Month']
 
 /** The choices only a report you design has: what's in it, how it's grouped, and its columns in order. */
@@ -26,7 +26,7 @@ export function DesignChoices({ options, onChange }: { options: Options; onChang
   )
   const all = [...columns.filter((c) => c !== 'Tag' || anyTags), ...(fields.data ?? []).filter((f) => f.isActive).map((f) => `own:${f.id}`)]
   const nameOf = (c: string) => (c.startsWith('own:') ? fields.data?.find((f) => `own:${f.id}` === c)?.name ?? '' : c)
-  const chosen = d.columns?.length ? d.columns : usual
+  const chosen = d.columns?.length ? d.columns : usual.filter((c) => c !== d.group) // the heading of each group already says it
   const move = (at: number, by: number) => { const next = [...chosen]; [next[at], next[at + by]] = [next[at + by], next[at]]; change({ columns: next }) }
   const amount = (key: 'least' | 'most', label: string) => <Field label={label}>{(id) => <input id={id} type="number" min={0} step="0.01" className="input max-w-32" value={d[key] ?? ''} onChange={(e) => change({ [key]: e.target.value === '' ? undefined : Number(e.target.value) })} />}</Field>
   return (

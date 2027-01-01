@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { nameFrom, ruleText, typeText, type BankAccount, type BankLine } from '../bank'
 import { formatDate, formatMoney, parseAmount, parseNumber, toCents } from '../format'
 import { availableQuery, openInvoices, spreadOldestFirst } from '../payments'
+import { loansQuery, splitQuery } from '../loans'
 import { projectsQuery } from '../projects'
 import { customersQuery } from '../queries'
 import { salesQuery } from '../sales'
@@ -16,7 +17,7 @@ import { billInput, CategorySelect, CostFields, type BillChoice } from './picker
 import { TagSelect } from './tags'
 import { Button, ErrorNote, Field, Loading } from './ui'
 
-type Choice = 'match' | 'payment' | 'bill' | 'category' | 'transfer' | 'exclude'
+type Choice = 'match' | 'payment' | 'bill' | 'loan' | 'category' | 'transfer' | 'exclude'
 type Accounts = Schemas['AccountInfo'][]
 /** What to do with other lines like this one. */
 type Others = 'none' | 'suggest' | 'automatic'
@@ -29,16 +30,19 @@ export function LineChoices(props: FormProps) {
   const moneyIn = line.amount > 0
   const bills = useQuery({ ...billsQuery, enabled: !moneyIn })
   const owing = !!line.bills?.length || !!bills.data?.some((b) => !b.isCredit && b.left > 0)
+  const loans = useQuery({ ...loansQuery, enabled: !moneyIn })
+  const borrowed = !!line.loan || !!loans.data?.loans.some((l) => l.owed > 0)
   const choices: { key: Choice; label: string }[] = [
     ...(line.matches.length ? [{ key: 'match' as const, label: 'Already in my books' }] : []),
     ...(moneyIn && !account.isCard ? [{ key: 'payment' as const, label: 'A customer paid me' }] : []),
     ...(!moneyIn && owing ? [{ key: 'bill' as const, label: 'I paid a bill' }] : []),
+    ...(!moneyIn && borrowed ? [{ key: 'loan' as const, label: 'A loan payment' }] : []),
     { key: 'category', label: moneyIn ? 'A refund or other money in' : 'Something I paid for' },
     { key: 'transfer', label: account.isCard ? (moneyIn ? 'I paid the card' : 'A cash advance') : 'Between my own accounts' },
     { key: 'exclude', label: 'Leave it out' },
   ]
-  const [choice, setChoice] = useState<Choice>(line.suggestion === 'Match' ? 'match' : line.suggestion === 'Payment' ? 'payment' : line.suggestion === 'Bill' ? 'bill' : account.isCard && moneyIn ? 'transfer' : 'category')
-  const Form = { match: Match, payment: Payment, bill: PayBills, category: Category, transfer: Transfer, exclude: Exclude }[choice]
+  const [choice, setChoice] = useState<Choice>(line.suggestion === 'Match' ? 'match' : line.suggestion === 'Payment' ? 'payment' : line.suggestion === 'Bill' ? 'bill' : line.suggestion === 'Loan' ? 'loan' : account.isCard && moneyIn ? 'transfer' : 'category')
+  const Form = { match: Match, payment: Payment, bill: PayBills, loan: PayLoan, category: Category, transfer: Transfer, exclude: Exclude }[choice]
   return (
     <div className="space-y-4 rounded-lg bg-slate-50 p-4 dark:bg-slate-950">
       <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
@@ -141,6 +145,39 @@ function PayBills({ line, onDone }: FormProps) {
       ))}
       {vendorId > 0 && left !== 0 && !Number.isNaN(left) && <p className={left < 0 ? 'text-red-700 dark:text-red-400' : ''}>{left > 0 ? `${formatMoney(left / 100)} still to sort.  If you paid more than the bill says, edit the bill first.` : `${formatMoney(-left / 100)} more than the bank says.`}</p>}
       <ErrorNote error={bills.error ?? run.error} />
+      <Button type="submit" variant="primary" disabled={run.isPending}>Record payment</Button>
+      {dialog}
+    </form>
+  )
+}
+
+function PayLoan({ line, onDone }: FormProps) {
+  const loans = useQuery(loansQuery)
+  const total = -line.amount
+  const open = (loans.data?.loans ?? []).filter((l) => l.owed > 0 || l.id === line.loan?.loanId)
+  const [chosen, setLoanId] = useState(line.loan?.loanId ?? 0)
+  const loanId = chosen || (open.length === 1 ? open[0].id : 0)
+  const split = useQuery(splitQuery(loanId, line.date, total))
+  /** What was typed for the interest.  Until then, it follows the suggestion. */
+  const [typed, setTyped] = useState<string>()
+  const interest = typed === undefined ? split.data?.interest ?? 0 : typed.trim() ? parseNumber(typed) : 0
+  const principal = (toCents(total) - toCents(interest)) / 100
+  const { run, dialog } = useSave((overrideReason) => {
+    if (!loanId) throw new Error('Choose the loan.')
+    if (!split.data) throw new Error('Wait a moment for the interest to be worked out.')
+    if (Number.isNaN(interest)) throw new Error("The interest isn't a number.  Use digits, such as 85.20.")
+    return unwrap(api.POST('/api/bank/lines/{id}/loan', { params: { path: { id: line.id } }, body: { loanId, interest, overrideReason } }))
+  }, () => onDone())
+  if (loans.isPending) return <Loading />
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run.mutate() }}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Which loan?">{(id) => <select id={id} className="input" value={loanId} onChange={(e) => { setLoanId(Number(e.target.value)); setTyped(undefined) }}><option value={0}>Choose a loan</option>{open.map((l) => <option key={l.id} value={l.id}>{l.name}, {formatMoney(l.owed)} owed</option>)}</select>}</Field>
+        <Field label="Part that's interest" hint="Use the statement's amount if it's different.">{(id) => <input id={id} className="input text-right" inputMode="decimal" value={typed ?? (split.data ? split.data.interest.toFixed(2) : '')} onChange={(e) => setTyped(e.target.value)} />}</Field>
+      </div>
+      {split.data?.recent && <Warning>You already have a payment on this loan on {formatDate(split.data.recent)}.  Make sure this isn't the same one.</Warning>}
+      {split.data && !Number.isNaN(interest) && <p role="status">{formatMoney(interest)} is interest, which is a cost.  {formatMoney(principal)} pays down the loan, so you'd owe {formatMoney((toCents(split.data.owed) - toCents(principal)) / 100)}.</p>}
+      <ErrorNote error={loans.error ?? split.error ?? run.error} />
       <Button type="submit" variant="primary" disabled={run.isPending}>Record payment</Button>
       {dialog}
     </form>
